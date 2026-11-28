@@ -309,7 +309,7 @@ object ThemeTokens {
 /** The themes that come with the app. */
 object BuiltInThemes {
     const val LIGHT_DEFAULT = "aishub_light"
-    const val DARK_DEFAULT = "discord"
+    const val DARK_DEFAULT = "robot"
     /** The original AiShub dark look (no longer the default; the id stays so a saved choice still finds it). */
     private const val AISHUB_DARK = "aishub_dark"
 
@@ -326,15 +326,18 @@ object BuiltInThemes {
         dark = dark, builtIn = true,
         about = if (dark) L.theme.appTheme.aishubsOriginalWarmDarkLookWith else L.theme.appTheme.aishubsOriginalCleanLightLookWith,
         colors = buildMap {
-            put("primary", 0xFFD97706); put("secondary", 0xFFB45309); put("on_primary", 0xFFFFFFFF)
             if (dark) {
+                put("primary", 0xFFD97706); put("secondary", 0xFFB45309); put("on_primary", 0xFFFFFFFF)
                 put("background", 0xFF181816); put("surface", 0xFF181816); put("on_background", 0xFFF5F5F4); put("on_surface", 0xFFF5F5F4)
                 put("surface_variant", 0xFF32312D)
                 put("card", 0xFF232320); put("text_secondary", 0xFFA8A29E); put("user_bubble", 0xFF32312D); put("thinking_bg", 0xFF282724)
             } else {
+                // the robot's light side: white body surfaces, crimson trim, pink accents (the mascot palette)
+                put("primary", 0xFFDB133B); put("secondary", 0xFFA50F2F); put("on_primary", 0xFFFFFFFF)
                 put("background", 0xFFF9F9FB); put("surface", 0xFFF9F9FB); put("on_background", 0xFF1C1917); put("on_surface", 0xFF1C1917)
                 put("surface_variant", 0xFFE8EAED)
-                put("card", 0xFFFFFFFF); put("text_secondary", 0xFF78716C); put("user_bubble", 0xFFE8EAED); put("thinking_bg", 0xFFF1F3F5)
+                put("card", 0xFFFFFFFF); put("text_secondary", 0xFF78716C); put("user_bubble", 0xFFFDE8EC); put("thinking_bg", 0xFFF5EDF0)
+                put("accent_pink", 0xFFFB7184)
             }
             put("code_bg", 0xFF1E1E1C); put("code_text", 0xFFF5F5F4)
             put("success", 0xFF16A34A); put("warning", 0xFFD97706); put("danger", 0xFFDC2626); put("info", 0xFF3B82F6); put("accent_alt", 0xFF8B5CF6)
@@ -358,6 +361,35 @@ object BuiltInThemes {
                 0xFF7F7F7F, 0xFFFF0000, 0xFF00FF00, 0xFFFFFF00, 0xFF5C5CFF, 0xFFFF00FF, 0xFF00FFFF, 0xFFFFFFFF).forEachIndexed { i, v -> put("ansi_$i", v) }
         }
     )
+
+    /**
+     * The mascot's own look, from the robot intro video and the app icon: video-black backgrounds (#07080A),
+     * the crimson trim of the robot (#DB133B) as the accent, its pink eyes (#FB7184) as the soft accent, white
+     * body surfaces as the text. The default dark theme.
+     */
+    private fun robot(): AppTheme {
+        val m = mutableMapOf(
+            "background" to 0xFF07080A, "surface" to 0xFF0B0C10, "card" to 0xFF121315,
+            "surface_variant" to 0xFF1A1B21, "on_background" to 0xFFF6F7F8,
+            "on_surface_variant" to 0xFF9BA0A8, "text_secondary" to 0xFF9BA0A8,
+            "primary" to 0xFFDB133B, "on_primary" to 0xFFFFFFFF,
+            "secondary" to 0xFFA50F2F, "tertiary" to 0xFFFB7184,
+            "success" to 0xFF22C55E, "warning" to 0xFFF0B232, "danger" to 0xFFE11D48, "info" to 0xFF38BDF8,
+            "accent_alt" to 0xFFFB7184,
+            "user_bubble" to 0xFF211017,
+            "code_bg" to 0xFF0A0B0D, "code_text" to 0xFFF2F3F4,
+            "syntax_keyword" to 0xFFFB7184, "syntax_type" to 0xFF7DD3FC, "syntax_string" to 0xFF86EFAC,
+            "syntax_number" to 0xFFFBBF24, "syntax_comment" to 0xFF6B7078, "syntax_function" to 0xFF93C5FD,
+            "syntax_annotation" to 0xFFF9A8D4, "syntax_punctuation" to 0xFFABB2BF,
+            "syntax_control" to 0xFFFB7184, "syntax_tag" to 0xFFFB7184, "syntax_attribute" to 0xFFFBBF24,
+            "border" to 0xFF25262B, "fill" to 0xFF1B1C21
+        )
+        ThemeTokens.derive(m, m.keys.toSet(), true)
+        return AppTheme(
+            id = "robot", name = L.theme.appTheme.robot, dark = true, builtIn = true,
+            about = L.theme.appTheme.robotAbout, colors = m
+        )
+    }
 
     /** Every color set by hand (first made as a custom theme in the app, then exported). The default dark theme before Discord. */
     private fun midnightAurora() = AppTheme(
@@ -470,7 +502,8 @@ object BuiltInThemes {
                 0xFFFDF6E3, 0xFFFDF6E3, 0xFFFFFBEF, 0xFFEEE8D5, 0xFF073642, 0xFF586E75,
                 0xFF268BD2, 0xFF2AA198, 0xFF6C71C4, 0xFF859900, 0xFFB58900, 0xFFDC322F, 0xFF268BD2,
                 0xFF002B36, listOf(0xFF859900, 0xFFB58900, 0xFF2AA198, 0xFFD33682, 0xFF657B83, 0xFF268BD2, 0xFFCB4B16, 0xFF93A1A1)),
-            // dark: the same
+            // dark: the mascot first (the default), then the same
+            robot(),
             discord(),
             seeded("obsidian", L.theme.appTheme.obsidian, L.theme.appTheme.refinedDeepBlackWithLayeredSurfaces, true,
                 0xFF0D0E12, 0xFF0D0E12, 0xFF16181D, 0xFF1F2229, 0xFFECEDF0, 0xFF9297A3,

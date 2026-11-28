@@ -329,6 +329,10 @@ class MainActivity : ComponentActivity() {
                 mutableStateOf(!com.aishub.ui.components.PermissionUtils.hasNotificationPermission(context))
             }
 
+            // The robot intro: the first launch after install plays the mascot animation once, before
+            // anything else asks for attention (permissions, installer)
+            var showIntro by remember { mutableStateOf(!chatViewModel.authPreferences.hasSeenAppIntro()) }
+
             var isInstalledState by remember {
                 mutableStateOf(
                     com.aishub.data.local.LocalEnvironmentManager.isInstalled(
@@ -347,7 +351,9 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    if (showPermissionsDialog) {
+                    if (showIntro) {
+                        com.aishub.ui.intro.IntroVideoScreen(onDone = { showIntro = false })
+                    } else if (showPermissionsDialog) {
                         com.aishub.ui.components.AppPermissionsDialog(
                             onDismissOrCompleted = {
                                 showPermissionsDialog = false
