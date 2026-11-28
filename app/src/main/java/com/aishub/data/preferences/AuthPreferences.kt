@@ -1463,6 +1463,13 @@ class AuthPreferences(private val context: Context) {
         return true
     }
 
+    /** The robot intro video: shown on the first launch after install, then never again. */
+    fun hasSeenAppIntro(): Boolean = syncPrefs.getBoolean("has_seen_app_intro", false)
+
+    fun markAppIntroSeen() {
+        syncPrefs.edit().putBoolean("has_seen_app_intro", true).apply()
+    }
+
     suspend fun setTerminalLauncherEnabled(enabled: Boolean) {
         context.dataStore.edit { it[IS_TERMINAL_LAUNCHER_ENABLED] = enabled }
     }
