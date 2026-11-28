@@ -81,13 +81,19 @@ jobs:
       # The sandbox that drives this workflow cannot download raw job logs (GitHub redirects them
       # to hosts it blocks), so surface failures here as check-run annotations, which the Actions
       # API serves from api.github.com.
+      # The sandbox that drives this workflow cannot download raw job logs (GitHub redirects them
+      # to hosts it blocks), so surface failures here as check-run annotations, which the Actions
+      # API serves from api.github.com, and in the step summary, which renders on the run page.
       - name: Surface build errors as annotations
         if: failure()
         run: |
           log=gradle-build.log
           if [ -f "$log" ]; then
-            grep -nE "(^e: |error:|^FAILURE:|What went wrong|Execution failed|Caused by:|AAPT2|duplicate file|Duplicate class|Unresolved reference|OutOfMemory|Killed|Exception while|FAILED)" "$log" | tail -n 150 | while IFS= read -r line; do
+            grep -nE "(^e: |error:|^FAILURE:|What went wrong|Execution failed|Caused by:|AAPT2|duplicate file|Duplicate class|Unresolved reference|OutOfMemory|Killed|Exception while)" "$log" | tail -n 100 | while IFS= read -r line; do
               printf '::error title=Gradle::%s\n' "$line"
+            done || true
+            grep -B1 -A12 " FAILED$" "$log" | tail -n 300 | while IFS= read -r line; do
+              printf '::error title=Test failure::%s\n' "$line"
             done || true
             n=$(grep -n "What went wrong" "$log" | head -1 | cut -d: -f1 || true)
             if [ -n "$n" ]; then
@@ -95,21 +101,37 @@ jobs:
                 printf '::error title=Failure::%s\n' "$line"
               done
             fi
-            tail -n 40 "$log" | while IFS= read -r line; do
-              printf '::error title=Tail::%s\n' "$line"
-            done
           fi
-          python3 - <<'PY' || true
-          import glob, xml.etree.ElementTree as ET
-          for f in glob.glob("**/test-results/**/*.xml", recursive=True):
+          XMLS=$(find . -path "*test-results*" -name "*.xml" -type f | wc -l)
+          printf '::warning title=diag::test-result xml files found: %s (cwd=%s)\n' "$XMLS" "$PWD"
+          EXTRACT=$(find . -path "*test-results*" -name "*.xml" -type f -print0 | xargs -0 -r python3 -c "
+          import sys, xml.etree.ElementTree as ET
+          out = []
+          for f in sys.argv[1:]:
               try:
                   root = ET.parse(f).getroot()
               except Exception:
                   continue
-              for tc in root.iter("testcase"):
+              for tc in root.iter('testcase'):
                   for node in tc:
-                      if node.tag in ("failure", "error"):
-                          msg = (node.get("message") or "").replace("\n", " ")[:400]
-                          body = (node.text or "").replace("\n", " ")[:800]
-                          print(f"::error title=Test {tc.get('classname')}.{tc.get('name')}::{msg} {body}")
-          PY
+                      if node.tag in ('failure', 'error'):
+                          msg = (node.get('message') or '').replace(chr(10), ' ')[:400]
+                          body = (node.text or '').replace(chr(10), ' ')[:800]
+                          out.append('FAILED ' + str(tc.get('classname')) + '.' + str(tc.get('name')) + ' :: ' + msg + ' ' + body)
+          print(chr(10).join(out))
+          ")
+          {
+            echo "### CI failure diagnostics"
+            echo "- test-result XML files: $XMLS"
+            echo "- cwd: $PWD"
+            echo "- gradle log exists: $([ -f "$log" ] && echo yes || echo no)"
+            echo "### Failing tests (JUnit XML)"
+            echo '```'
+            echo "$EXTRACT"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "$EXTRACT" ]; then
+            echo "$EXTRACT" | while IFS= read -r line; do
+              printf '::error title=Test::%s\n' "$line"
+            done
+          fi

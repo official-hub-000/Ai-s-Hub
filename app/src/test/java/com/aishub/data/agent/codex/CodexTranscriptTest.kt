@@ -18,8 +18,13 @@ import org.junit.Test
  */
 class CodexTranscriptTest {
 
-    private fun resource(name: String): String =
-        javaClass.classLoader!!.getResource("codex/$name")!!.readText()
+    // The recorded sessions (src/test/resources/codex/) are not tracked in the repository; the tests that
+    // replay them are skipped when they are not there (the same convention as OpenCodeTranscriptTest).
+    private fun resource(name: String): String {
+        val url = javaClass.classLoader!!.getResource("codex/$name")
+        org.junit.Assume.assumeTrue("recorded Codex session not present", url != null)
+        return url!!.readText()
+    }
 
     private fun replay(t: CodexTranscript, file: String, skipLast: Int = 0) {
         val lines = resource(file).lines().filter { it.isNotBlank() }
