@@ -103,7 +103,10 @@ class TermuxRelocationTest {
         )
         for ((name, text) in scripts) {
             val f = File(out, name).apply { writeText(text) }
-            for (shell in listOf("sh", "bash")) {
+            // each script is checked with the shell its shebang names: termux-api's built-in body uses bash
+            // arrays (it is #!/bin/bash), which dash's sh rejects; POSIX scripts are still checked with both
+            val shells = if (text.lineSequence().firstOrNull().orEmpty().contains("bash")) listOf("bash") else listOf("sh", "bash")
+            for (shell in shells) {
                 val p = ProcessBuilder(shell, "-n", f.absolutePath).redirectErrorStream(true).start()
                 val msg = p.inputStream.bufferedReader().readText()
                 assertEquals("$shell -n $name: $msg", 0, p.waitFor())
