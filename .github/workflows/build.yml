@@ -50,32 +50,6 @@ jobs:
           set -o pipefail
           ./gradlew --no-parallel :app:assembleDebug 2>&1 | tee -a gradle-build.log
 
-      - name: Surface build errors as annotations
-        if: failure()
-        run: |
-          log=gradle-build.log
-          [ -f "$log" ] || exit 0
-          grep -nE "(^e: |error:|^FAILURE:|What went wrong|Execution failed|Caused by:|AAPT2|duplicate file|Duplicate class|Unresolved reference|OutOfMemory|Killed|Exception while)" "$log" | tail -n 150 | while IFS= read -r line; do
-            printf '::error title=Gradle::%s\n' "$line"
-          done || true
-          n=$(grep -n "What went wrong" "$log" | head -1 | cut -d: -f1 || true)
-          if [ -n "$n" ]; then
-            sed -n "${n},$((n+50))p" "$log" | while IFS= read -r line; do
-              printf '::error title=Failure::%s\n' "$line"
-            done
-          fi
-          tail -n 40 "$log" | while IFS= read -r line; do
-            printf '::error title=Tail::%s\n' "$line"
-          done
-
-      - name: Upload gradle log
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: gradle-build-log
-          path: gradle-build.log
-          if-no-files-found: ignore
-
       - name: Collect APKs
         run: |
           mkdir -p output
@@ -92,4 +66,50 @@ jobs:
           path: output/*
 
       - name: Unit tests
-        run: ./gradlew test
+        run: |
+          set -o pipefail
+          ./gradlew --no-parallel test 2>&1 | tee -a gradle-build.log
+
+      - name: Upload gradle log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gradle-build-log
+          path: gradle-build.log
+          if-no-files-found: ignore
+
+      # The sandbox that drives this workflow cannot download raw job logs (GitHub redirects them
+      # to hosts it blocks), so surface failures here as check-run annotations, which the Actions
+      # API serves from api.github.com.
+      - name: Surface build errors as annotations
+        if: failure()
+        run: |
+          log=gradle-build.log
+          if [ -f "$log" ]; then
+            grep -nE "(^e: |error:|^FAILURE:|What went wrong|Execution failed|Caused by:|AAPT2|duplicate file|Duplicate class|Unresolved reference|OutOfMemory|Killed|Exception while|FAILED)" "$log" | tail -n 150 | while IFS= read -r line; do
+              printf '::error title=Gradle::%s\n' "$line"
+            done || true
+            n=$(grep -n "What went wrong" "$log" | head -1 | cut -d: -f1 || true)
+            if [ -n "$n" ]; then
+              sed -n "${n},$((n+50))p" "$log" | while IFS= read -r line; do
+                printf '::error title=Failure::%s\n' "$line"
+              done
+            fi
+            tail -n 40 "$log" | while IFS= read -r line; do
+              printf '::error title=Tail::%s\n' "$line"
+            done
+          fi
+          python3 - <<'PY' || true
+          import glob, xml.etree.ElementTree as ET
+          for f in glob.glob("**/test-results/**/*.xml", recursive=True):
+              try:
+                  root = ET.parse(f).getroot()
+              except Exception:
+                  continue
+              for tc in root.iter("testcase"):
+                  for node in tc:
+                      if node.tag in ("failure", "error"):
+                          msg = (node.get("message") or "").replace("\n", " ")[:400]
+                          body = (node.text or "").replace("\n", " ")[:800]
+                          print(f"::error title=Test {tc.get('classname')}.{tc.get('name')}::{msg} {body}")
+PY
