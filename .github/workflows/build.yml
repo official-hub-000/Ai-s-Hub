@@ -45,17 +45,31 @@ jobs:
           set -o pipefail
           ./gradlew :app:assembleRelease :app:assembleDebug 2>&1 | tee gradle-build.log
 
-      # The sandbox that drives this workflow cannot download raw job logs (GitHub redirects them
-      # to a host it blocks), so surface the failure here as check-run annotations, which the
-      # Actions API serves from api.github.com.
       - name: Surface build errors as annotations
         if: failure()
         run: |
-          if [ -f gradle-build.log ]; then
-            tail -n 150 gradle-build.log | while IFS= read -r line; do
-              printf '::error title=Gradle::%s\n' "$line"
+          log=gradle-build.log
+          [ -f "$log" ] || exit 0
+          grep -nE "(^e: |error:|^FAILURE:|What went wrong|Execution failed|Caused by:|AAPT2|duplicate file|Duplicate class|Unresolved reference|OutOfMemory|Killed|Exception while)" "$log" | tail -n 150 | while IFS= read -r line; do
+            printf '::error title=Gradle::%s\n' "$line"
+          done || true
+          n=$(grep -n "What went wrong" "$log" | head -1 | cut -d: -f1 || true)
+          if [ -n "$n" ]; then
+            sed -n "${n},$((n+50))p" "$log" | while IFS= read -r line; do
+              printf '::error title=Failure::%s\n' "$line"
             done
           fi
+          tail -n 40 "$log" | while IFS= read -r line; do
+            printf '::error title=Tail::%s\n' "$line"
+          done
+
+      - name: Upload gradle log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gradle-build-log
+          path: gradle-build.log
+          if-no-files-found: ignore
 
       - name: Collect APKs
         run: |
