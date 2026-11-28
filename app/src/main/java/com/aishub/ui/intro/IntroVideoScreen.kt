@@ -1,11 +1,12 @@
 package com.aishub.ui.intro
 
 import android.app.Activity
-import android.graphics.Color as AndroidColor
+import android.graphics.Matrix
+import android.graphics.SurfaceTexture
+import android.media.MediaPlayer
 import android.net.Uri
-import android.view.ViewGroup
-import android.widget.FrameLayout
-import android.widget.VideoView
+import android.view.Surface
+import android.widget.TextureView
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -23,7 +24,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -55,9 +55,14 @@ import com.aishub.i18n.L
 import kotlinx.coroutines.delay
 
 /**
- * The app's intro: the robot animation (res/raw/intro_robot.webm) full screen on the video's own black,
+ * The app's intro: the robot animation (res/raw/intro_robot.mp4) full screen on the video's own black,
  * the name and the way in. Shown once, the first launch after install (AuthPreferences.hasSeenAppIntro);
  * "Get started", "Skip" and Back all finish it.
+ *
+ * The video plays through TextureView + MediaPlayer rather than VideoView: TextureView renders inside
+ * the normal view hierarchy, so it composes reliably behind the Compose content on every device, and the
+ * source is H.264/1080p60 so any phone decodes it in hardware. If the first frame has not appeared
+ * within a few seconds (broken codec, odd device), the robot still takes over instead of a dead screen.
  *
  * The screen paints itself independently of the theme (the video is always dark), so the system bars are
  * forced light while it is up; GeminiTheme's SideEffect puts them back for the mode when it goes away.
@@ -67,7 +72,10 @@ fun IntroVideoScreen(onDone: () -> Unit) {
     val context = LocalContext.current
     val view = LocalView.current
     var videoFailed by remember { mutableStateOf(false) }
+    var videoStarted by remember { mutableStateOf(false) }
     var controlsVisible by remember { mutableStateOf(false) }
+    // the live playback session, released on surface teardown or when the screen goes away
+    val session = remember { mutableStateOf<Pair<MediaPlayer, Surface>?>(null) }
 
     val finish = {
         AuthPreferences(context).markAppIntroSeen()
@@ -85,7 +93,18 @@ fun IntroVideoScreen(onDone: () -> Unit) {
         controller?.isAppearanceLightNavigationBars = true
         onDispose {
             window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            session.value?.let { (mp, surface) ->
+                runCatching { mp.release() }
+                runCatching { surface.release() }
+            }
+            session.value = null
         }
+    }
+
+    // First frame within a few seconds or the robot still takes over — never a dead black screen
+    LaunchedEffect(Unit) {
+        delay(8000)
+        if (!videoStarted) videoFailed = true
     }
 
     // The name and buttons join a moment after the first beat of the animation
@@ -113,21 +132,61 @@ fun IntroVideoScreen(onDone: () -> Unit) {
         } else {
             AndroidView(
                 factory = { ctx ->
-                    VideoView(ctx).apply {
-                        setBackgroundColor(AndroidColor.parseColor("#07080A"))
-                        setVideoURI(Uri.parse("android.resource://${ctx.packageName}/${R.raw.intro_robot}"))
-                        setOnPreparedListener { mp ->
-                            mp.isLooping = true
-                            start()
+                    TextureView(ctx).apply {
+                        isOpaque = false
+                        val tv = this
+                        surfaceTextureListener = object : TextureView.SurfaceTextureListener {
+                            override fun onSurfaceTextureAvailable(st: SurfaceTexture, w: Int, h: Int) {
+                                if (videoFailed) return
+                                try {
+                                    val mp = MediaPlayer()
+                                    val surface = Surface(st)
+                                    session.value = mp to surface
+                                    mp.setDataSource(
+                                        ctx,
+                                        Uri.parse("android.resource://${ctx.packageName}/${R.raw.intro_robot}")
+                                    )
+                                    mp.setSurface(surface)
+                                    mp.isLooping = true
+                                    mp.setOnVideoSizeChangedListener { _, vw, vh ->
+                                        if (vw > 0 && vh > 0) fitCenter(tv, vw, vh)
+                                    }
+                                    mp.setOnPreparedListener { p ->
+                                        if (p.videoWidth > 0 && p.videoHeight > 0) {
+                                            fitCenter(tv, p.videoWidth, p.videoHeight)
+                                        }
+                                        p.start()
+                                        videoStarted = true
+                                    }
+                                    mp.setOnErrorListener { _, _, _ ->
+                                        videoFailed = true
+                                        true
+                                    }
+                                    mp.prepareAsync()
+                                } catch (e: Exception) {
+                                    videoFailed = true
+                                }
+                            }
+
+                            override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, w: Int, h: Int) {
+                                session.value?.first?.let { p ->
+                                    if (p.videoWidth > 0) fitCenter(tv, p.videoWidth, p.videoHeight)
+                                }
+                            }
+
+                            override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean {
+                                session.value?.let { (mp, surface) ->
+                                    runCatching { mp.release() }
+                                    runCatching { surface.release() }
+                                }
+                                session.value = null
+                                return true
+                            }
+
+                            override fun onSurfaceTextureUpdated(st: SurfaceTexture) {
+                                if (!videoStarted) videoStarted = true
+                            }
                         }
-                        setOnErrorListener { _, _, _ ->
-                            videoFailed = true
-                            true
-                        }
-                        layoutParams = FrameLayout.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT,
-                            ViewGroup.LayoutParams.MATCH_PARENT
-                        )
                     }
                 },
                 modifier = Modifier.fillMaxSize()
@@ -194,4 +253,21 @@ fun IntroVideoScreen(onDone: () -> Unit) {
             }
         }
     }
+}
+
+/**
+ * Letterbox the video inside the TextureView: the buffer is stretched to the view by default,
+ * so the transform cancels that stretch and scales the frame to fit (centered, never cropped).
+ */
+private fun fitCenter(view: TextureView, videoWidth: Int, videoHeight: Int) {
+    val w = view.width.toFloat()
+    val h = view.height.toFloat()
+    if (w <= 0f || h <= 0f || videoWidth <= 0 || videoHeight <= 0) return
+    val scale = minOf(w / videoWidth, h / videoHeight)
+    val dx = (w - videoWidth * scale) / 2f
+    val dy = (h - videoHeight * scale) / 2f
+    val matrix = Matrix()
+    matrix.setScale(videoWidth * scale / w, videoHeight * scale / h)
+    matrix.postTranslate(dx, dy)
+    view.setTransform(matrix)
 }
