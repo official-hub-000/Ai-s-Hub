@@ -112,4 +112,4 @@ jobs:
                           msg = (node.get("message") or "").replace("\n", " ")[:400]
                           body = (node.text or "").replace("\n", " ")[:800]
                           print(f"::error title=Test {tc.get('classname')}.{tc.get('name')}::{msg} {body}")
-PY
+          PY
