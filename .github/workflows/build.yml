@@ -42,7 +42,20 @@ jobs:
       - name: Build release and debug APKs
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleRelease :app:assembleDebug
+          set -o pipefail
+          ./gradlew :app:assembleRelease :app:assembleDebug 2>&1 | tee gradle-build.log
+
+      # The sandbox that drives this workflow cannot download raw job logs (GitHub redirects them
+      # to a host it blocks), so surface the failure here as check-run annotations, which the
+      # Actions API serves from api.github.com.
+      - name: Surface build errors as annotations
+        if: failure()
+        run: |
+          if [ -f gradle-build.log ]; then
+            tail -n 150 gradle-build.log | while IFS= read -r line; do
+              printf '::error title=Gradle::%s\n' "$line"
+            done
+          fi
 
       - name: Collect APKs
         run: |
