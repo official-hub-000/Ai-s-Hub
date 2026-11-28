@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Prism splash: symmetric ease for the hover and glow loops -->
+<!-- Splash: symmetric ease for the hover and glow loops -->
 <pathInterpolator xmlns:android="http://schemas.android.com/apk/res/android"
     android:controlX1="0.45"
     android:controlY1="0"
