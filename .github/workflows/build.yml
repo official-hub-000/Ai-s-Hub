@@ -3,13 +3,21 @@
 # Android SDK or Maven repositories, so the authoritative build runs here on GitHub's
 # runners, which have full network access (same toolchain as release.yml: Java 21, Go,
 # the Gradle wrapper, the Android SDK preinstalled on ubuntu-latest).
+# With the release_tag input it also publishes the APKs to a GitHub release (prerelease)
+# so they have a direct download link; the in-app updater ignores it (it only follows
+# version.json's v<versionName> tags).
 name: Build Ai'sHub APKs
 
 on:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Publish the APKs to a GitHub release under this tag (empty = artifacts only)'
+        required: false
+        default: ''
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -69,6 +77,31 @@ jobs:
         run: |
           set -o pipefail
           ./gradlew --no-parallel test 2>&1 | tee -a gradle-build.log
+
+      # Only after the tests are green: direct install link for a phone (tap the asset
+      # on the releases page). Prerelease so it never shows up as "latest".
+      - name: Publish APK release
+        if: ${{ inputs.release_tag != '' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          shopt -s nullglob
+          assets=(output/*.apk)
+          if [ ${#assets[@]} -eq 0 ]; then
+            echo '::error title=Release::no APKs in output/ to publish'
+            exit 1
+          fi
+          notes="Direct install link: download the non-debug APK on your phone and open it (allow installs from this source). Build ${GITHUB_SHA::7}, run ${GITHUB_RUN_ID}."
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "${assets[@]}" --clobber
+          else
+            gh release create "$RELEASE_TAG" "${assets[@]}" \
+              --prerelease \
+              --title "Ai'sHub APKs ($RELEASE_TAG)" \
+              --notes "$notes"
+          fi
+          gh release view "$RELEASE_TAG" --json assets --jq '.assets[].url'
 
       - name: Upload gradle log
         if: always()
