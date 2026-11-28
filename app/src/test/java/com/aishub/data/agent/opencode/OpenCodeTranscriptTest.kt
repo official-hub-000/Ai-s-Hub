@@ -187,13 +187,13 @@ class OpenCodeTranscriptTest {
         // same header twice: keys still follow the question order
         assertEquals(listOf("q0", "q1"), t.pendingForms["frm_q"]!!.questionKeys)
 
-        // answered: the tool call shows the questions with their answers
+        // answered: the tool call shows the questions with their answers, in OpenCode's own "Q"="A" form
         t.apply("form.replied", obj("""{"id":"frm_q","sessionID":"ses_t"}"""))
         t.apply("session.tool.success", obj("""{"sessionID":"ses_t","assistantMessageID":"msg_2","id":"call_q","name":"question",
             "metadata":{"answers":[["Grid"],["Search","Filters"]]}}"""))
         val done = t.toChatMessages("ses_t").last().toolCalls.single()
         assertEquals("SUCCESS", done.status)
-        assertEquals("• Which layout should the page use?: Grid\n• Which extras?: Search, Filters", done.output)
+        assertEquals("\"Which layout should the page use?\"=\"Grid\", \"Which extras?\"=\"Search, Filters\"", done.output)
         assertEquals(2, done.questionnaire!!.questions.size)
     }
 
