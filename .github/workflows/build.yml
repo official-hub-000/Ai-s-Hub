@@ -39,11 +39,16 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Build release and debug APKs
+      - name: Build release APK
         run: |
           chmod +x gradlew
           set -o pipefail
-          ./gradlew :app:assembleRelease :app:assembleDebug 2>&1 | tee gradle-build.log
+          ./gradlew --no-parallel :app:assembleRelease 2>&1 | tee gradle-build.log
+
+      - name: Build debug APK
+        run: |
+          set -o pipefail
+          ./gradlew --no-parallel :app:assembleDebug 2>&1 | tee -a gradle-build.log
 
       - name: Surface build errors as annotations
         if: failure()
