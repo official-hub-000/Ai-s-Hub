@@ -7,14 +7,9 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
-import com.aishub.ui.components.hiddenWhileOffscreen
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
@@ -417,37 +412,7 @@ class MainActivity : ComponentActivity() {
                         CompositionLocalProvider(
                             com.aishub.ui.components.LocalAppFocusCoordinator provides focusCoordinator
                         ) {
-                            val showDashboard by chatViewModel.showDashboard.collectAsState()
-                            BackHandler(enabled = showDashboard) { chatViewModel.setShowDashboard(false) }
-                            // Home is the dashboard: it takes over from the page overview too
-                            LaunchedEffect(showDashboard) { if (showDashboard) showPageOverview = false }
-                            // Settings from the shell (bottom bar, rail, dashboard tile): close home and land on the
-                            // chat page with direct state — one path, no request round-trips to get wrong.
-                            val openShellSettings: (String) -> Unit = { section ->
-                                chatViewModel.setShowDashboard(false)
-                                previousViewMode = currentViewMode
-                                currentViewMode = AppViewMode.CHAT
-                                chatViewModel.requestSettingsSection(section)
-                            }
-                            Column(modifier = Modifier.fillMaxSize()) {
-                            Row(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxWidth()
-                            ) {
-                            com.aishub.ui.shell.AppRail(
-                                activity = this@MainActivity,
-                                viewModel = chatViewModel,
-                                currentMode = currentViewMode,
-                                onOpenSettings = { openShellSettings("MAIN") },
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxHeight()
-                                    // the dashboard covers it: keep TalkBack and the keyboard out of the pages behind
-                                    .hiddenWhileOffscreen(!showDashboard)
-                            ) {
+                            Box(modifier = Modifier.fillMaxSize()) {
                                 // Persistent Chat Screen (Never destroyed on toggle)
                                 Box(
                                     modifier = Modifier
@@ -726,14 +691,6 @@ class MainActivity : ComponentActivity() {
                                         else -> showSwitcherToolsInstall = true
                                     }
                                 }
-                                if (showDashboard) {
-                                    com.aishub.ui.shell.RobotDashboard(
-                                        activity = this@MainActivity,
-                                        viewModel = chatViewModel,
-                                        onOpenSettings = { openShellSettings("MAIN") },
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                }
                                 // Double-tap "back" target: the screen shown just before the current one, however we
                                 // got here (switcher, close buttons, other in-app navigation). Tracked separately from
                                 // previousViewMode because the close handlers don't update that.
@@ -805,7 +762,6 @@ class MainActivity : ComponentActivity() {
                                     onDismiss = { showPageOverview = false },
                                     keepScroll = pageOverviewKeepScroll
                                 )
-                                if (!showDashboard) {
                                 com.aishub.ui.components.FloatingSwitcherWidget(
                                     currentViewMode = currentViewMode,
                                     orientation = floatingSwitcherOrientation,
@@ -855,10 +811,9 @@ class MainActivity : ComponentActivity() {
                                         chatViewModel.saveFloatingSwitcherPosition(x, y)
                                     },
                                     onOrientationChange = { chatViewModel.setFloatingSwitcherOrientation(it) }
-                                    )
-                                }
+                                )
                                 // The overview pill: a second pill that only opens the page overview (Settings → Appearance)
-                                if (overviewPillEnabled && !showDashboard) {
+                                if (overviewPillEnabled) {
                                     val overviewPillScope = rememberCoroutineScope()
                                     com.aishub.ui.components.FloatingSwitcherWidget(
                                         currentViewMode = currentViewMode,
@@ -1004,16 +959,6 @@ class MainActivity : ComponentActivity() {
                                         onDone = { com.aishub.i18n.LanguageUpdateCheck.clear() }
                                     )
                                 }
-                            }
-                            }
-                            com.aishub.ui.shell.AppBottomBar(
-                                activity = this@MainActivity,
-                                viewModel = chatViewModel,
-                                showDashboard = showDashboard,
-                                currentMode = currentViewMode,
-                                onOpenTools = { showPageOverview = true },
-                                onOpenSettings = { openShellSettings("MAIN") },
-                            )
                             }
                         }
                     }

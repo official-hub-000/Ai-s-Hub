@@ -13,14 +13,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 
 /**
- * The robot's control kit. These are the plain Material components — same semantics, same behaviour,
- * same tests — wearing the app's face: crimson when on with the mascot's pink thumb, theme-aware calm
- * off-states with a visible border. Every Switch, Checkbox and RadioButton in the app routes through
- * here so the whole UI toggles in one style; call sites that pass their own colors (agent accents)
- * keep them.
+ * The app's control kit (ChatGPT-style). These are the plain Material components — same semantics, same
+ * behaviour, same tests — wearing the reference app's face: teal-green when on with a white thumb,
+ * theme-aware calm off-states with a visible border. Every Switch, Checkbox and RadioButton in the app
+ * routes through here so the whole UI toggles in one style; call sites that pass their own colors
+ * (agent accents) keep them.
  */
-private val RobotRed = Color(0xFFDB133B)
-private val RobotPink = Color(0xFFFB7184)
+private val RobotRed = Color(0xFF10A37F)
+private val RobotPink = Color(0xFFFFFFFF)
 
 @Composable
 fun RobotSwitch(

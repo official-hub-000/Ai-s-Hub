@@ -10,6 +10,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.selectable
@@ -61,7 +62,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
@@ -145,6 +148,8 @@ fun ChatHistoryDrawer(
     jarvisConversations: List<Conversation> = emptyList(),
     /** Starts a Jarvis text chat (the command center) with that agent, or Jarvis' own agent for null. */
     onNewJarvisChat: ((com.aishub.domain.model.AgentKind?) -> Unit)? = null,
+    /** Quick-action strip under the header: open a page through the router (the caller closes the drawer). */
+    onNavigate: ((com.aishub.data.homescreen.HomeLinks.Target) -> Unit)? = null,
     enabledAgents: Set<com.aishub.domain.model.AgentKind> = emptySet(),
     modifier: Modifier = Modifier
 ) {
@@ -742,6 +747,41 @@ fun ChatHistoryDrawer(
                         tint = MaterialTheme.colorScheme.error.copy(alpha = 0.75f),
                         modifier = Modifier.size(19.dp)
                     )
+                }
+            }
+
+            // Quick actions: the pages one tap away (the tool row of the ChatGPT-style drawer)
+            val pageActions = listOf(
+                com.aishub.data.homescreen.HomeAction.TERMINAL,
+                com.aishub.data.homescreen.HomeAction.BROWSER,
+                com.aishub.data.homescreen.HomeAction.IDE,
+                com.aishub.data.homescreen.HomeAction.FILES,
+                com.aishub.data.homescreen.HomeAction.NOTES,
+                com.aishub.data.homescreen.HomeAction.RUN,
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                pageActions.forEach { action ->
+                    Box(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .clickable { onNavigate?.invoke(action.target) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Image(
+                            painter = painterResource(action.glyph),
+                            contentDescription = action.label,
+                            modifier = Modifier.size(20.dp),
+                            colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurfaceVariant),
+                        )
+                    }
                 }
             }
 
