@@ -119,11 +119,12 @@ fun PetOverlay(
     onOpenSettings: () -> Unit
 ) {
     val enabled by prefs.isGemmyEnabled.collectAsState(initial = false)
-    val introSeen by prefs.hasSeenGemmyIntro.collectAsState(initial = false)
     val hidden by PetSession.hidden.collectAsState()
     val json by prefs.petSettingsJson.collectAsState(initial = null)
-    if (!enabled || !introSeen || hidden) return
-    val raw = json ?: return // not loaded yet: don't flash the default pet first
+    // Never block on prefs: an unanswered one-time intro or an unwritten settings blob must not hide
+    // the buddy — PetSettings.fromJson falls back to defaults for null/blank.
+    if (!enabled || hidden) return
+    val raw = json ?: ""
     val settings = remember(raw) { PetSettings.fromJson(raw) }
     FloatingPet(settings, agentWorking, onOpenSettings)
 }
