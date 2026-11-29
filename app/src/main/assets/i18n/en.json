@@ -8423,7 +8423,8 @@
   "shell.home.archived": "Archived",
   "theme.appTheme.chatgpt": "ChatGPT",
   "theme.appTheme.chatgptAbout": "ChatGPT's clean look: charcoal greys, white text, teal green",
-  "shell.nav.pages": "Pages"
+  "shell.nav.pages": "Pages",
+  "origami.backHome": "Home"
   },
   "notes": {
     "settings.language.aiOff": "Segmented button: the agent picks its reply language",
