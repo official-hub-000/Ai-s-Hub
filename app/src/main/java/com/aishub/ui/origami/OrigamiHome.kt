@@ -64,6 +64,25 @@ private fun indigoPath(w: Float, h: Float, dy: Float = 0f) = Path().apply {
     close()
 }
 
+/** Barycentric point-in-triangle test (edge-inclusive) for the flap hit areas. */
+private fun inTriangle(
+    px: Float,
+    py: Float,
+    ax: Float,
+    ay: Float,
+    bx: Float,
+    by: Float,
+    cx: Float,
+    cy: Float,
+): Boolean {
+    val d1 = (px - bx) * (ay - by) - (ax - bx) * (py - by)
+    val d2 = (px - cx) * (by - cy) - (bx - cx) * (py - cy)
+    val d3 = (px - ax) * (cy - ay) - (cx - ax) * (py - ay)
+    val hasNeg = (d1 < 0f) || (d2 < 0f) || (d3 < 0f)
+    val hasPos = (d1 > 0f) || (d2 > 0f) || (d3 > 0f)
+    return !(hasNeg && hasPos)
+}
+
 /**
  * The U11 origami-fold home: three paper flaps (sakura / crane white / indigo) meeting at the
  * centre of a washi sheet; tapping a flap unfolds its section. Landing screen of the layout.
@@ -81,10 +100,15 @@ fun OrigamiHome(
                 detectTapGestures { pos ->
                     val w = size.width.toFloat()
                     val h = size.height.toFloat()
+                    val x = pos.x
+                    val y = pos.y
                     when {
-                        pinkPath(w, h).contains(pos) -> onSelect(OrigamiSection.CHATS)
-                        cranePath(w, h).contains(pos) -> onSelect(OrigamiSection.PAGES)
-                        indigoPath(w, h).contains(pos) -> onSelect(OrigamiSection.SETTINGS)
+                        inTriangle(x, y, 0f, 0f, w * 0.66f, 0f, 0f, h * 0.62f) ->
+                            onSelect(OrigamiSection.CHATS)
+                        inTriangle(x, y, w, 0f, w * 0.34f, 0f, w, h * 0.62f) ->
+                            onSelect(OrigamiSection.PAGES)
+                        inTriangle(x, y, 0f, h, w, h, w * 0.5f, h * 0.40f) ->
+                            onSelect(OrigamiSection.SETTINGS)
                     }
                 }
             },
