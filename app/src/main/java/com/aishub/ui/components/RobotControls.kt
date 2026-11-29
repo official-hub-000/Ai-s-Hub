@@ -62,7 +62,6 @@ fun RobotCheckbox(
     onCheckedChange: ((Boolean) -> Unit)?,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    indeterminate: Boolean = false,
     colors: CheckboxColors = RobotCheckboxColors(),
     interactionSource: MutableInteractionSource? = null,
 ) {
@@ -71,7 +70,6 @@ fun RobotCheckbox(
         onCheckedChange = onCheckedChange,
         modifier = modifier,
         enabled = enabled,
-        indeterminate = indeterminate,
         colors = colors,
         interactionSource = interactionSource,
     )
