@@ -8410,6 +8410,7 @@
     "updater.betaOffNotice.youreNowOnTheStableVersion": "You're now on the stable version v{versionName}.\n\nBeta updates turn off by themselves once a stable version is installed, so no one stays on betas without choosing them again. From now on you get the stable releases only.\n\nTo get the next betas, turn on Get beta updates again in Settings → Updates.",
   "intro.getStarted": "Get started",
   "intro.skip": "Skip",
+  "intro.tapToSkip": "TAP TO SKIP",
   "theme.appTheme.robot": "Robot",
   "theme.appTheme.robotAbout": "The mascot's own look: video-black surfaces, crimson trim, pink eyes",
   "shell.nav.home": "Home",
