@@ -20,8 +20,8 @@ import com.aishub.ui.anim.iosPress
  * here so the whole UI toggles in one style; call sites that pass their own colors (agent accents)
  * keep them.
  */
-private val RobotRed = Color(0xFFFF4B3E) // comic signal red: switches, checks, radios
-private val RobotPink = Color(0xFFFFD93D) // comic balloon yellow: the thumb on an active switch
+private val RobotRed = Color(0xFFDB133B)
+private val RobotPink = Color(0xFFFB7184)
 
 @Composable
 fun RobotSwitch(
