@@ -327,18 +327,17 @@ object BuiltInThemes {
         about = if (dark) L.theme.appTheme.aishubsOriginalWarmDarkLookWith else L.theme.appTheme.aishubsOriginalCleanLightLookWith,
         colors = buildMap {
             if (dark) {
-                // comic pop-art dark side (matches the Comic/Robot theme): ink paper, balloon yellow, signal red
-                put("primary", 0xFFFFD93D); put("secondary", 0xFFFF4B3E); put("on_primary", 0xFF141416)
-                put("background", 0xFF141416); put("surface", 0xFF1F1F23); put("on_background", 0xFFFFF6E5); put("on_surface", 0xFFFFF6E5)
-                put("surface_variant", 0xFF2A2A30)
-                put("card", 0xFF1F1F23); put("text_secondary", 0xFFD9CDB6); put("user_bubble", 0xFFFFD93D); put("thinking_bg", 0xFF282519)
+                put("primary", 0xFFD97706); put("secondary", 0xFFB45309); put("on_primary", 0xFFFFFFFF)
+                put("background", 0xFF181816); put("surface", 0xFF181816); put("on_background", 0xFFF5F5F4); put("on_surface", 0xFFF5F5F4)
+                put("surface_variant", 0xFF32312D)
+                put("card", 0xFF232320); put("text_secondary", 0xFFA8A29E); put("user_bubble", 0xFF32312D); put("thinking_bg", 0xFF282724)
             } else {
-                // comic pop-art light side: newsprint paper, balloon-yellow bubbles, ink text, red accents
-                put("primary", 0xFFFFD93D); put("secondary", 0xFFE93323); put("on_primary", 0xFF141416)
-                put("background", 0xFFFDFBF3); put("surface", 0xFFFDFBF3); put("on_background", 0xFF141416); put("on_surface", 0xFF141416)
-                put("surface_variant", 0xFFFFE9A8)
-                put("card", 0xFFFFFFFF); put("text_secondary", 0xFF5A544A); put("user_bubble", 0xFFFFD93D); put("thinking_bg", 0xFFFFF3C4)
-                put("accent_pink", 0xFFE93323)
+                // the robot's light side: white body surfaces, crimson trim, pink accents (the mascot palette)
+                put("primary", 0xFFDB133B); put("secondary", 0xFFA50F2F); put("on_primary", 0xFFFFFFFF)
+                put("background", 0xFFF9F9FB); put("surface", 0xFFF9F9FB); put("on_background", 0xFF1C1917); put("on_surface", 0xFF1C1917)
+                put("surface_variant", 0xFFE8EAED)
+                put("card", 0xFFFFFFFF); put("text_secondary", 0xFF78716C); put("user_bubble", 0xFFFDE8EC); put("thinking_bg", 0xFFF5EDF0)
+                put("accent_pink", 0xFFFB7184)
             }
             put("code_bg", 0xFF1E1E1C); put("code_text", 0xFFF5F5F4)
             put("success", 0xFF16A34A); put("warning", 0xFFD97706); put("danger", 0xFFDC2626); put("info", 0xFF3B82F6); put("accent_alt", 0xFF8B5CF6)
@@ -364,27 +363,26 @@ object BuiltInThemes {
     )
 
     /**
-     * Comic-book pop art (2026-11): ink-paper surfaces (#141416), balloon yellow (#FFD93D) as both the
-     * primary accent and the user's chat balloon, signal red (#FF4B3E) as the secondary, and newsprint
-     * code panels (#FDFBF3) with ink text. The default dark theme.
+     * The mascot's own look, from the robot intro video and the app icon: video-black backgrounds (#07080A),
+     * the crimson trim of the robot (#DB133B) as the accent, its pink eyes (#FB7184) as the soft accent, white
+     * body surfaces as the text. The default dark theme.
      */
     private fun robot(): AppTheme {
         val m = mutableMapOf(
-            "background" to 0xFF141416, "surface" to 0xFF1F1F23, "card" to 0xFF1F1F23,
-            "surface_variant" to 0xFF2A2A30, "on_background" to 0xFFFFF6E5,
-            "on_surface_variant" to 0xFFD9CDB6, "text_secondary" to 0xFFD9CDB6,
-            "primary" to 0xFFFFD93D, "on_primary" to 0xFF141416,
-            "secondary" to 0xFFFF4B3E, "tertiary" to 0xFF4D8DFF,
-            "success" to 0xFF2FA84F, "warning" to 0xFFF5A623, "danger" to 0xFFFF4B3E, "info" to 0xFF4D8DFF,
-            "accent_alt" to 0xFFFFD93D,
-            "user_bubble" to 0xFFFFD93D,
-            "thinking_bg" to 0xFF282519,
-            "code_bg" to 0xFFFDFBF3, "code_text" to 0xFF141416,
-            "syntax_keyword" to 0xFFD0021B, "syntax_type" to 0xFF2356D8, "syntax_string" to 0xFF1F9D55,
-            "syntax_number" to 0xFFF5A623, "syntax_comment" to 0xFF8A8A8A, "syntax_function" to 0xFF7B3FF2,
-            "syntax_annotation" to 0xFFC77DFF, "syntax_punctuation" to 0xFF333333,
-            "syntax_control" to 0xFFD0021B, "syntax_tag" to 0xFFE93323, "syntax_attribute" to 0xFF2356D8,
-            "border" to 0xFF3A3A42, "fill" to 0xFF2A2A30
+            "background" to 0xFF07080A, "surface" to 0xFF0B0C10, "card" to 0xFF121315,
+            "surface_variant" to 0xFF1A1B21, "on_background" to 0xFFF6F7F8,
+            "on_surface_variant" to 0xFF9BA0A8, "text_secondary" to 0xFF9BA0A8,
+            "primary" to 0xFFDB133B, "on_primary" to 0xFFFFFFFF,
+            "secondary" to 0xFFA50F2F, "tertiary" to 0xFFFB7184,
+            "success" to 0xFF22C55E, "warning" to 0xFFF0B232, "danger" to 0xFFE11D48, "info" to 0xFF38BDF8,
+            "accent_alt" to 0xFFFB7184,
+            "user_bubble" to 0xFF211017,
+            "code_bg" to 0xFF0A0B0D, "code_text" to 0xFFF2F3F4,
+            "syntax_keyword" to 0xFFFB7184, "syntax_type" to 0xFF7DD3FC, "syntax_string" to 0xFF86EFAC,
+            "syntax_number" to 0xFFFBBF24, "syntax_comment" to 0xFF6B7078, "syntax_function" to 0xFF93C5FD,
+            "syntax_annotation" to 0xFFF9A8D4, "syntax_punctuation" to 0xFFABB2BF,
+            "syntax_control" to 0xFFFB7184, "syntax_tag" to 0xFFFB7184, "syntax_attribute" to 0xFFFBBF24,
+            "border" to 0xFF25262B, "fill" to 0xFF1B1C21
         )
         ThemeTokens.derive(m, m.keys.toSet(), true)
         return AppTheme(
