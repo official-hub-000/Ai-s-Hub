@@ -6,10 +6,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.WindowInsets
@@ -17,7 +13,6 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.graphicsLayer
@@ -336,7 +331,9 @@ class MainActivity : ComponentActivity() {
 
             // The robot intro: the first launch after install plays the mascot animation once, before
             // anything else asks for attention (permissions, installer)
-            var showIntro by remember { mutableStateOf(!chatViewModel.authPreferences.hasSeenAppIntro()) }
+            // The intro plays on every launch, GamersHub style: it comes up over the black,
+            // plays the4.8 s clip through once and disappears on its own (tap skips it).
+            var showIntro by remember { mutableStateOf(true) }
 
             var isInstalledState by remember {
                 mutableStateOf(
@@ -417,7 +414,6 @@ class MainActivity : ComponentActivity() {
                         CompositionLocalProvider(
                             com.aishub.ui.components.LocalAppFocusCoordinator provides focusCoordinator
                         ) {
-                            val origamiVisible by chatViewModel.origamiHome.collectAsState()
                             Box(modifier = Modifier.fillMaxSize()) {
                                 // Persistent Chat Screen (Never destroyed on toggle)
                                 Box(
@@ -965,46 +961,6 @@ class MainActivity : ComponentActivity() {
                                         onDone = { com.aishub.i18n.LanguageUpdateCheck.clear() }
                                     )
                                 }
-                            // U11 origami-fold home: three paper flaps; covers the app while on the landing screen
-                            AnimatedVisibility(
-                                visible = origamiVisible && !showFullScreenInstaller && !showPermissionsDialog,
-                                enter = fadeIn(animationSpec = tween(180)),
-                                exit = fadeOut(animationSpec = tween(150)),
-                                modifier = Modifier.fillMaxSize()
-                            ) {
-                                com.aishub.ui.origami.OrigamiHome(
-                                    onSelect = { section ->
-                                        when (section) {
-                                            com.aishub.ui.origami.OrigamiSection.CHATS -> {
-                                                chatViewModel.setOrigamiHome(false)
-                                                chatViewModel.requestViewMode("CHAT")
-                                                chatViewModel.setShowChatList(true)
-                                                showPageOverview = false
-                                            }
-                                            com.aishub.ui.origami.OrigamiSection.PAGES -> {
-                                                chatViewModel.setOrigamiHome(false)
-                                                chatViewModel.requestViewMode("CHAT")
-                                                if (currentViewMode == AppViewMode.CHAT) showPageOverview = true
-                                            }
-                                            com.aishub.ui.origami.OrigamiSection.SETTINGS -> {
-                                                chatViewModel.setOrigamiHome(false)
-                                                chatViewModel.requestViewMode("CHAT")
-                                                chatViewModel.requestSettingsSection("MAIN")
-                                            }
-                                        }
-                                    }
-                                )
-                            }
-                            if (!origamiVisible && !showFullScreenInstaller && !showPermissionsDialog) {
-                                com.aishub.ui.origami.HomeRibbon(
-                                    onClick = {
-                                        chatViewModel.setOrigamiHome(true)
-                                        chatViewModel.requestSettingsSection("CLOSE")
-                                        showPageOverview = false
-                                    },
-                                    modifier = Modifier.align(Alignment.CenterStart)
-                                )
-                            }
                             }
                         }
                     }

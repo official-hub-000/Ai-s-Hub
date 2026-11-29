@@ -451,8 +451,6 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
      * agent is used, so a Claude chat never goes to Antigravity just because its list was not there yet.
      */
     fun openChatFromOutside(id: String, agent: AgentKind) {
-        origamiHome.value = false
-        showChatList.value = false
         if (agent !in enabledAgents.value) {
             com.aishub.ui.components.AppToastHelper.showToast(
                 L.chat.viewModel.agentlabelIsTurnedOffTurnIt(com.aishub.data.homescreen.HomeIcons.agentLabel(agent)),
@@ -476,8 +474,6 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
     /** A home-screen "New chat": with [agent] (null or turned off: the new-chat default), after the start-up chat. */
     fun startNewChatFromOutside(agent: AgentKind?) {
-        origamiHome.value = false
-        showChatList.value = false
         outsideOpenJob?.cancel()
         outsideOpenJob = viewModelScope.launch {
             // right after a cold start Antigravity opens its start-up chat first; a new chat made before could be replaced
@@ -967,27 +963,6 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
     fun consumeRequestedSettingsSection() {
         requestedSettingsSection.value = null
-    }
-
-    /** The Chats tab's list page: on at launch; picking or starting a chat hides it. */
-    val showChatList = MutableStateFlow(true)
-
-    fun setShowChatList(show: Boolean) {
-        showChatList.value = show
-    }
-
-    /** The settings overlay is on screen. */
-    val settingsOverlayVisible = MutableStateFlow(false)
-
-    fun setSettingsOverlayVisible(visible: Boolean) {
-        settingsOverlayVisible.value = visible
-    }
-
-    /** The origami-fold home (the U11 layout's landing screen): flaps for Chats / Pages / Settings. */
-    val origamiHome = MutableStateFlow(true)
-
-    fun setOrigamiHome(show: Boolean) {
-        origamiHome.value = show
     }
 
     /** Antigravity's chat state (shared store); Claude Code keeps its own, see [messages]. */
