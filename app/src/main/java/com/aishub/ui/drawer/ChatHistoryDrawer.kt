@@ -96,6 +96,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
+import com.aishub.ui.components.RobotCheckbox
 
 /** Group key of the pinned chats when grouping by workspace (can't clash with a folder name). */
 private const val PINNED_GROUP = "\u0000pinned"
@@ -518,7 +519,7 @@ fun ChatHistoryDrawer(
                             modifier = Modifier.padding(top = 8.dp).clickable { stopChrootOnExit = !stopChrootOnExit }
                                 .semantics { role = Role.Checkbox; toggleableState = ToggleableState(stopChrootOnExit) }
                         ) {
-                            Checkbox(checked = stopChrootOnExit, onCheckedChange = { stopChrootOnExit = it }, modifier = Modifier.mergedIntoRow())
+                            RobotCheckbox(checked = stopChrootOnExit, onCheckedChange = { stopChrootOnExit = it }, modifier = Modifier.mergedIntoRow())
                             Text(
                                 if (stopChrootOnExit) L.drawer.chatHistoryDrawer.alsoStopTheUbuntuChrootIts
                                 else L.drawer.chatHistoryDrawer.alsoStopTheUbuntuChrootOff,

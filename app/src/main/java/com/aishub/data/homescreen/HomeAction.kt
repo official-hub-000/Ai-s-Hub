@@ -17,23 +17,23 @@ enum class HomeAction(
     /** Only for this agent's chats (hidden while the agent is turned off). */
     val agent: AgentKind? = null
 ) {
-    NEW_CHAT("new_chat", { L.homescreen.homeAction.newChat }, { L.homescreen.homeAction.aNewChatWithYourDefault }, 0xFF4F7DF3, R.drawable.ic_home_add_chat),
+    NEW_CHAT("new_chat", { L.homescreen.homeAction.newChat }, { L.homescreen.homeAction.aNewChatWithYourDefault }, 0xFFDB133B, R.drawable.ic_home_add_chat),
     NEW_AGY("new_agy", { L.homescreen.homeAction.agyChat }, { L.homescreen.homeAction.aNewAntigravityChat }, 0xFF3B82F6, R.drawable.ic_home_add_chat, AgentKind.AGY),
     NEW_CLAUDE("new_claude", { L.homescreen.homeAction.claudeChat }, { L.homescreen.homeAction.aNewClaudeCodeChat }, 0xFFD97757, R.drawable.ic_home_add_chat, AgentKind.CLAUDE),
     NEW_OPENCODE("new_opencode", { L.homescreen.homeAction.opencodeChat }, { L.homescreen.homeAction.aNewOpencodeChat }, 0xFF10B981, R.drawable.ic_home_add_chat, AgentKind.OPENCODE),
     NEW_CODEX("new_codex", { L.homescreen.homeAction.codexChat }, { L.homescreen.homeAction.aNewCodexChat }, 0xFF8B5CF6, R.drawable.ic_home_add_chat, AgentKind.CODEX),
-    TERMINAL("terminal", { L.homescreen.homeAction.terminal }, { L.homescreen.homeAction.theTerminalPage }, 0xFF334155, R.drawable.ic_home_terminal),
-    TERMINAL_WINDOW("terminal_window", { "AntiTerm" }, { L.homescreen.homeAction.theTerminalInAWindowOf }, 0xFF1E293B, R.drawable.ic_home_window),
-    BROWSER("browser", { L.homescreen.homeAction.browser }, { L.homescreen.homeAction.aishubsWebBrowser }, 0xFF0EA5E9, R.drawable.ic_home_browser),
-    IDE("ide", { L.homescreen.homeAction.code }, { L.homescreen.homeAction.theCodeEditor }, 0xFF6366F1, R.drawable.ic_home_code),
+    TERMINAL("terminal", { L.homescreen.homeAction.terminal }, { L.homescreen.homeAction.theTerminalPage }, 0xFF861235, R.drawable.ic_home_terminal),
+    TERMINAL_WINDOW("terminal_window", { "AntiTerm" }, { L.homescreen.homeAction.theTerminalInAWindowOf }, 0xFF250A0F, R.drawable.ic_home_window),
+    BROWSER("browser", { L.homescreen.homeAction.browser }, { L.homescreen.homeAction.aishubsWebBrowser }, 0xFFFB7184, R.drawable.ic_home_browser),
+    IDE("ide", { L.homescreen.homeAction.code }, { L.homescreen.homeAction.theCodeEditor }, 0xFFA50F2F, R.drawable.ic_home_code),
     FILES("files", { L.homescreen.homeAction.files }, { L.homescreen.homeAction.theFileManager }, 0xFFF59E0B, R.drawable.ic_home_folder),
     NOTES("notes", { L.homescreen.homeAction.notes }, { L.homescreen.homeAction.yourNotes }, 0xFFEC4899, R.drawable.ic_home_notes),
     RUN("run", { L.homescreen.homeAction.run }, { L.homescreen.homeAction.commandsAndTheirLiveOutput }, 0xFF22C55E, R.drawable.ic_home_run),
-    FLOATING_CHAT("float", { L.homescreen.homeAction.floatChat }, { L.homescreen.homeAction.theChatInAFloatingWindow }, 0xFF14B8A6, R.drawable.ic_home_float),
+    FLOATING_CHAT("float", { L.homescreen.homeAction.floatChat }, { L.homescreen.homeAction.theChatInAFloatingWindow }, 0xFFE11D48, R.drawable.ic_home_float),
     VOICE_CALL("voice", { L.homescreen.homeAction.voiceCall }, { L.homescreen.homeAction.callAntigravityInTheLastChat }, 0xFF3E6FE0, R.drawable.ic_voice_call),
-    JARVIS("jarvis", { "Jarvis" }, { L.homescreen.homeAction.talkToJarvis }, 0xFF0F172A, R.drawable.ic_jarvis_mic),
-    MINI_APPS("miniapps", { L.homescreen.homeAction.miniApps }, { L.homescreen.homeAction.yourMiniApps }, 0xFFA855F7, R.drawable.ic_home_apps),
-    SETTINGS("settings", { L.homescreen.homeAction.settings }, { L.homescreen.homeAction.aishubsSettings }, 0xFF64748B, R.drawable.ic_home_settings);
+    JARVIS("jarvis", { "Jarvis" }, { L.homescreen.homeAction.talkToJarvis }, 0xFF07080A, R.drawable.ic_jarvis_mic),
+    MINI_APPS("miniapps", { L.homescreen.homeAction.miniApps }, { L.homescreen.homeAction.yourMiniApps }, 0xFF1A1B21, R.drawable.ic_home_apps),
+    SETTINGS("settings", { L.homescreen.homeAction.settings }, { L.homescreen.homeAction.aishubsSettings }, 0xFF25262B, R.drawable.ic_home_settings);
     val label: String get() = labelText()
     val description: String get() = descriptionText()
 

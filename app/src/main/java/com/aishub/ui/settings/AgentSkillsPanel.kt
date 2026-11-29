@@ -70,6 +70,7 @@ import com.aishub.ui.components.mergedIntoRow
 import com.aishub.ui.components.toggleRowSemantics
 import kotlinx.coroutines.launch
 import com.aishub.i18n.L
+import com.aishub.ui.components.RobotCheckbox
 
 private fun toast(msg: String, ok: Boolean = true) =
     AppToastHelper.showToast(msg, if (ok) ChatToastType.SUCCESS else ChatToastType.ERROR)
@@ -214,7 +215,7 @@ fun AgentSkillsPanel(agent: AgentKind, accent: Color, onChanged: () -> Unit = {}
                 res.skills.forEach { s ->
                     HorizontalDivider(Modifier.padding(vertical = 4.dp), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f))
                     Row(verticalAlignment = Alignment.Top, modifier = Modifier.toggleRowSemantics(picked[s.path] == true, { picked[s.path] = it }, role = Role.Checkbox, enabled = !installing)) {
-                        Checkbox(
+                        RobotCheckbox(
                             checked = picked[s.path] == true, onCheckedChange = { picked[s.path] = it }, enabled = !installing,
                             colors = CheckboxDefaults.colors(checkedColor = accent),
                             modifier = Modifier.mergedIntoRow()
@@ -298,7 +299,7 @@ fun AgentSkillsPanel(agent: AgentKind, accent: Color, onChanged: () -> Unit = {}
             val op = busy[s.id]
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val toggleLabel = L.settings.agentSkills.turnNameOnOrOff(s.name)
-                Checkbox(
+                RobotCheckbox(
                     checked = s.enabled, onCheckedChange = { toggle(s, it) }, enabled = op == null,
                     colors = CheckboxDefaults.colors(checkedColor = accent),
                     modifier = Modifier.semantics { contentDescription = toggleLabel }

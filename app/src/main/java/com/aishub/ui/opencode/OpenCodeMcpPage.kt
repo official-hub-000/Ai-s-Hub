@@ -76,6 +76,7 @@ import com.aishub.ui.components.OpenCodeAccent
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonPrimitive
 import com.aishub.i18n.L
+import com.aishub.ui.components.RobotSwitch
 
 /** A server being added or edited: remote (URL + headers) or local (a command OpenCode starts). */
 private data class McpDraft(
@@ -266,7 +267,7 @@ fun OpenCodeMcpPage(backend: OpenCodeChatBackend, onOpenRea: () -> Unit = {}, on
                 }
                 // off: an OpenCode policy keeps it out of every chat (any server, also ones from the user's own config)
                 if (toggling == srv.name) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = OpenCodeAccent)
-                else Switch(
+                else RobotSwitch(
                     checked = srv.status != "disabled",
                     onCheckedChange = { on ->
                         toggling = srv.name

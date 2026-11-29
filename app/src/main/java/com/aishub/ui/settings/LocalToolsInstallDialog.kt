@@ -46,6 +46,7 @@ import com.aishub.data.preferences.AuthPreferences
 import com.aishub.theme.*
 import kotlinx.coroutines.launch
 import com.aishub.i18n.L
+import com.aishub.ui.components.RobotRadioButton
 
 @Composable
 fun LocalToolsInstallDialog(
@@ -350,7 +351,7 @@ fun LocalToolsInstallDialog(
                                     modifier = Modifier.padding(12.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    RadioButton(
+                                    RobotRadioButton(
                                         selected = selectedSourceType == 0,
                                         onClick = { selectedSourceType = 0 },
                                         colors = RadioButtonDefaults.colors(selectedColor = ClaudeTerracotta),
@@ -431,7 +432,7 @@ fun LocalToolsInstallDialog(
                             ) {
                                 Column(modifier = Modifier.padding(12.dp)) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
-                                        RadioButton(
+                                        RobotRadioButton(
                                             selected = selectedSourceType == 2,
                                             onClick = { selectedSourceType = 2 },
                                             colors = RadioButtonDefaults.colors(selectedColor = ClaudeTerracotta),
@@ -496,7 +497,7 @@ fun LocalToolsInstallDialog(
                                     modifier = Modifier.padding(12.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    RadioButton(
+                                    RobotRadioButton(
                                         selected = selectedSourceType == 1,
                                         onClick = { selectedSourceType = 1 },
                                         colors = RadioButtonDefaults.colors(selectedColor = ClaudeTerracotta),

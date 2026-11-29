@@ -86,6 +86,7 @@ import kotlinx.coroutines.delay
 import com.aishub.i18n.L
 import com.aishub.ui.components.mergedIntoRow
 import com.aishub.ui.components.toggleRowSemantics
+import com.aishub.ui.components.RobotSwitch
 
 /** Provider chips of the Claude model sheet besides "@provider": every model, and the Claude plan's own. */
 private const val FILTER_ALL = "all"
@@ -548,7 +549,7 @@ fun ClaudeModelSheet(
                             Text(L.common.thinking, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                             Text(L.claude.chatControls.reasonBeforeAnsweringShownAsA, fontSize = 11.5.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f))
                         }
-                        Switch(checked = thinking, onCheckedChange = { backend.setThinking(it) }, colors = SwitchDefaults.colors(checkedTrackColor = ClaudeAccent), modifier = Modifier.mergedIntoRow())
+                        RobotSwitch(checked = thinking, onCheckedChange = { backend.setThinking(it) }, colors = SwitchDefaults.colors(checkedTrackColor = ClaudeAccent), modifier = Modifier.mergedIntoRow())
                     }
                     if (info?.supportsFastMode == true) {
                         HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f))

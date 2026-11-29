@@ -78,6 +78,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import com.aishub.ui.components.RobotSwitch
 
 /** Reads and changes Settings → Pets (one JSON preference, edited atomically). */
 private class PetPrefsState(val prefs: AuthPreferences, val enabled: Boolean, val settings: PetSettings?)
@@ -135,7 +136,7 @@ fun PetsSettingsScreen(onEditPet: (PetKind) -> Unit) {
                     Spacer(Modifier.height(2.dp))
                     Text(L.pets.settings.showPetSub, fontSize = 12.sp, lineHeight = 16.sp, color = muted)
                 }
-                Switch(
+                RobotSwitch(
                     checked = state.enabled,
                     onCheckedChange = onTogglePet,
                     modifier = Modifier.mergedIntoRow()
@@ -504,7 +505,7 @@ private fun SwitchRow(title: String, sub: String?, checked: Boolean, onChange: (
             if (sub != null) Text(sub, fontSize = 12.sp, lineHeight = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Spacer(Modifier.width(10.dp))
-        Switch(checked = checked, onCheckedChange = onChange, modifier = Modifier.mergedIntoRow())
+        RobotSwitch(checked = checked, onCheckedChange = onChange, modifier = Modifier.mergedIntoRow())
     }
 }
 

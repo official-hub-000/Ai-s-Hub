@@ -47,6 +47,9 @@ import com.aishub.ui.components.mergedIntoRow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.aishub.i18n.L
+import com.aishub.ui.components.RobotCheckbox
+import com.aishub.ui.components.RobotRadioButton
+import com.aishub.ui.components.RobotSwitch
 
 /**
  * Settings → REA: sets up REA (reverse engineering for agents) in a proot-distro Ubuntu container, part by part,
@@ -368,7 +371,7 @@ private fun ComponentRow(c: Component, state: ReaManager.State, checked: Boolean
                 if (installed) {
                     Icon(Icons.Outlined.CheckCircle, L.common.installed, tint = QuotaGreen, modifier = Modifier.padding(12.dp).size(22.dp))
                 } else {
-                    Checkbox(checked = checked, enabled = !busy, onCheckedChange = onCheck)
+                    RobotCheckbox(checked = checked, enabled = !busy, onCheckedChange = onCheck)
                 }
                 Column(Modifier.weight(1f)) {
                     Text(c.label, fontSize = 13.5.sp, fontWeight = FontWeight.Medium)
@@ -544,7 +547,7 @@ private fun SwitchRow(title: String, text: String, checked: Boolean, enabled: Bo
             Text(title, fontSize = 13.5.sp, fontWeight = FontWeight.Medium)
             Text(text, fontSize = 11.5.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
         }
-        Switch(checked = checked, enabled = enabled, onCheckedChange = onChange, modifier = Modifier.mergedIntoRow())
+        RobotSwitch(checked = checked, enabled = enabled, onCheckedChange = onChange, modifier = Modifier.mergedIntoRow())
     }
 }
 
@@ -751,10 +754,10 @@ internal fun ReaServerDialog(
 
                 Text(L.settings.rea.toolsTheAgentMayUse, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { allTools = false }) {
-                    RadioButton(selected = !allTools, onClick = { allTools = false }); Text(L.settings.rea.chosenToolGroups, fontSize = 13.sp)
+                    RobotRadioButton(selected = !allTools, onClick = { allTools = false }); Text(L.settings.rea.chosenToolGroups, fontSize = 13.sp)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { allTools = true }) {
-                    RadioButton(selected = allTools, onClick = { allTools = true }); Text("All REA tools (${state.allToolNames.size})", fontSize = 13.sp)
+                    RobotRadioButton(selected = allTools, onClick = { allTools = true }); Text("All REA tools (${state.allToolNames.size})", fontSize = 13.sp)
                 }
                 if (!allTools) {
                     if (state.groups.isEmpty()) {
@@ -815,7 +818,7 @@ internal fun ReaServerDialog(
                     }
                 }
                 Row(verticalAlignment = Alignment.Top, modifier = Modifier.clickable { fullSchemas = !fullSchemas }.semantics { role = Role.Checkbox; toggleableState = ToggleableState(fullSchemas) }) {
-                    Checkbox(checked = fullSchemas, onCheckedChange = { fullSchemas = it }, modifier = Modifier.mergedIntoRow())
+                    RobotCheckbox(checked = fullSchemas, onCheckedChange = { fullSchemas = it }, modifier = Modifier.mergedIntoRow())
                     Column(Modifier.padding(top = 12.dp)) {
                         Text(L.settings.rea.fullOutputSchemas, fontSize = 13.sp)
                         Text(
@@ -867,7 +870,7 @@ private fun ModeCard(selected: Boolean, title: String, badge: String?, cost: Str
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)
     ) {
         Row(Modifier.padding(end = 10.dp, top = 6.dp, bottom = 10.dp), verticalAlignment = Alignment.Top) {
-            RadioButton(selected = selected, onClick = onClick)
+            RobotRadioButton(selected = selected, onClick = onClick)
             Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(title, fontSize = 13.5.sp, fontWeight = FontWeight.Bold)

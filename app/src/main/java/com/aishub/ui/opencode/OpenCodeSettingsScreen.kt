@@ -102,6 +102,8 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
+import com.aishub.ui.components.RobotCheckbox
+import com.aishub.ui.components.RobotRadioButton
 
 /** A built-inn OpenCode provider (integration) and the saved connections the user made for it. */
 private data class Integration(val id: String, val name: String, val keyLogin: Boolean, val envNames: List<String>, val connections: List<Pair<String, String>>)
@@ -336,7 +338,7 @@ fun OpenCodeSettingsScreen(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { backend.setPermissionMode(m) }.padding(vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    RadioButton(selected = mode == m, onClick = { backend.setPermissionMode(m) })
+                    RobotRadioButton(selected = mode == m, onClick = { backend.setPermissionMode(m) })
                     Column {
                         Text(openCodeModeLabel(m), fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp)
                         Text(openCodeModeDescription(m), fontSize = 11.5.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
@@ -661,7 +663,7 @@ private fun ProviderModelRow(model: OpenCodeCustomModel, added: OpenCodeCustomMo
     val cur = added ?: model
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable(onClick = onToggle).semantics { role = Role.Checkbox; toggleableState = ToggleableState(added != null) }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(checked = added != null, onCheckedChange = { onToggle() }, modifier = Modifier.mergedIntoRow())
+            RobotCheckbox(checked = added != null, onCheckedChange = { onToggle() }, modifier = Modifier.mergedIntoRow())
             Column(Modifier.weight(1f)) {
                 val title = model.name?.takeIf { it.isNotBlank() && it != model.id }
                 Text(title ?: model.id, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)

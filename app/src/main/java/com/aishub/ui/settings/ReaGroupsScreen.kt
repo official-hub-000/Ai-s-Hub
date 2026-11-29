@@ -32,6 +32,7 @@ import com.aishub.data.rea.ReaManager
 import com.aishub.theme.QuotaGreen
 import com.aishub.ui.components.mergedIntoRow
 import com.aishub.i18n.L
+import com.aishub.ui.components.RobotCheckbox
 
 /**
  * Settings → REA → Tool groups: the groups of REA tools that REA MCP servers show. Built-in groups come with the
@@ -330,7 +331,7 @@ private fun ToolRow(name: String, checked: Boolean, tool: ReaManager.Tool?, also
             .semantics { role = Role.Checkbox; toggleableState = ToggleableState(checked) }
     ) {
         Row(Modifier.padding(end = 12.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.Top) {
-            Checkbox(checked = checked, onCheckedChange = { onToggle() }, modifier = Modifier.mergedIntoRow())
+            RobotCheckbox(checked = checked, onCheckedChange = { onToggle() }, modifier = Modifier.mergedIntoRow())
             Column(Modifier.weight(1f).padding(top = 10.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(name, fontSize = 12.5.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Medium)
                 if (tool == null) {

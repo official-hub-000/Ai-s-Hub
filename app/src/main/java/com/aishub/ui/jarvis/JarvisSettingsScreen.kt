@@ -36,6 +36,7 @@ import com.aishub.domain.model.AgentKind
 import com.aishub.domain.model.McpServerSpec
 import kotlinx.coroutines.launch
 import com.aishub.i18n.L
+import com.aishub.ui.components.RobotSwitch
 
 private val JarvisCyan = Color(0xFF22D3EE)
 
@@ -795,7 +796,7 @@ private fun JSwitch(title: String, subtitle: String?, checked: Boolean, enabledS
             if (subtitle != null) Text(subtitle, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
         }
         Spacer(Modifier.width(8.dp))
-        Switch(checked = checked, onCheckedChange = onChange, enabled = enabledSwitch, modifier = Modifier.mergedIntoRow())
+        RobotSwitch(checked = checked, onCheckedChange = onChange, enabled = enabledSwitch, modifier = Modifier.mergedIntoRow())
     }
 }
 

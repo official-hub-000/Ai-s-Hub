@@ -34,6 +34,7 @@ import kotlinx.coroutines.launch
 import com.aishub.i18n.L
 import com.aishub.ui.components.mergedIntoRow
 import com.aishub.ui.components.toggleRowSemantics
+import com.aishub.ui.components.RobotSwitch
 
 /** The pairing port VS Code uses when the user types the address by hand (it is shown next to the code there). */
 private const val DEFAULT_PAIR_PORT = 1250
@@ -141,7 +142,7 @@ fun ConnectPcScreen(cardBg: Color, cardBorder: BorderStroke) {
                     )
                 }
                 Spacer(Modifier.width(8.dp))
-                Switch(checked = enabled, onCheckedChange = onToggleEnabled, modifier = Modifier.mergedIntoRow())
+                RobotSwitch(checked = enabled, onCheckedChange = onToggleEnabled, modifier = Modifier.mergedIntoRow())
             }
             if (!enabled) Hint(L.pc.connectPc.turningThisOnAddsAPc)
         }

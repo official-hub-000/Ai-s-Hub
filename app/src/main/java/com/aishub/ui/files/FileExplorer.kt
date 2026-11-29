@@ -66,6 +66,7 @@ import com.aishub.data.files.*
 import com.aishub.ui.components.MarkdownDocViewerModal
 import kotlinx.coroutines.launch
 import com.aishub.i18n.L
+import com.aishub.ui.components.RobotCheckbox
 
 /** Files picked with Copy / Cut, shared by every explorer (copy in the Files screen, paste in a picker). */
 object ExplorerClipboard {
@@ -703,7 +704,7 @@ fun FileExplorer(
                                     DropdownMenuItem(
                                         text = { Text(L.files.fileExplorer.showHiddenFiles) },
                                         leadingIcon = { Icon(if (settings.showHidden) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff, null) },
-                                        trailingIcon = { Checkbox(checked = settings.showHidden, onCheckedChange = null) },
+                                        trailingIcon = { RobotCheckbox(checked = settings.showHidden, onCheckedChange = null) },
                                         onClick = { ExplorerPrefs.update { it.copy(showHidden = !it.showHidden) } },
                                         // TalkBack: "Show hidden files, checkbox, checked" (the Checkbox has no click of its own)
                                         modifier = Modifier.semantics { this.role = Role.Checkbox; toggleableState = ToggleableState(settings.showHidden) }

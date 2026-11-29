@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.sp
 import com.aishub.i18n.L
 import com.aishub.ui.components.mergedIntoRow
 import com.aishub.ui.components.toggleRowSemantics
+import com.aishub.ui.components.RobotSwitch
 
 /**
  * Settings → Files in other apps: AiShub's home and the Ubuntu chroot's home in Android's file picker
@@ -180,6 +181,6 @@ private fun SwitchLine(title: String, subtitle: String?, checked: Boolean, enabl
             }
         }
         Spacer(Modifier.width(8.dp))
-        Switch(checked = checked, onCheckedChange = onChange, enabled = enabled, modifier = Modifier.mergedIntoRow())
+        RobotSwitch(checked = checked, onCheckedChange = onChange, enabled = enabled, modifier = Modifier.mergedIntoRow())
     }
 }

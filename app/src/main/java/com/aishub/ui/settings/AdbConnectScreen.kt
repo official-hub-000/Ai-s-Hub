@@ -41,6 +41,7 @@ import com.aishub.theme.QuotaGreen
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.aishub.i18n.L
+import com.aishub.ui.components.RobotSwitch
 
 internal val Amber: androidx.compose.ui.graphics.Color get() = com.aishub.theme.AppColors.warning
 
@@ -264,7 +265,7 @@ private fun AdbSection(cardBg: Color, cardBorder: BorderStroke) {
                     Hint(L.settings.adbConnect.whenWirelessDebuggingTurnsOnAgain)
                 }
                 Spacer(Modifier.width(8.dp))
-                Switch(checked = state.autoReconnect, onCheckedChange = AdbConnectManager::setAutoReconnect, modifier = Modifier.mergedIntoRow())
+                RobotSwitch(checked = state.autoReconnect, onCheckedChange = AdbConnectManager::setAutoReconnect, modifier = Modifier.mergedIntoRow())
             }
             if (AdbConnectManager.isWirelessDebuggingSupported()) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
@@ -275,7 +276,7 @@ private fun AdbSection(cardBg: Color, cardBorder: BorderStroke) {
                     }
                     Spacer(Modifier.width(8.dp))
                     if (state.grantingSecureSettings) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                    else Switch(checked = state.autoWireless && state.secureSettings, onCheckedChange = { AdbConnectManager.setAutoWireless(it) }, modifier = Modifier.mergedIntoRow())
+                    else RobotSwitch(checked = state.autoWireless && state.secureSettings, onCheckedChange = { AdbConnectManager.setAutoWireless(it) }, modifier = Modifier.mergedIntoRow())
                 }
                 if (state.autoWireless && !state.secureSettings) {
                     Text(L.settings.adbConnect.thePermissionIsGoneItIs,

@@ -44,6 +44,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.aishub.ui.components.RobotRadioButton
+import com.aishub.ui.components.RobotSwitch
 
 /** A section card of the chroot pages. */
 @Composable
@@ -92,7 +94,7 @@ internal fun ChrootRadioRow(
             .padding(vertical = 6.dp),
         verticalAlignment = Alignment.Top
     ) {
-        RadioButton(selected = selected, onClick = onClick, enabled = enabled,
+        RobotRadioButton(selected = selected, onClick = onClick, enabled = enabled,
             colors = RadioButtonDefaults.colors(selectedColor = ClaudeTerracotta))
         Column(Modifier.weight(1f).padding(top = 10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -136,7 +138,7 @@ internal fun ChrootSwitchRow(
             if (description != null) Text(description, fontSize = 11.5.sp, lineHeight = 15.sp, color = AppColors.textSecondary)
         }
         Spacer(Modifier.width(10.dp))
-        Switch(checked = checked, onCheckedChange = onChange, enabled = enabled,
+        RobotSwitch(checked = checked, onCheckedChange = onChange, enabled = enabled,
             colors = SwitchDefaults.colors(checkedTrackColor = ClaudeTerracotta), modifier = Modifier.mergedIntoRow())
     }
 }

@@ -28,6 +28,7 @@ import com.aishub.data.privatespace.SpaceSettings
 import com.aishub.theme.ClaudeTerracotta
 import kotlinx.coroutines.launch
 import com.aishub.i18n.L
+import com.aishub.ui.components.RobotCheckbox
 
 private sealed interface SettingsSub {
     data object ChangePassword : SettingsSub
@@ -321,7 +322,7 @@ private fun ChangePasswordScreen(onBack: () -> Unit, onDone: (newRecoveryKey: St
                 verticalAlignment = Alignment.Top,
                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable(role = Role.Checkbox) { replaceKeys = !replaceKeys }.padding(vertical = 4.dp)
             ) {
-                Checkbox(checked = replaceKeys, onCheckedChange = null)
+                RobotCheckbox(checked = replaceKeys, onCheckedChange = null)
                 Spacer(Modifier.width(8.dp))
                 Column(Modifier.weight(1f)) {
                     Text(L.privateSpace.settings.replaceKeys, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)

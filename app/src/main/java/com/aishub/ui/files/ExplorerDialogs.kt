@@ -44,6 +44,8 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
+import com.aishub.ui.components.RobotCheckbox
+import com.aishub.ui.components.RobotSwitch
 
 // ---------------- places ----------------
 
@@ -338,7 +340,7 @@ internal fun OpenWithSheet(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { remember = !remember }.semantics { role = Role.Checkbox; toggleableState = ToggleableState(remember) }.padding(vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Checkbox(checked = remember, onCheckedChange = { remember = it }, modifier = Modifier.mergedIntoRow())
+                    RobotCheckbox(checked = remember, onCheckedChange = { remember = it }, modifier = Modifier.mergedIntoRow())
                     Text(L.files.explorerDialogs.alwaysOpenExtFilesThisWay(ext), fontSize = 13.5.sp)
                 }
             }
@@ -388,7 +390,7 @@ internal fun DeleteConfirmDialog(entries: List<ExplorerEntry>, onConfirm: () -> 
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { ack = !ack }.semantics { role = Role.Checkbox; toggleableState = ToggleableState(ack) },
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Checkbox(checked = ack, onCheckedChange = { ack = it }, colors = CheckboxDefaults.colors(checkedColor = MaterialTheme.colorScheme.error), modifier = Modifier.mergedIntoRow())
+                        RobotCheckbox(checked = ack, onCheckedChange = { ack = it }, colors = CheckboxDefaults.colors(checkedColor = MaterialTheme.colorScheme.error), modifier = Modifier.mergedIntoRow())
                         Text(L.files.explorerDialogs.iUnderstandDeletePermanently, fontSize = 13.5.sp)
                     }
                 }
@@ -576,7 +578,7 @@ internal fun DetailsSheet(entry: ExplorerEntry, onCopyPath: (String) -> Unit, on
                             Text(L.files.explorerDialogs.executable, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                             Text(L.files.explorerDialogs.letsScriptsAndProgramsRunChmod, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        Switch(checked = s.executable, onCheckedChange = onToggleExecutable, modifier = Modifier.mergedIntoRow())
+                        RobotSwitch(checked = s.executable, onCheckedChange = onToggleExecutable, modifier = Modifier.mergedIntoRow())
                     }
                 }
             }
@@ -735,7 +737,7 @@ private fun SwitchRow(title: String, checked: Boolean, subtitle: String? = null,
             Text(title, fontSize = 15.sp)
             if (subtitle != null) Text(subtitle, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Switch(checked = checked, onCheckedChange = onChange, modifier = Modifier.mergedIntoRow())
+        RobotSwitch(checked = checked, onCheckedChange = onChange, modifier = Modifier.mergedIntoRow())
     }
 }
 

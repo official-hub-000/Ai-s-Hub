@@ -36,6 +36,7 @@ import com.aishub.ui.components.toggleRowSemantics
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.aishub.i18n.L
+import com.aishub.ui.components.RobotSwitch
 
 /**
  * Settings → STEM & diagrams: download the render bundle (one zip from the app's GitHub release), switch each kind
@@ -167,7 +168,7 @@ fun StemRenderingScreen() {
                         }
                         Spacer(Modifier.width(10.dp))
                         // bundle parts can be switched on only once the bundle is downloaded
-                        Switch(
+                        RobotSwitch(
                             checked = c in active,
                             onCheckedChange = { RenderBundle.setEnabled(c, it) },
                             enabled = !c.fromBundle || installed,
@@ -187,7 +188,7 @@ fun StemRenderingScreen() {
                         Text(L.settings.stemRendering.tellAgentsAboutTheseBlocks, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                         Text(L.settings.stemRendering.globalContextFirstMessageOfEach, fontSize = 12.sp, color = muted)
                     }
-                    Switch(checked = tellAgents, onCheckedChange = { RenderBundle.setTellAgents(it) }, modifier = Modifier.mergedIntoRow())
+                    RobotSwitch(checked = tellAgents, onCheckedChange = { RenderBundle.setTellAgents(it) }, modifier = Modifier.mergedIntoRow())
                 }
                 Spacer(Modifier.height(8.dp))
                 Text(

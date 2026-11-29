@@ -54,6 +54,8 @@ import com.aishub.theme.ClaudeTerracotta
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.aishub.i18n.L
+import com.aishub.ui.components.RobotRadioButton
+import com.aishub.ui.components.RobotSwitch
 
 private sealed interface SpacePage {
     data object List : SpacePage
@@ -922,7 +924,7 @@ private fun AddFieldDialog(onDismiss: () -> Unit, onAdd: (String, SpaceFieldKind
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable(role = Role.RadioButton) { kind = k }.padding(vertical = 2.dp)
                     ) {
-                        RadioButton(selected = kind == k, onClick = null)
+                        RobotRadioButton(selected = kind == k, onClick = null)
                         Spacer(Modifier.width(8.dp))
                         Text(kindLabel(k), fontSize = 14.sp)
                     }
@@ -985,6 +987,6 @@ private fun GenToggle(label: String, checked: Boolean, onChange: (Boolean) -> Un
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable(role = Role.Switch) { onChange(!checked) }.padding(vertical = 2.dp)
     ) {
         Text(label, fontSize = 14.sp, modifier = Modifier.weight(1f))
-        Switch(checked = checked, onCheckedChange = null, modifier = Modifier.height(32.dp))
+        RobotSwitch(checked = checked, onCheckedChange = null, modifier = Modifier.height(32.dp))
     }
 }

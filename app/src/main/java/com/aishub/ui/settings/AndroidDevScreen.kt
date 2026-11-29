@@ -37,6 +37,7 @@ import com.aishub.ui.components.bouncyVerticalScroll
 import com.aishub.ui.components.mergedIntoRow
 import kotlinx.coroutines.delay
 import com.aishub.i18n.L
+import com.aishub.ui.components.RobotCheckbox
 
 /**
  * Settings → Android Development: installs what is needed to build Android apps on the phone (Kotlin / Java /
@@ -316,7 +317,7 @@ private fun FrameworkRow(f: Framework, state: AndroidDevManager.State, checked: 
     Surface(shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.03f)) {
         Row(Modifier.fillMaxWidth().clickable(enabled = !busy && !ready) { onCheck(!checked) }.semantics { if (!ready) { role = Role.Checkbox; toggleableState = ToggleableState(checked) } }.padding(horizontal = 6.dp, vertical = 6.dp), verticalAlignment = Alignment.Top) {
             if (ready) Icon(Icons.Outlined.CheckCircle, L.common.ready, tint = QuotaGreen, modifier = Modifier.padding(12.dp).size(22.dp))
-            else Checkbox(checked = checked, enabled = !busy, onCheckedChange = onCheck, modifier = Modifier.mergedIntoRow())
+            else RobotCheckbox(checked = checked, enabled = !busy, onCheckedChange = onCheck, modifier = Modifier.mergedIntoRow())
             Column(Modifier.weight(1f).padding(top = 10.dp, end = 8.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(f.label, fontSize = 13.5.sp, fontWeight = FontWeight.Medium)
                 Text(
@@ -340,7 +341,7 @@ private fun PartRow(c: Component, state: AndroidDevManager.State, checked: Boole
             Row(verticalAlignment = Alignment.CenterVertically) {
                 when {
                     installed -> Icon(Icons.Outlined.CheckCircle, L.common.installed, tint = QuotaGreen, modifier = Modifier.padding(12.dp).size(22.dp))
-                    onCheck != null -> Checkbox(checked = checked, enabled = !busy, onCheckedChange = onCheck)
+                    onCheck != null -> RobotCheckbox(checked = checked, enabled = !busy, onCheckedChange = onCheck)
                     else -> Icon(Icons.Outlined.RadioButtonUnchecked, L.common.notInstalled, tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f), modifier = Modifier.padding(12.dp).size(22.dp))
                 }
                 Column(Modifier.weight(1f)) {

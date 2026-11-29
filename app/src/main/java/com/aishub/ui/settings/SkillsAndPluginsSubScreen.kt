@@ -48,6 +48,7 @@ import com.aishub.data.skills.AgentSkillsClient
 import com.aishub.ui.components.AppToastHelper
 import com.aishub.ui.components.ChatToastType
 import kotlinx.coroutines.launch
+import com.aishub.ui.components.RobotSwitch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -490,7 +491,7 @@ private fun SkillItemCard(
                 if (onToggle != null && enabled != null) {
                     Spacer(Modifier.width(6.dp))
                     if (busy) CircularProgressIndicator(Modifier.size(18.dp).semantics { contentDescription = L.common.working }, strokeWidth = 2.dp, color = AgyAccent)
-                    else Switch(
+                    else RobotSwitch(
                         checked = enabled, onCheckedChange = onToggle, colors = SwitchDefaults.colors(checkedTrackColor = AgyAccent),
                         // TalkBack: which skill this turns on or off
                         modifier = Modifier.semantics { contentDescription = "/${skill.name}" }
@@ -752,7 +753,7 @@ private fun InstalledPluginCard(
                 // off: agy keeps it installed but loads it in no chat
                 if (onToggle != null) {
                     if (toggling) CircularProgressIndicator(Modifier.size(18.dp).semantics { contentDescription = L.common.working }, strokeWidth = 2.dp, color = AgyAccent)
-                    else Switch(
+                    else RobotSwitch(
                         checked = enabled, onCheckedChange = onToggle, enabled = !isDeleting, colors = SwitchDefaults.colors(checkedTrackColor = AgyAccent),
                         // TalkBack: which plugin this turns on or off
                         modifier = Modifier.semantics { contentDescription = plugin.displayName.ifBlank { plugin.name } }

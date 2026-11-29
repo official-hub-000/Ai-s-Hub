@@ -44,6 +44,8 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import com.aishub.i18n.L
+import com.aishub.ui.components.RobotRadioButton
+import com.aishub.ui.components.RobotSwitch
 
 /** The row on Settings → Agents that opens [AgentMemoryScreen]. */
 @Composable
@@ -140,7 +142,7 @@ fun AgentMemoryScreen(onOpenHistory: (() -> Unit)? = null) {
                         Text(L.settings.agentMemory.agentMemory, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                         Text(L.settings.agentMemory.sharedByEveryAgent, fontSize = 12.sp, color = muted)
                     }
-                    Switch(checked = enabled, onCheckedChange = { AgentMemory.setEnabled(it) }, modifier = Modifier.mergedIntoRow())
+                    RobotSwitch(checked = enabled, onCheckedChange = { AgentMemory.setEnabled(it) }, modifier = Modifier.mergedIntoRow())
                 }
                 Spacer(Modifier.height(8.dp))
                 Text(
@@ -173,7 +175,7 @@ fun AgentMemoryScreen(onOpenHistory: (() -> Unit)? = null) {
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(agent.label(), fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-                            Switch(checked = on, onCheckedChange = { AgentMemory.setAgent(agent, it) }, modifier = Modifier.mergedIntoRow())
+                            RobotSwitch(checked = on, onCheckedChange = { AgentMemory.setAgent(agent, it) }, modifier = Modifier.mergedIntoRow())
                         }
                     }
                 }
@@ -215,7 +217,7 @@ fun AgentMemoryScreen(onOpenHistory: (() -> Unit)? = null) {
                         )
                     }
                     Spacer(Modifier.width(8.dp))
-                    Switch(checked = saveHistory, onCheckedChange = { AgentMemory.setSaveHistory(it) }, modifier = Modifier.mergedIntoRow())
+                    RobotSwitch(checked = saveHistory, onCheckedChange = { AgentMemory.setSaveHistory(it) }, modifier = Modifier.mergedIntoRow())
                 }
             }
             if (onOpenHistory != null) {
@@ -591,7 +593,7 @@ private fun MemoryOption(title: String, subtitle: String, selected: Boolean, onS
             .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        RadioButton(selected = selected, onClick = onSelect)
+        RobotRadioButton(selected = selected, onClick = onSelect)
         Column(Modifier.weight(1f)) {
             Text(title, fontSize = 14.sp)
             Text(subtitle, fontSize = 11.5.sp, lineHeight = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)

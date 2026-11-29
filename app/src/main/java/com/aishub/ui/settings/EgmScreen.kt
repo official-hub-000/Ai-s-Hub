@@ -42,6 +42,9 @@ import com.aishub.theme.QuotaGreen
 import com.aishub.ui.components.bouncyVerticalScroll
 import com.aishub.ui.components.mergedIntoRow
 import com.aishub.i18n.L
+import com.aishub.ui.components.RobotCheckbox
+import com.aishub.ui.components.RobotRadioButton
+import com.aishub.ui.components.RobotSwitch
 
 /** The EGM row of Settings → Agents, with what is installed. */
 @Composable
@@ -142,7 +145,7 @@ fun EgmScreen(cardBg: Color, cardBorder: BorderStroke) {
                         }
                     }
                 ) {
-                    RadioButton(selected = settings.source == src, onClick = null, enabled = !busy, modifier = Modifier.padding(top = 2.dp))
+                    RobotRadioButton(selected = settings.source == src, onClick = null, enabled = !busy, modifier = Modifier.padding(top = 2.dp))
                     Spacer(Modifier.width(8.dp))
                     Column(Modifier.weight(1f)) {
                         Text(src.label, fontSize = 13.5.sp, fontWeight = FontWeight.Medium)
@@ -225,7 +228,7 @@ fun EgmScreen(cardBg: Color, cardBorder: BorderStroke) {
                         EgmManager.update { s -> s.copy(reviewers = if (checked) s.reviewers - p else s.reviewers + p) }
                     }.semantics { role = Role.Checkbox; toggleableState = ToggleableState(checked) }
                 ) {
-                    Checkbox(checked = checked, enabled = canChange, onCheckedChange = null, modifier = Modifier.mergedIntoRow())
+                    RobotCheckbox(checked = checked, enabled = canChange, onCheckedChange = null, modifier = Modifier.mergedIntoRow())
                     Spacer(Modifier.width(6.dp))
                     Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
                         Text(p.label, fontSize = 13.5.sp, fontWeight = FontWeight.Medium)
@@ -261,7 +264,7 @@ fun EgmScreen(cardBg: Color, cardBorder: BorderStroke) {
                     verticalAlignment = Alignment.Top,
                     modifier = Modifier.fillMaxWidth().clickable { EgmManager.update { it.copy(elephant = e) } }
                 ) {
-                    RadioButton(selected = settings.elephant == e, onClick = null, modifier = Modifier.padding(top = 2.dp))
+                    RobotRadioButton(selected = settings.elephant == e, onClick = null, modifier = Modifier.padding(top = 2.dp))
                     Spacer(Modifier.width(8.dp))
                     Column(Modifier.weight(1f)) {
                         Text(e.label, fontSize = 13.5.sp, fontWeight = FontWeight.Medium)
@@ -412,7 +415,7 @@ private fun EgmSwitchRow(title: String, text: String, checked: Boolean, onChange
             Text(title, fontSize = 13.5.sp, fontWeight = FontWeight.Medium)
             Text(text, fontSize = 11.5.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
         }
-        Switch(checked = checked, onCheckedChange = onChange, modifier = Modifier.mergedIntoRow())
+        RobotSwitch(checked = checked, onCheckedChange = onChange, modifier = Modifier.mergedIntoRow())
     }
 }
 

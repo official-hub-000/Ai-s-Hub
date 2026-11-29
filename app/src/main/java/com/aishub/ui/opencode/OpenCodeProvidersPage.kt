@@ -96,6 +96,7 @@ import kotlinx.coroutines.launch
 import com.aishub.i18n.L
 import com.aishub.ui.components.mergedIntoRow
 import com.aishub.ui.components.toggleRowSemantics
+import com.aishub.ui.components.RobotSwitch
 
 /** Subscriptions people sign in with most, shown as quick tiles (id → tile title and hint). */
 private val QUICK get() = listOf(
@@ -308,7 +309,7 @@ private fun ModelsCard(backend: OpenCodeChatBackend) {
                         fontSize = 10.5.sp, color = dim
                     )
                 }
-                Switch(checked = providerOn, onCheckedChange = { backend.setProviderEnabled(providerId, it) }, colors = switchColors)
+                RobotSwitch(checked = providerOn, onCheckedChange = { backend.setProviderEnabled(providerId, it) }, colors = switchColors)
             }
             if (open) {
                 var query by remember(providerId) { mutableStateOf("") }
@@ -337,7 +338,7 @@ private fun ModelsCard(backend: OpenCodeChatBackend) {
                                     )
                                     Text(m.id.substringAfter('/'), fontSize = 10.sp, color = dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
-                                Switch(
+                                RobotSwitch(
                                     checked = m.id !in hiddenModels, onCheckedChange = { backend.setModelEnabled(m.id, it) },
                                     enabled = providerOn, colors = switchColors, modifier = Modifier.mergedIntoRow()
                                 )
