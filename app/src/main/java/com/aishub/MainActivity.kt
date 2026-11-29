@@ -7,9 +7,14 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
+import com.aishub.ui.components.hiddenWhileOffscreen
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
@@ -412,7 +417,28 @@ class MainActivity : ComponentActivity() {
                         CompositionLocalProvider(
                             com.aishub.ui.components.LocalAppFocusCoordinator provides focusCoordinator
                         ) {
-                            Box(modifier = Modifier.fillMaxSize()) {
+                            val showDashboard by chatViewModel.showDashboard.collectAsState()
+                            BackHandler(enabled = showDashboard) { chatViewModel.setShowDashboard(false) }
+                            // Home is the dashboard: it takes over from the page overview too
+                            LaunchedEffect(showDashboard) { if (showDashboard) showPageOverview = false }
+                            Column(modifier = Modifier.fillMaxSize()) {
+                            Row(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxWidth()
+                            ) {
+                            com.aishub.ui.shell.AppRail(
+                                activity = this@MainActivity,
+                                viewModel = chatViewModel,
+                                currentMode = currentViewMode,
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    // the dashboard covers it: keep TalkBack and the keyboard out of the pages behind
+                                    .hiddenWhileOffscreen(!showDashboard)
+                            ) {
                                 // Persistent Chat Screen (Never destroyed on toggle)
                                 Box(
                                     modifier = Modifier
@@ -691,6 +717,13 @@ class MainActivity : ComponentActivity() {
                                         else -> showSwitcherToolsInstall = true
                                     }
                                 }
+                                if (showDashboard) {
+                                    com.aishub.ui.shell.RobotDashboard(
+                                        activity = this@MainActivity,
+                                        viewModel = chatViewModel,
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
+                                }
                                 // Double-tap "back" target: the screen shown just before the current one, however we
                                 // got here (switcher, close buttons, other in-app navigation). Tracked separately from
                                 // previousViewMode because the close handlers don't update that.
@@ -959,6 +992,15 @@ class MainActivity : ComponentActivity() {
                                         onDone = { com.aishub.i18n.LanguageUpdateCheck.clear() }
                                     )
                                 }
+                            }
+                            }
+                            com.aishub.ui.shell.AppBottomBar(
+                                activity = this@MainActivity,
+                                viewModel = chatViewModel,
+                                showDashboard = showDashboard,
+                                currentMode = currentViewMode,
+                                onOpenTools = { showPageOverview = true },
+                            )
                             }
                         }
                     }

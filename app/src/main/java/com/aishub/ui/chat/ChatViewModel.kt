@@ -946,7 +946,22 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
     val requestedViewMode = MutableStateFlow<String?>(null)
 
+    /** The shell's home dashboard: on at launch; any page or chat navigation closes it (see [requestViewMode]). */
+    val showDashboard = MutableStateFlow(true)
+
+    fun setShowDashboard(show: Boolean) {
+        showDashboard.value = show
+    }
+
+    /** Ask ChatScreen to open the chat-history drawer (the dashboard's "All chats" button). */
+    val showChatListDrawer = MutableStateFlow(false)
+
+    fun setShowChatListDrawer(show: Boolean) {
+        showChatListDrawer.value = show
+    }
+
     fun requestViewMode(mode: String) {
+        showDashboard.value = false
         requestedViewMode.value = mode
     }
 

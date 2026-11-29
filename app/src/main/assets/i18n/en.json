@@ -8411,7 +8411,16 @@
   "intro.getStarted": "Get started",
   "intro.skip": "Skip",
   "theme.appTheme.robot": "Robot",
-  "theme.appTheme.robotAbout": "The mascot's own look: video-black surfaces, crimson trim, pink eyes"
+  "theme.appTheme.robotAbout": "The mascot's own look: video-black surfaces, crimson trim, pink eyes",
+  "shell.nav.home": "Home",
+  "shell.nav.chats": "Chats",
+  "shell.nav.new": "New",
+  "shell.nav.tools": "Tools",
+  "shell.nav.settings": "Settings",
+  "shell.home.recents": "Recents",
+  "shell.home.pinned": "Pinned",
+  "shell.home.allChats": "All chats",
+  "shell.home.archived": "Archived"
   },
   "notes": {
     "settings.language.aiOff": "Segmented button: the agent picks its reply language",

@@ -1660,6 +1660,15 @@ fun ChatScreen(
         androidx.compose.ui.platform.LocalUriHandler provides safeUriHandler,
         com.aishub.ui.components.LocalSnackbarHostState provides snackbarHostState
     ) {
+        // The shell's dashboard asks for the full chat list ("All chats"): open the legacy drawer for it
+        LaunchedEffect(viewModel) {
+            viewModel.showChatListDrawer.collect { open ->
+                if (open) {
+                    viewModel.setShowChatListDrawer(false)
+                    scope.launch { drawerState.open() }
+                }
+            }
+        }
         Box(modifier = Modifier.fillMaxSize()) {
             ModalNavigationDrawer(
                 drawerState = drawerState,
@@ -2273,7 +2282,7 @@ fun ChatScreen(
                                 )
                             }
                         } else {
-                            IconButton(onClick = { scope.launch { drawerState.open() } }) {
+                            IconButton(onClick = { viewModel.setShowDashboard(true) }) {
                                 Icon(
                                     imageVector = Icons.Default.Menu,
                                     contentDescription = L.chat.screen.openDrawer,
