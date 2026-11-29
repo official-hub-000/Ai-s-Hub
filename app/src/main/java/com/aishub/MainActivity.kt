@@ -7,7 +7,9 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
 import androidx.compose.material3.MaterialTheme
@@ -412,7 +414,13 @@ class MainActivity : ComponentActivity() {
                         CompositionLocalProvider(
                             com.aishub.ui.components.LocalAppFocusCoordinator provides focusCoordinator
                         ) {
-                            Box(modifier = Modifier.fillMaxSize()) {
+                            val settingsOpen by chatViewModel.settingsOverlayVisible.collectAsState()
+                            Column(modifier = Modifier.fillMaxSize()) {
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxWidth()
+                            ) {
                                 // Persistent Chat Screen (Never destroyed on toggle)
                                 Box(
                                     modifier = Modifier
@@ -959,6 +967,31 @@ class MainActivity : ComponentActivity() {
                                         onDone = { com.aishub.i18n.LanguageUpdateCheck.clear() }
                                     )
                                 }
+                            }
+                            com.aishub.ui.shell.AppTabBar(
+                                selected = when {
+                                    settingsOpen -> com.aishub.ui.shell.AppTab.SETTINGS
+                                    currentViewMode != AppViewMode.CHAT -> com.aishub.ui.shell.AppTab.PAGES
+                                    else -> com.aishub.ui.shell.AppTab.CHATS
+                                },
+                                onSelect = { tab ->
+                                    when (tab) {
+                                        com.aishub.ui.shell.AppTab.CHATS -> {
+                                            if (settingsOpen) chatViewModel.requestSettingsSection("CLOSE")
+                                            chatViewModel.requestViewMode("CHAT")
+                                            chatViewModel.setShowChatList(true)
+                                        }
+                                        com.aishub.ui.shell.AppTab.PAGES -> {
+                                            if (settingsOpen) chatViewModel.requestSettingsSection("CLOSE")
+                                            if (currentViewMode == AppViewMode.CHAT) showPageOverview = true
+                                        }
+                                        com.aishub.ui.shell.AppTab.SETTINGS -> {
+                                            chatViewModel.requestViewMode("CHAT")
+                                            chatViewModel.requestSettingsSection("MAIN")
+                                        }
+                                    }
+                                },
+                            )
                             }
                         }
                     }

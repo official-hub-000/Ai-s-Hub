@@ -350,6 +350,7 @@ fun ChatScreen(
     }
 
     val conversations by viewModel.conversations.collectAsState()
+    val showChatList by viewModel.showChatList.collectAsState()
     val jarvisConversations by viewModel.jarvisConversations.collectAsState()
     val jarvisEnabled by com.aishub.data.jarvis.JarvisPreferences.enabled.state.collectAsState()
     val currentConv by viewModel.currentConversation.collectAsState()
@@ -579,6 +580,7 @@ fun ChatScreen(
         if (showSettingsDialog) {
             viewModel.loadSecurityAndProjectSettings()
         }
+        viewModel.setSettingsOverlayVisible(showSettingsDialog)
     }
 
     // Jarvis (voice or its panel) asked to show a settings page
@@ -594,8 +596,12 @@ fun ChatScreen(
     val screenSettingsRequest by viewModel.requestedSettingsSection.collectAsState()
     LaunchedEffect(screenSettingsRequest) {
         val name = screenSettingsRequest ?: return@LaunchedEffect
-        requestedSettingsSection = runCatching { com.aishub.ui.settings.SettingsSection.valueOf(name) }.getOrNull()
-        showSettingsDialog = true
+        if (name == "CLOSE") {
+            showSettingsDialog = false
+        } else {
+            requestedSettingsSection = runCatching { com.aishub.ui.settings.SettingsSection.valueOf(name) }.getOrNull()
+            showSettingsDialog = true
+        }
         viewModel.consumeRequestedSettingsSection()
     }
 
@@ -1661,11 +1667,16 @@ fun ChatScreen(
         com.aishub.ui.components.LocalSnackbarHostState provides snackbarHostState
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            ModalNavigationDrawer(
-                drawerState = drawerState,
-                // while the artifacts panel or fullscreen floating terminal is open over it, keep TalkBack & D-pad focus out of the chat behind it
-                modifier = Modifier.hiddenWhileOffscreen(!showArtifactsDrawer && !(showLocalTerminalDialog && isInFloatingWindow)),
-        drawerContent = {
+            // The Chats tab's chat list: a full-screen page over the conversation (bottom-tabs layout)
+            if (showChatList) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .zIndex(5f)
+                        .background(MaterialTheme.colorScheme.background)
+                        // while the artifacts panel or fullscreen floating terminal is open over it, keep TalkBack & D-pad focus out of the chat behind it
+                        .hiddenWhileOffscreen(!showArtifactsDrawer && !(showLocalTerminalDialog && isInFloatingWindow))
+                ) {
             ChatHistoryDrawer(
                 conversations = conversations,
                 jarvisEnabled = jarvisEnabled,
@@ -1685,7 +1696,7 @@ fun ChatScreen(
                     conversationBackStack.clear()
                     val problem = com.aishub.data.jarvis.JarvisController.startTextChat(agent)
                     if (problem != null) android.widget.Toast.makeText(context, problem, android.widget.Toast.LENGTH_LONG).show()
-                    else scope.launch { drawerState.close() }
+                    else viewModel.setShowChatList(false)
                 },
                 enabledAgents = enabledAgents,
                 currentConversationId = currentConv?.id,
@@ -1700,7 +1711,7 @@ fun ChatScreen(
                 onToggleShowArchived = { viewModel.setShowArchivedChats(it) },
                 onToggleGroupByWorkspace = { viewModel.setGroupChatsByWorkspace(it) },
                 onRetry = { viewModel.retryConnections() },
-                isOpen = drawerState.isOpen || drawerState.targetValue == DrawerValue.Open,
+                isOpen = true,
                 onSelectConversation = { id ->
                     Log.d("CHAT_OPEN_DEBUG", "🎯 [ChatScreen] User selected conversation: id=$id")
                     val currentId = currentConv?.id
@@ -1709,7 +1720,7 @@ fun ChatScreen(
                     }
                     conversationBackStack.clear()
                     viewModel.selectConversation(id)
-                    scope.launch { drawerState.close() }
+                    viewModel.setShowChatList(false)
                 },
                 onNewChat = {
                     val currentId = currentConv?.id
@@ -1718,7 +1729,7 @@ fun ChatScreen(
                     }
                     conversationBackStack.clear()
                     viewModel.startNewChat()
-                    scope.launch { drawerState.close() }
+                    viewModel.setShowChatList(false)
                 },
                 onDeleteConversation = { id ->
                     ConversationScrollCache.clear(id)
@@ -1728,7 +1739,7 @@ fun ChatScreen(
                 onForkConversation = { id ->
                     conversationBackStack.clear()
                     viewModel.forkConversation(id)
-                    scope.launch { drawerState.close() }
+                    viewModel.setShowChatList(false)
                 },
                 onTerminateInstance = { id ->
                     viewModel.terminateInstance(id)
@@ -1783,8 +1794,8 @@ fun ChatScreen(
                     )
                 }
             )
-        }
-    ) {
+                }
+            }
         com.aishub.ui.agents.BridgeVersionDialog()
         if (pendingLoginUrl != null) {
             val targetUrl = pendingLoginUrl!!
@@ -2280,7 +2291,7 @@ fun ChatScreen(
                                 )
                             }
                         } else {
-                            IconButton(onClick = { scope.launch { drawerState.open() } }) {
+                            IconButton(onClick = { viewModel.setShowChatList(true) }) {
                                 Icon(
                                     imageVector = Icons.Default.Menu,
                                     contentDescription = L.chat.screen.openDrawer,
@@ -3344,7 +3355,6 @@ fun ChatScreen(
                 )
             }
         }
-    }
 
     // Antigravity cloud agents: projects and connections, preview, run a command
     if (showCloudProjects || showCloudCreate) {
@@ -3455,7 +3465,7 @@ fun ChatScreen(
             targetOffsetX = { it },
             animationSpec = tween(280, easing = FastOutLinearInEasing)
         ) + fadeOut(animationSpec = tween(200)),
-        modifier = Modifier.fillMaxSize()
+        modifier = Modifier.fillMaxSize().zIndex(6f)
     ) {
         SettingsDialog(
             userEmail = userEmail,
@@ -4380,7 +4390,7 @@ fun ChatScreen(
                 showPcSheet = false
                 requestedSettingsSection = com.aishub.ui.settings.SettingsSection.CONNECT_PC
                 showSettingsDialog = true
-                scope.launch { drawerState.close() }
+                viewModel.setShowChatList(false)
             }
         )
     }
