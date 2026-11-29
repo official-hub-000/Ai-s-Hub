@@ -79,6 +79,7 @@ import java.util.Locale
 import com.aishub.i18n.L
 import com.aishub.ui.components.mergedIntoRow
 import com.aishub.ui.components.toggleRowSemantics
+import com.aishub.ui.components.RobotSwitch
 
 object MiniAppShortcuts {
     /** Home-screen shortcuts made before the launcher activity existed opened the root directly (losing the page): point them at it. */
@@ -210,7 +211,7 @@ private fun PermissionDialog(d: NativeDialog.Permissions) {
                             if (info.detail.isNotBlank()) Text(info.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             if (required) Text(L.miniapps.miniAppUi.requiredTheAppWontOpenWithout, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                         }
-                        if (!single) Switch(checked = choice[name] == true, onCheckedChange = { on ->
+                        if (!single) RobotSwitch(checked = choice[name] == true, onCheckedChange = { on ->
                             if (on && name in danger) confirming = name else choice[name] = on
                         })
                     }
@@ -411,7 +412,7 @@ fun AppInfoSheet(app: MiniApp, onDismiss: () -> Unit, onClearData: () -> Unit) {
                         Text(info.title, style = MaterialTheme.typography.bodyLarge, color = if (info.dangerous) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
                         Text(info.detail.ifBlank { state.js }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Switch(checked = state == MiniAppPermissions.State.GRANTED, onCheckedChange = onTogglePermission, modifier = Modifier.mergedIntoRow())
+                    RobotSwitch(checked = state == MiniAppPermissions.State.GRANTED, onCheckedChange = onTogglePermission, modifier = Modifier.mergedIntoRow())
                 }
                 if (name in app.required) Text(L.common.required, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
             }
@@ -441,7 +442,7 @@ fun AppInfoSheet(app: MiniApp, onDismiss: () -> Unit, onClearData: () -> Unit) {
                             Text(if (MiniAppMcpAccess.isSensitive(sv)) L.miniapps.miniAppUi.recommendedTheseToolsCanActOn else L.miniapps.miniAppUi.youSeeEachCallAndIts,
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        Switch(checked = ask, onCheckedChange = { MiniAppMcpAccess.setAsk(context, app, sv, it); tick++ }, modifier = Modifier.mergedIntoRow())
+                        RobotSwitch(checked = ask, onCheckedChange = { MiniAppMcpAccess.setAsk(context, app, sv, it); tick++ }, modifier = Modifier.mergedIntoRow())
                     }
                 }
             }

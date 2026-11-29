@@ -75,6 +75,7 @@ import com.aishub.ui.components.CodexAccent
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonPrimitive
 import com.aishub.i18n.L
+import com.aishub.ui.components.RobotSwitch
 
 /** A server being added or edited: remote (URL + headers) or local (a command Codex starts). */
 private data class McpDraft(
@@ -269,7 +270,7 @@ fun CodexMcpPage(backend: CodexChatBackend, onOpenRea: () -> Unit = {}, onOpenRe
                     }
                     // off: Codex keeps it in its config but starts it in no chat (`enabled = false`)
                     if (toggling == srv.name) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = CodexAccent)
-                    else Switch(
+                    else RobotSwitch(
                         checked = srv.status != "disabled",
                         onCheckedChange = { on ->
                             toggling = srv.name

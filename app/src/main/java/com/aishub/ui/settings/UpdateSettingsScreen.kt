@@ -59,6 +59,7 @@ import com.aishub.ui.components.toggleRowSemantics
 import com.aishub.ui.updater.AppUpdateDialog
 import kotlinx.coroutines.launch
 import com.aishub.i18n.L
+import com.aishub.ui.components.RobotSwitch
 
 /**
  * Settings > Updates: beta updates ([BetaUpdates]) and how often AiShub checks for a new version in the background
@@ -276,7 +277,7 @@ private fun SwitchRow(
                 lineHeight = 15.sp
             )
         }
-        Switch(
+        RobotSwitch(
             checked = checked,
             onCheckedChange = onCheckedChange,
             enabled = enabled,

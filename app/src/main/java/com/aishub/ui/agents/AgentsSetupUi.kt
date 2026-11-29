@@ -61,6 +61,7 @@ import com.aishub.ui.components.label
 import com.aishub.ui.components.mergedIntoRow
 import com.aishub.ui.components.toggleRowSemantics
 import com.aishub.i18n.L
+import com.aishub.ui.components.RobotSwitch
 
 private data class AgentOption(val agent: AgentKind, val title: String, val description: String)
 
@@ -249,7 +250,7 @@ fun AgentsSettingsPage(
                     )
                 }
                 Spacer(Modifier.width(12.dp))
-                Switch(checked = vibrateOnDone, onCheckedChange = { com.aishub.data.agent.ChatCompletionMonitor.setVibrate(it) }, modifier = Modifier.mergedIntoRow())
+                RobotSwitch(checked = vibrateOnDone, onCheckedChange = { com.aishub.data.agent.ChatCompletionMonitor.setVibrate(it) }, modifier = Modifier.mergedIntoRow())
             }
         }
     }

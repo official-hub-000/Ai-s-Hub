@@ -52,6 +52,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aishub.i18n.L
+import com.aishub.ui.components.RobotCheckbox
 
 /**
  * The folders of the phone shared into the chroot: as many as the user likes, each with the path it gets inside
@@ -145,7 +146,7 @@ internal fun ChrootFoldersEditor(user: String, binds: List<ChrootBind>, onChange
             OutlinedTextField(target, { target = it.trim(); targetEdited = true }, label = { Text(L.settings.chrootFoldersEditor.pathInsideUbuntu) }, singleLine = true,
                 placeholder = { Text("/home/$user/photos or /mnt/photos") }, modifier = Modifier.fillMaxWidth())
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.toggleRowSemantics(readOnly, { readOnly = it }, role = Role.Checkbox)) {
-                Checkbox(readOnly, { readOnly = it }, colors = CheckboxDefaults.colors(checkedColor = ClaudeTerracotta), modifier = Modifier.mergedIntoRow())
+                RobotCheckbox(readOnly, { readOnly = it }, colors = CheckboxDefaults.colors(checkedColor = ClaudeTerracotta), modifier = Modifier.mergedIntoRow())
                 Text(L.settings.chrootFoldersEditor.readOnlyUbuntuCanReadBut, fontSize = 12.sp, color = AppColors.onBackground)
             }
             val src = source.trim().trimEnd('/')

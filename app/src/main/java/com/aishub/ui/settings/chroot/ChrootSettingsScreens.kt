@@ -83,6 +83,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import com.aishub.i18n.L
+import com.aishub.ui.components.RobotCheckbox
 
 // ===================================================================== Where agents run: the phone's two runtimes
 
@@ -671,7 +672,7 @@ private fun ChrootPackagesSection(install: ChrootInstall, cardBg: Color, cardBor
     ChrootSection(L.settings.chrootSettingsScreens.packages, "apt inside the chroot (as root)", Icons.Outlined.Inventory2, AppColors.success, cardBg, cardBorder) {
         ChrootPackageBundle.entries.forEach { b ->
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().toggleRowSemantics(b in bundles, { on -> bundles = if (on) bundles + b else bundles - b }, role = Role.Checkbox)) {
-                Checkbox(b in bundles, { on -> bundles = if (on) bundles + b else bundles - b },
+                RobotCheckbox(b in bundles, { on -> bundles = if (on) bundles + b else bundles - b },
                     colors = CheckboxDefaults.colors(checkedColor = ClaudeTerracotta), modifier = Modifier.mergedIntoRow())
                 Column(Modifier.weight(1f)) {
                     Text(b.title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = AppColors.onBackground)

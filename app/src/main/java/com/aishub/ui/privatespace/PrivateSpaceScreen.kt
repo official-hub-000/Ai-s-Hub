@@ -51,6 +51,8 @@ import com.aishub.data.privatespace.SpaceStatus
 import com.aishub.theme.ClaudeTerracotta
 import kotlinx.coroutines.launch
 import com.aishub.i18n.L
+import com.aishub.ui.components.RobotCheckbox
+import com.aishub.ui.components.RobotSwitch
 
 /**
  * The Private Space page (a page of the floating switcher, like Notes). Composed only while it is the page on screen:
@@ -408,7 +410,7 @@ internal fun RecoveryKeyScreen(recoveryKey: String, title: String, onBack: (() -
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable(role = Role.Checkbox) { saved = !saved }.padding(vertical = 4.dp)
             ) {
-                Checkbox(checked = saved, onCheckedChange = null)
+                RobotCheckbox(checked = saved, onCheckedChange = null)
                 Spacer(Modifier.width(8.dp))
                 Text(L.privateSpace.recovery.confirmSaved, fontSize = 14.sp)
             }
@@ -524,7 +526,7 @@ private fun QuickCard(
                     Text(subtitle, fontSize = 12.5.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f))
                 }
                 Spacer(Modifier.width(8.dp))
-                Switch(checked = checked, onCheckedChange = null, enabled = enabled)
+                RobotSwitch(checked = checked, onCheckedChange = null, enabled = enabled)
             }
             extra?.let { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { it() } }
         }

@@ -76,6 +76,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import com.aishub.ui.components.RobotSwitch
 
 /** Language names offered for "AI replies in" (sent to the agents as written). */
 private val COMMON_LANGUAGES get() = listOf(
@@ -1272,7 +1273,7 @@ private fun LanguageInfoDialog(
                     supportingText = { Text(L.settings.language.variantAbout) })
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.toggleRowSemantics(rtl, { rtl = it })) {
                     Text(L.settings.language.rtl, fontSize = 14.sp, modifier = Modifier.weight(1f))
-                    Switch(checked = rtl, onCheckedChange = { rtl = it }, modifier = Modifier.mergedIntoRow())
+                    RobotSwitch(checked = rtl, onCheckedChange = { rtl = it }, modifier = Modifier.mergedIntoRow())
                 }
                 if (languages != null) {
                     Text(L.settings.language.startFrom, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)

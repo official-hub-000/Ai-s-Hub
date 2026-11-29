@@ -53,6 +53,7 @@ import com.aishub.data.notes.TodoItem
 import com.aishub.theme.ClaudeTerracotta
 import kotlinx.coroutines.launch
 import com.aishub.i18n.L
+import com.aishub.ui.components.RobotCheckbox
 
 private enum class NotesFilter(private val labelText: () -> String) { ALL({ L.notes.screen.all }), NOTES({ L.common.notes }), TODOS({ L.notes.screen.toDos }) ;
     val label: String get() = labelText()
@@ -540,7 +541,7 @@ private fun TodoRow(
         }
     }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Checkbox(
+        RobotCheckbox(
             checked = item.done,
             onCheckedChange = { checked ->
                 NotesRepository.update(noteId) { n -> n.copy(items = n.items.map { if (it.id == item.id) it.copy(done = checked) else it }) }

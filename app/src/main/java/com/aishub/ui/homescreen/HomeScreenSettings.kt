@@ -88,6 +88,8 @@ import com.aishub.ui.components.mergedIntoRow
 import com.aishub.ui.components.toggleRowSemantics
 import kotlinx.coroutines.flow.MutableStateFlow
 import com.aishub.i18n.L
+import com.aishub.ui.components.RobotRadioButton
+import com.aishub.ui.components.RobotSwitch
 
 /**
  * Settings → Home screen: AiShub's widgets, shortcuts (pages, new chats, one chat, scripts), the app icon's menu and
@@ -207,7 +209,7 @@ fun HomeScreenSettingsCard(modifier: Modifier = Modifier) {
                     Text(L.homescreen.settings.newestChats, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                     Hint(L.homescreen.settings.longPressTheAishubIconYour)
                 }
-                Switch(checked = recentOn, onCheckedChange = { HomePrefs.setRecentInMenu(it) }, modifier = Modifier.mergedIntoRow())
+                RobotSwitch(checked = recentOn, onCheckedChange = { HomePrefs.setRecentInMenu(it) }, modifier = Modifier.mergedIntoRow())
             }
         }
 
@@ -343,7 +345,7 @@ fun HomeScreenSettingsCard(modifier: Modifier = Modifier) {
                     Text(L.homescreen.settings.hideChatNames, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                     Hint(L.homescreen.settings.widgetsShowClaudeCodeChatAnd)
                 }
-                Switch(checked = hideTitles, onCheckedChange = { HomePrefs.setHideTitles(it); HomeWidgets.refreshAll(context) }, modifier = Modifier.mergedIntoRow())
+                RobotSwitch(checked = hideTitles, onCheckedChange = { HomePrefs.setHideTitles(it); HomeWidgets.refreshAll(context) }, modifier = Modifier.mergedIntoRow())
             }
         }
 
@@ -452,7 +454,7 @@ private fun AddScriptDialog(onDismiss: () -> Unit, onAdded: (String) -> Unit) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(L.homescreen.settings.showHiddenFiles, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                        Switch(checked = showHidden, onCheckedChange = { showHidden = it }, modifier = Modifier.mergedIntoRow())
+                        RobotSwitch(checked = showHidden, onCheckedChange = { showHidden = it }, modifier = Modifier.mergedIntoRow())
                     }
                     val entries = browse?.entries.orEmpty().filter { showHidden || !it.name.startsWith(".") }
                     LazyColumn(Modifier.heightIn(max = 380.dp)) {
@@ -491,7 +493,7 @@ private fun AddScriptDialog(onDismiss: () -> Unit, onAdded: (String) -> Unit) {
                             Modifier.fillMaxWidth().selectable(selected = background == bg, role = Role.RadioButton) { background = bg }.padding(vertical = 2.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            RadioButton(selected = background == bg, onClick = null)
+                            RobotRadioButton(selected = background == bg, onClick = null)
                             Spacer(Modifier.width(8.dp))
                             Text(label, fontSize = 13.5.sp)
                         }

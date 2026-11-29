@@ -65,6 +65,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import com.aishub.i18n.L
+import com.aishub.ui.components.RobotSwitch
 
 private fun toast(msg: String, ok: Boolean = true) =
     AppToastHelper.showToast(msg, if (ok) ChatToastType.SUCCESS else ChatToastType.ERROR)
@@ -401,7 +402,7 @@ private fun PluginCard(p: CxPlugin, op: String?, onToggle: ((Boolean) -> Unit)? 
                 Hint(listOfNotNull(p.version?.let { "v$it" }, p.category, p.marketplace, if (p.installed && !p.enabled) L.common.disabled else null).joinToString(" · "))
             }
             if (op != null) Progress(op)
-            else if (p.installed && onToggle != null) Switch(
+            else if (p.installed && onToggle != null) RobotSwitch(
                 checked = p.enabled, onCheckedChange = onToggle,
                 colors = SwitchDefaults.colors(checkedTrackColor = CodexAccent)
             )

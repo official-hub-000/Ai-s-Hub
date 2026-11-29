@@ -45,6 +45,7 @@ import com.aishub.ui.components.ChatToastType
 import com.aishub.ui.components.mergedIntoRow
 import com.aishub.ui.components.toggleRowSemantics
 import com.aishub.i18n.L
+import com.aishub.ui.components.RobotSwitch
 
 /**
  * Settings → Antigravity → Voice calls: calling from outside the app (the Voice call tile and the "Voice call" app
@@ -119,7 +120,7 @@ fun AgyVoiceCallSettingsCard(modifier: Modifier = Modifier) {
                     Icon(Icons.Outlined.BubbleChart, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(10.dp))
                     Text(L.voice.agyVoiceCallSettings.floatingCallWindow, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.weight(1f))
-                    Switch(checked = bubbleOn, onCheckedChange = onToggleBubble, modifier = Modifier.mergedIntoRow())
+                    RobotSwitch(checked = bubbleOn, onCheckedChange = onToggleBubble, modifier = Modifier.mergedIntoRow())
                 }
                 Spacer(Modifier.height(6.dp))
                 Text(

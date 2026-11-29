@@ -77,6 +77,8 @@ import com.aishub.ui.components.mergedIntoRow
 import com.aishub.ui.components.toggleRowSemantics
 import kotlinx.coroutines.launch
 import com.aishub.i18n.L
+import com.aishub.ui.components.RobotRadioButton
+import com.aishub.ui.components.RobotSwitch
 
 /**
  * A widget's setup screen, opened when it is placed (and from its settings on Android 12+): which chats the Chats
@@ -176,7 +178,7 @@ class WidgetConfigActivity : ComponentActivity() {
                             Modifier.fillMaxWidth().selectable(selected = filter == value, role = Role.RadioButton) { filter = value }.padding(horizontal = 8.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            RadioButton(selected = filter == value, onClick = { filter = value }, modifier = Modifier.mergedIntoRow())
+                            RobotRadioButton(selected = filter == value, onClick = { filter = value }, modifier = Modifier.mergedIntoRow())
                             Column(Modifier.weight(1f)) {
                                 Text(text.first, fontWeight = FontWeight.Medium)
                                 Text(text.second, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -229,7 +231,7 @@ class WidgetConfigActivity : ComponentActivity() {
                 item {
                     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).toggleRowSemantics(labels, { labels = it }), verticalAlignment = Alignment.CenterVertically) {
                         Text(L.homescreen.widgetConfigActivity.showNamesUnderTheButtons, modifier = Modifier.weight(1f))
-                        Switch(checked = labels, onCheckedChange = { labels = it }, modifier = Modifier.mergedIntoRow())
+                        RobotSwitch(checked = labels, onCheckedChange = { labels = it }, modifier = Modifier.mergedIntoRow())
                     }
                 }
                 item { SectionLabel(L.homescreen.widgetConfigActivity.onTheWidgetAsManyAs) }

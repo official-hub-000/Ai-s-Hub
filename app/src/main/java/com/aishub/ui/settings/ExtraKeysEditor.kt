@@ -71,6 +71,7 @@ import com.aishub.ui.components.AppToastHelper
 import com.aishub.ui.components.ChatToastType
 import kotlinx.coroutines.launch
 import com.aishub.i18n.L
+import com.aishub.ui.components.RobotCheckbox
 
 /**
  * Settings → Terminal → Extra keys and shortcuts: the terminal's keys above the keyboard (any number of rows, any keys,
@@ -358,7 +359,7 @@ private fun KeyEditDialog(
                     Modifier.fillMaxWidth().toggleable(value = macro, role = Role.Checkbox) { macro = it },
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Checkbox(checked = macro, onCheckedChange = null)
+                    RobotCheckbox(checked = macro, onCheckedChange = null)
                     Spacer(Modifier.width(6.dp))
                     Text(L.settings.extraKeys.severalKeysInARowMacro, fontSize = 13.5.sp)
                 }

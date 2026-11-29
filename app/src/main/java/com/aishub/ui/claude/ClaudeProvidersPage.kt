@@ -104,6 +104,8 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
+import com.aishub.ui.components.RobotCheckbox
+import com.aishub.ui.components.RobotSwitch
 
 private const val OPENROUTER_BASE_URL = "https://openrouter.ai/api"
 
@@ -625,7 +627,7 @@ private fun ProviderEditor(
                             )
                         } else {
                             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.toggleRowSemantics(freeOnly, { freeOnly = it })) {
-                                Switch(checked = freeOnly, onCheckedChange = { freeOnly = it }, colors = SwitchDefaults.colors(checkedTrackColor = ClaudeAccent), modifier = Modifier.mergedIntoRow())
+                                RobotSwitch(checked = freeOnly, onCheckedChange = { freeOnly = it }, colors = SwitchDefaults.colors(checkedTrackColor = ClaudeAccent), modifier = Modifier.mergedIntoRow())
                                 Spacer(Modifier.width(10.dp))
                                 Text(L.claude.providers.onlyFreeModelsThatCanCall, fontSize = 12.5.sp)
                             }
@@ -726,7 +728,7 @@ private fun ProviderEditor(
                                     fontSize = 11.sp, color = muted
                                 )
                             }
-                            Switch(checked = sendThinking, onCheckedChange = { sendThinking = it }, colors = SwitchDefaults.colors(checkedTrackColor = ClaudeAccent), modifier = Modifier.mergedIntoRow())
+                            RobotSwitch(checked = sendThinking, onCheckedChange = { sendThinking = it }, colors = SwitchDefaults.colors(checkedTrackColor = ClaudeAccent), modifier = Modifier.mergedIntoRow())
                         }
                         if (sendThinking) {
                             OutlinedTextField(
@@ -762,7 +764,7 @@ private fun ProviderEditor(
                                 Text(L.claude.providers.disableExperimentalBetas, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                                 Text(L.claude.providers.turnOnIfTheProviderAnswers, fontSize = 11.sp, color = muted)
                             }
-                            Switch(checked = disableBetas, onCheckedChange = { disableBetas = it }, colors = SwitchDefaults.colors(checkedTrackColor = ClaudeAccent), modifier = Modifier.mergedIntoRow())
+                            RobotSwitch(checked = disableBetas, onCheckedChange = { disableBetas = it }, colors = SwitchDefaults.colors(checkedTrackColor = ClaudeAccent), modifier = Modifier.mergedIntoRow())
                         }
                     }
 
@@ -934,7 +936,7 @@ private fun FetchedModelsDialog(
                                 .semantics { role = Role.Checkbox; toggleableState = ToggleableState(added || m.id in picked) },
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Checkbox(
+                            RobotCheckbox(
                                 checked = added || m.id in picked, onCheckedChange = null, enabled = !added,
                                 colors = CheckboxDefaults.colors(checkedColor = ClaudeAccent),
                                 modifier = Modifier.mergedIntoRow()

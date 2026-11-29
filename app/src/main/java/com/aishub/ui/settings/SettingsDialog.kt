@@ -93,6 +93,9 @@ import com.aishub.data.daemon.ProjectItem
 import com.aishub.data.daemon.IdeDaemonManager
 import com.aishub.data.daemon.IdeApiClient
 import com.aishub.i18n.L
+import com.aishub.ui.components.RobotCheckbox
+import com.aishub.ui.components.RobotRadioButton
+import com.aishub.ui.components.RobotSwitch
 
 enum class SettingsSection(private val titleText: () -> String, private val subtitleText: () -> String) {
     MAIN({ L.settings.dialog.settingsPreferences }, { L.settings.dialog.configureYourAishubExperience }),
@@ -1491,7 +1494,7 @@ private fun TermuxApiModeOption(
         border = BorderStroke(1.dp, if (selected) ClaudeTerracotta else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f))
     ) {
         Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            RadioButton(selected = selected, onClick = onClick, enabled = enabled, colors = RadioButtonDefaults.colors(selectedColor = ClaudeTerracotta))
+            RobotRadioButton(selected = selected, onClick = onClick, enabled = enabled, colors = RadioButtonDefaults.colors(selectedColor = ClaudeTerracotta))
             Spacer(modifier = Modifier.width(8.dp))
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1812,7 +1815,7 @@ private fun AppearanceSubScreen(
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                         )
                     }
-                    Switch(
+                    RobotSwitch(
                         checked = groupAgentSteps,
                         modifier = Modifier.mergedIntoRow(),
                         onCheckedChange = onToggleGroupAgentSteps,
@@ -1893,7 +1896,7 @@ private fun AppearanceSubScreen(
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                     )
                 }
-                Switch(
+                RobotSwitch(
                     checked = showMessageStats,
                     modifier = Modifier.mergedIntoRow(),
                     onCheckedChange = onToggleShowMessageStats,
@@ -2174,7 +2177,7 @@ private fun AppearanceSubScreen(
                                 onSetFloatingSwitcherItems(updated)
                             }
                             Row(Modifier.toggleRowSemantics(isEnabled, onToggleSwitcherItem, role = Role.Checkbox), verticalAlignment = Alignment.CenterVertically) {
-                                Checkbox(
+                                RobotCheckbox(
                                     checked = isEnabled,
                                     onCheckedChange = onToggleSwitcherItem,
                                     colors = CheckboxDefaults.colors(checkedColor = ClaudeTerracotta),
@@ -2297,7 +2300,7 @@ private fun AppearanceSubScreen(
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                         )
                     }
-                    Switch(
+                    RobotSwitch(
                         checked = isTerminalLauncherEnabled,
                         modifier = Modifier.mergedIntoRow(),
                         onCheckedChange = onToggleTerminalLauncher,
@@ -2388,7 +2391,7 @@ private fun AppearanceSubScreen(
                                     )
                                 }
 
-                                RadioButton(
+                                RobotRadioButton(
                                     selected = isAntiTerm,
                                     onClick = {
                                         terminalLauncherStyle = com.aishub.data.preferences.TerminalLauncherManager.STYLE_ANTITERM
@@ -2468,7 +2471,7 @@ private fun AppearanceSubScreen(
                                     )
                                 }
 
-                                RadioButton(
+                                RobotRadioButton(
                                     selected = isTermux,
                                     onClick = {
                                         terminalLauncherStyle = com.aishub.data.preferences.TerminalLauncherManager.STYLE_TERMUX
@@ -2640,7 +2643,7 @@ private fun ChatHeaderIconsCard(
                             onSetItems(if (checked) currentItems + itemId else currentItems.filter { it != itemId })
                         }
                         Row(Modifier.toggleRowSemantics(isEnabled, onToggleShortcutItem, role = Role.Checkbox), verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(
+                            RobotCheckbox(
                                 checked = isEnabled,
                                 onCheckedChange = onToggleShortcutItem,
                                 colors = CheckboxDefaults.colors(checkedColor = ClaudeTerracotta),
@@ -3234,7 +3237,7 @@ private fun McpSubScreen(
                             }
                         }
 
-                        Switch(
+                        RobotSwitch(
                             checked = server.isEnabled,
                             modifier = Modifier.mergedIntoRow(),
                             onCheckedChange = { onToggleServer(server.name, it) },
@@ -4194,7 +4197,7 @@ private fun TerminalSubScreen(
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                         )
                     }
-                    if (!remoteMode) Switch(
+                    if (!remoteMode) RobotSwitch(
                         checked = useSshTerminal,
                         modifier = Modifier.mergedIntoRow(),
                         onCheckedChange = { onToggleUseSshTerminal(it) },
@@ -4469,7 +4472,7 @@ private fun TerminalSubScreen(
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                         )
                     }
-                    Switch(
+                    RobotSwitch(
                         checked = sessionPillEnabled,
                         modifier = Modifier.mergedIntoRow(),
                         onCheckedChange = { enabled -> coroutineScope.launch { terminalPrefs.saveTerminalSessionPillEnabled(enabled) } },
@@ -4551,7 +4554,7 @@ private fun TerminalSubScreen(
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                         )
                     }
-                    Switch(
+                    RobotSwitch(
                         checked = charBasedInput,
                         modifier = Modifier.mergedIntoRow(),
                         onCheckedChange = { enabled -> coroutineScope.launch { terminalPrefs.saveTerminalCharBasedInput(enabled) } },
@@ -5154,7 +5157,7 @@ private fun BackupsSubScreen(
                             .padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Checkbox(checked = envBackupIncludeSecrets, onCheckedChange = { envBackupIncludeSecrets = it }, modifier = Modifier.mergedIntoRow())
+                        RobotCheckbox(checked = envBackupIncludeSecrets, onCheckedChange = { envBackupIncludeSecrets = it }, modifier = Modifier.mergedIntoRow())
                         Column(modifier = Modifier.weight(1f)) {
                             Text(L.settings.dialog.includeSshKeysAndSignIns, fontSize = 13.5.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
                             Text(
@@ -5974,7 +5977,7 @@ private fun ProjectsBackupRestoreDialog(
                                                 verticalAlignment = Alignment.CenterVertically,
                                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                                             ) {
-                                                Checkbox(
+                                                RobotCheckbox(
                                                     checked = isSelected,
                                                     onCheckedChange = { toggleNode() },
                                                     colors = CheckboxDefaults.colors(checkedColor = ClaudeTerracotta),
@@ -6251,7 +6254,7 @@ private fun ProjectsBackupRestoreDialog(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Checkbox(
+                            RobotCheckbox(
                                 checked = useCustomRestoreDir,
                                 onCheckedChange = { useCustomRestoreDir = it },
                                 colors = CheckboxDefaults.colors(checkedColor = ClaudeTerracotta),
@@ -6974,7 +6977,7 @@ private fun DataProtectionSubScreen(
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                         )
                     }
-                    Switch(
+                    RobotSwitch(
                         checked = isShieldEnabled,
                         modifier = Modifier.mergedIntoRow(),
                         onCheckedChange = onToggleShield
@@ -7306,7 +7309,7 @@ private fun CommandsSubScreen(
                             fontWeight = FontWeight.Bold,
                             color = if (isAutoReview) ClaudeTerracotta else MaterialTheme.colorScheme.onSurface
                         )
-                        RadioButton(
+                        RobotRadioButton(
                             selected = isAutoReview,
                             onClick = { onSetGlobalArtifactReviewMode("ARTIFACT_REVIEW_MODE_TURBO") },
                             colors = RadioButtonDefaults.colors(selectedColor = ClaudeTerracotta),
@@ -7350,7 +7353,7 @@ private fun CommandsSubScreen(
                             fontWeight = FontWeight.Bold,
                             color = if (isAlwaysReview) ClaudeTerracotta else MaterialTheme.colorScheme.onSurface
                         )
-                        RadioButton(
+                        RobotRadioButton(
                             selected = isAlwaysReview,
                             onClick = { onSetGlobalArtifactReviewMode("ARTIFACT_REVIEW_MODE_ALWAYS") },
                             colors = RadioButtonDefaults.colors(selectedColor = ClaudeTerracotta),
@@ -7459,7 +7462,7 @@ private fun CommandsSubScreen(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        RadioButton(
+                        RobotRadioButton(
                             selected = isSelected,
                             onClick = {
                                 when (presetKey) {
@@ -7628,7 +7631,7 @@ private fun CommandsSubScreen(
                             lineHeight = 15.sp
                         )
                     }
-                    Switch(
+                    RobotSwitch(
                         checked = activeSandbox,
                         modifier = Modifier.mergedIntoRow(),
                         onCheckedChange = { onSetGlobalTerminalSandbox(it) },
@@ -7661,7 +7664,7 @@ private fun CommandsSubScreen(
                             lineHeight = 15.sp
                         )
                     }
-                    Switch(
+                    RobotSwitch(
                         checked = requireApprovalForFileEdits,
                         modifier = Modifier.mergedIntoRow(),
                         onCheckedChange = onSetRequireApprovalForFileEdits,
@@ -8277,7 +8280,7 @@ private fun AddPermissionRuleDialog(
                                 modifier = Modifier.padding(10.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                RadioButton(
+                                RobotRadioButton(
                                     selected = isSel,
                                     onClick = { selectedAction = key },
                                     colors = RadioButtonDefaults.colors(selectedColor = ClaudeTerracotta),
@@ -8539,7 +8542,7 @@ private fun DiagnosticsSubScreen(
                             )
                         }
                     }
-                    Switch(
+                    RobotSwitch(
                         checked = isNetworkInspectorEnabled,
                         modifier = Modifier.mergedIntoRow(),
                         onCheckedChange = onToggleNetworkInspector,
@@ -8582,7 +8585,7 @@ private fun DiagnosticsSubScreen(
                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                             )
                         }
-                        Switch(
+                        RobotSwitch(
                             checked = isFloatingNetworkInspectorEnabled,
                             modifier = Modifier.mergedIntoRow(),
                             onCheckedChange = onToggleFloatingNetworkInspector,
@@ -8667,7 +8670,7 @@ private fun DiagnosticsSubScreen(
                             )
                         }
                     }
-                    Switch(
+                    RobotSwitch(
                         checked = isFloatingDiagnosticsEnabled,
                         modifier = Modifier.mergedIntoRow(),
                         onCheckedChange = onToggleFloatingDiagnostics,

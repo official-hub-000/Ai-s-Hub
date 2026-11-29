@@ -77,6 +77,8 @@ import com.aishub.data.preferences.TerminalLauncherManager
 import com.aishub.theme.ClaudeTerracotta
 import com.aishub.ui.components.mergedIntoRow
 import com.aishub.i18n.L
+import com.aishub.ui.components.RobotRadioButton
+import com.aishub.ui.components.RobotSwitch
 
 @Composable
 fun TerminalLauncherOnboardingDialog(
@@ -255,7 +257,7 @@ fun TerminalLauncherOnboardingDialog(
                             )
                         }
 
-                        Switch(
+                        RobotSwitch(
                             checked = isEnabled,
                             onCheckedChange = { isEnabled = it },
                             colors = SwitchDefaults.colors(
@@ -334,7 +336,7 @@ fun TerminalLauncherOnboardingDialog(
                                     )
                                 }
 
-                                RadioButton(
+                                RobotRadioButton(
                                     selected = isAntiTermSelected,
                                     onClick = { selectedStyle = TerminalLauncherManager.STYLE_ANTITERM },
                                     colors = RadioButtonDefaults.colors(selectedColor = ClaudeTerracotta),
@@ -396,7 +398,7 @@ fun TerminalLauncherOnboardingDialog(
                                     )
                                 }
 
-                                RadioButton(
+                                RobotRadioButton(
                                     selected = isTermuxSelected,
                                     onClick = { selectedStyle = TerminalLauncherManager.STYLE_TERMUX },
                                     colors = RadioButtonDefaults.colors(selectedColor = ClaudeTerracotta),

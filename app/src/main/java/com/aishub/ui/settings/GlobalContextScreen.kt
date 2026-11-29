@@ -34,6 +34,8 @@ import com.aishub.ui.components.bouncyVerticalScroll
 import com.aishub.ui.components.mergedIntoRow
 import com.aishub.ui.components.toggleRowSemantics
 import com.aishub.i18n.L
+import com.aishub.ui.components.RobotRadioButton
+import com.aishub.ui.components.RobotSwitch
 
 /** The row on Settings → Agents that opens [GlobalContextScreen]. */
 @Composable
@@ -98,7 +100,7 @@ fun GlobalContextScreen() {
                             Text(L.settings.globalContext.byAishubReadOnlyFirstMessage, fontSize = 12.sp, color = muted)
                         }
                     }
-                    Switch(checked = builtInOn, onCheckedChange = { GlobalContext.setBuiltInEnabled(it) }, modifier = Modifier.mergedIntoRow())
+                    RobotSwitch(checked = builtInOn, onCheckedChange = { GlobalContext.setBuiltInEnabled(it) }, modifier = Modifier.mergedIntoRow())
                 }
                 Spacer(Modifier.height(8.dp))
                 Text(
@@ -192,7 +194,7 @@ private fun EntryCard(e: GlobalContext.Entry, onToggle: (Boolean) -> Unit, onCli
                     if (e.forJarvis) Chip(L.settings.globalContext.jarvisToo, highlight = false)
                 }
             }
-            Switch(checked = e.enabled, onCheckedChange = onToggle)
+            RobotSwitch(checked = e.enabled, onCheckedChange = onToggle)
         }
     }
 }
@@ -257,7 +259,7 @@ private fun EntryEditor(
                         )
                     }
                     Spacer(Modifier.width(8.dp))
-                    Switch(checked = forJarvis, onCheckedChange = { forJarvis = it }, modifier = Modifier.mergedIntoRow())
+                    RobotSwitch(checked = forJarvis, onCheckedChange = { forJarvis = it }, modifier = Modifier.mergedIntoRow())
                 }
             }
         },
@@ -296,7 +298,7 @@ private fun WhenOption(title: String, subtitle: String, selected: Boolean, onSel
             .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        RadioButton(selected = selected, onClick = onSelect)
+        RobotRadioButton(selected = selected, onClick = onSelect)
         Column(Modifier.weight(1f)) {
             Text(title, fontSize = 14.sp)
             Text(subtitle, fontSize = 11.5.sp, lineHeight = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -95,6 +95,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.TimeUnit
 import com.aishub.i18n.L
+import com.aishub.ui.components.RobotSwitch
 
 // ==========================================
 // SUB-SCREEN 2: SERVERS & CONNECTIVITY
@@ -1471,7 +1472,7 @@ private fun PortForwardsCard(cardBg: Color, cardBorder: BorderStroke, subtle: Co
                         cm?.setPrimaryClip(android.content.ClipData.newPlainText("Forwarded address", "http://127.0.0.1:${f.localPort}"))
                         Toast.makeText(context, "Copied http://127.0.0.1:${f.localPort}", Toast.LENGTH_SHORT).show()
                     }) { Icon(Icons.Outlined.ContentCopy, L.settings.serversSettings.copyAddress, modifier = Modifier.size(17.dp)) }
-                    Switch(
+                    RobotSwitch(
                         checked = f.enabled,
                         onCheckedChange = { on -> persist(list.toMutableList().also { it[index] = f.copy(enabled = on) }) },
                         colors = SwitchDefaults.colors(checkedTrackColor = QuotaGreen)

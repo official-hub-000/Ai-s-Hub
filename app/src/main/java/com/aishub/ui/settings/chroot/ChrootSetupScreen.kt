@@ -92,6 +92,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.launch
 import com.aishub.i18n.L
+import com.aishub.ui.components.RobotCheckbox
 
 /** The full-page Ubuntu chroot setup, shown over whatever opened it (first-launch installer, Settings). */
 @Composable
@@ -438,7 +439,7 @@ fun ChrootSetupScreen(
                 // ---------------- packages
                 ChrootSection(L.settings.chrootSetup.packages, L.settings.chrootSetup.installedWithAptRightAfterThe, Icons.Outlined.Inventory2) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp).toggleRowSemantics(true, null, role = Role.Checkbox, enabled = false)) {
-                        Checkbox(true, null, enabled = false, modifier = Modifier.mergedIntoRow())
+                        RobotCheckbox(true, null, enabled = false, modifier = Modifier.mergedIntoRow())
                         Column(Modifier.weight(1f)) {
                             Text(ChrootPackageBundle.ESSENTIALS.title + " (always)", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = AppColors.onBackground)
                             Text(ChrootPackageBundle.ESSENTIALS.description, fontSize = 11.sp, color = AppColors.textSecondary)
@@ -446,7 +447,7 @@ fun ChrootSetupScreen(
                     }
                     ChrootPackageBundle.entries.filter { it != ChrootPackageBundle.ESSENTIALS }.forEach { b ->
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp).toggleRowSemantics(b in bundles, { on -> bundles = if (on) bundles + b else bundles - b }, role = Role.Checkbox)) {
-                            Checkbox(b in bundles, { on -> bundles = if (on) bundles + b else bundles - b },
+                            RobotCheckbox(b in bundles, { on -> bundles = if (on) bundles + b else bundles - b },
                                 colors = CheckboxDefaults.colors(checkedColor = ClaudeTerracotta), modifier = Modifier.mergedIntoRow())
                             Column(Modifier.weight(1f)) {
                                 Text(b.title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = AppColors.onBackground)

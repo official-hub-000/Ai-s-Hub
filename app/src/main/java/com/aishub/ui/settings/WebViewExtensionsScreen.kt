@@ -26,6 +26,8 @@ import com.aishub.ui.browser.PluginRepositories
 import com.aishub.ui.browser.PluginVersions
 import kotlinx.coroutines.launch
 import com.aishub.i18n.L
+import com.aishub.ui.components.RobotCheckbox
+import com.aishub.ui.components.RobotSwitch
 
 @Composable
 fun WebViewExtensionsScreen(onChanged: () -> Unit) {
@@ -129,7 +131,7 @@ fun WebViewExtensionsScreen(onChanged: () -> Unit) {
                             }
                         }) { Icon(Icons.Outlined.Download, L.settings.webViewExtensions.downloadAsZip) }
                         IconButton(enabled = !busy, onClick = { removing = extension; deleteData = false }) { Icon(Icons.Outlined.Delete, L.common.remove, tint = MaterialTheme.colorScheme.error) }
-                        Switch(checked = extension.isEnabled, enabled = !busy, onCheckedChange = { enabled -> runOperation { manager.setEnabled(extension.id, enabled); null } })
+                        RobotSwitch(checked = extension.isEnabled, enabled = !busy, onCheckedChange = { enabled -> runOperation { manager.setEnabled(extension.id, enabled); null } })
                     }
                     if (extension.description.isNotBlank()) Text(extension.description, style = MaterialTheme.typography.bodySmall)
                     val source = extension.source
@@ -178,7 +180,7 @@ fun WebViewExtensionsScreen(onChanged: () -> Unit) {
             })
             Text(L.settings.webViewExtensions.ifYouAddedItInMcp, style = MaterialTheme.typography.bodySmall)
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.toggleRowSemantics(deleteData, { deleteData = it }, role = Role.Checkbox)) {
-                Checkbox(checked = deleteData, onCheckedChange = { deleteData = it }, modifier = Modifier.mergedIntoRow())
+                RobotCheckbox(checked = deleteData, onCheckedChange = { deleteData = it }, modifier = Modifier.mergedIntoRow())
                 Text(L.settings.webViewExtensions.alsoDeleteItsStoredDataOtherwise, style = MaterialTheme.typography.bodySmall)
             }
         } },

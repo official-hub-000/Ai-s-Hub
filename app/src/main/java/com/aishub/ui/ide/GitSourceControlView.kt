@@ -42,6 +42,7 @@ import com.aishub.ui.components.gitStatusSpokenName
 import com.aishub.ui.components.rememberTalkBackOn
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import com.aishub.ui.components.RobotCheckbox
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -927,7 +928,7 @@ fun GitSourceControlView(
                             .semantics { role = Role.Checkbox; toggleableState = ToggleableState(configIsGlobal) }
                             .padding(vertical = 4.dp)
                     ) {
-                        Checkbox(
+                        RobotCheckbox(
                             checked = configIsGlobal,
                             onCheckedChange = { configIsGlobal = it },
                             colors = CheckboxDefaults.colors(checkedColor = ClaudeTerracotta),

@@ -142,7 +142,7 @@ fun SummaryModelPickerDialog(
                                     .padding(horizontal = 10.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                RadioButton(
+                                RobotRadioButton(
                                     selected = isSelected,
                                     onClick = { selectedModelId = model.id },
                                     colors = RadioButtonDefaults.colors(selectedColor = ClaudeTerracotta),

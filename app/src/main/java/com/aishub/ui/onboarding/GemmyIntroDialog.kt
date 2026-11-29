@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.aishub.i18n.L
+import com.aishub.ui.components.RobotSwitch
 
 /**
  * One-time "Meet Gemmy" dialog, shown in chat once the first-launch setup is done. The switch starts on (Gemmy is on
@@ -129,7 +130,7 @@ fun GemmyIntroDialog(onConfirm: (enabled: Boolean) -> Unit) {
                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                             )
                         }
-                        Switch(
+                        RobotSwitch(
                             checked = enabled,
                             onCheckedChange = { enabled = it },
                             colors = SwitchDefaults.colors(

@@ -91,6 +91,7 @@ import androidx.compose.ui.state.ToggleableState
 import com.aishub.ui.components.HideFromTalkBackWhile
 import com.aishub.ui.components.a11yMinTouchTarget
 import com.aishub.ui.components.rememberTalkBackOn
+import com.aishub.ui.components.RobotCheckbox
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -568,7 +569,7 @@ fun IdeScreen(
                                             )
                                         },
                                         trailingIcon = {
-                                            Checkbox(
+                                            RobotCheckbox(
                                                 checked = isWordWrap,
                                                 onCheckedChange = { isWordWrap = it },
                                                 // TalkBack: one item (the menu row says the state), not a second stop
@@ -2165,7 +2166,7 @@ private fun AddRunProfileDialog(
                     modifier = Modifier.clickable { isDefault = !isDefault }
                         .semantics { role = Role.Checkbox; toggleableState = ToggleableState(isDefault) }
                 ) {
-                    Checkbox(checked = isDefault, onCheckedChange = { isDefault = it }, modifier = Modifier.mergedIntoRow())
+                    RobotCheckbox(checked = isDefault, onCheckedChange = { isDefault = it }, modifier = Modifier.mergedIntoRow())
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(L.ide.screen.setAsDefaultRunProfile, fontSize = 12.5.sp)
                 }

@@ -49,6 +49,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 import com.aishub.i18n.L
+import com.aishub.ui.components.RobotSwitch
 
 private const val MIN_PILL_SCALE = 0.6f
 private const val MAX_PILL_SCALE = 1.4f
@@ -230,7 +231,7 @@ private fun SettingSwitchRow(
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
             )
         }
-        Switch(
+        RobotSwitch(
             checked = checked,
             onCheckedChange = onCheckedChange,
             colors = SwitchDefaults.colors(

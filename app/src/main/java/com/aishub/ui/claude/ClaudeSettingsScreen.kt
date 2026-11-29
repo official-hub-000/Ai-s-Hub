@@ -114,6 +114,7 @@ import com.aishub.i18n.L
 import com.aishub.ui.components.label
 import com.aishub.ui.components.mergedIntoRow
 import com.aishub.ui.components.toggleRowSemantics
+import com.aishub.ui.components.RobotSwitch
 
 /** Pages of the Claude Code settings. */
 enum class ClaudeSettingsPage(private val titleText: () -> String, private val subtitleText: () -> String) {
@@ -423,7 +424,7 @@ private fun DefaultsPage(deps: ClaudeSettingsDeps) {
                 SectionTitle(L.common.thinking)
                 Hint(L.claude.settings.reasonBeforeAnswering)
             }
-            Switch(checked = thinking, onCheckedChange = { deps.config.setValue("alwaysThinkingEnabled", JsonPrimitive(it)) },
+            RobotSwitch(checked = thinking, onCheckedChange = { deps.config.setValue("alwaysThinkingEnabled", JsonPrimitive(it)) },
                 colors = SwitchDefaults.colors(checkedTrackColor = ClaudeAccent), modifier = Modifier.mergedIntoRow())
         }
     }
@@ -502,7 +503,7 @@ private fun PermissionsPage(deps: ClaudeSettingsDeps) {
                     }
                 )
             }
-            Switch(
+            RobotSwitch(
                 checked = sandbox?.enabled == true,
                 enabled = sandbox?.available == true,
                 onCheckedChange = { deps.config.setSandboxEnabled(it) },
@@ -734,7 +735,7 @@ private fun McpPage(deps: ClaudeSettingsDeps, onOpenRea: () -> Unit, onOpenReaGr
                     op != null -> CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = ClaudeAccent)
                     else -> {
                         // off: Claude neither starts nor lists it in any chat (the bridge lists it back as "disabled")
-                        if (srv.scope in setOf("user", "project", "local") || srv.status == "disabled") Switch(
+                        if (srv.scope in setOf("user", "project", "local") || srv.status == "disabled") RobotSwitch(
                             checked = srv.status != "disabled",
                             onCheckedChange = { deps.config.setMcpEnabled(srv.name, it, cwd) },
                             colors = SwitchDefaults.colors(checkedTrackColor = ClaudeAccent)
@@ -1014,7 +1015,7 @@ private fun PluginsPage(deps: ClaudeSettingsDeps) {
                                     Hint(listOfNotNull(p.version?.let { "v$it" }, p.scope, p.key.substringAfter('@', "").takeIf { it.isNotBlank() }).joinToString(" · "))
                                 }
                                 if (op != null) PluginProgress(op)
-                                else if (p.enabled != null) Switch(
+                                else if (p.enabled != null) RobotSwitch(
                                     checked = p.enabled,
                                     onCheckedChange = { deps.config.pluginAction(if (it) "enable" else "disable", ClaudePluginAction(plugin = p.key, scope = p.scope)) },
                                     colors = SwitchDefaults.colors(checkedTrackColor = ClaudeAccent)
