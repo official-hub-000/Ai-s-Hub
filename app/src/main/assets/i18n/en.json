@@ -8422,7 +8422,8 @@
   "shell.home.allChats": "All chats",
   "shell.home.archived": "Archived",
   "theme.appTheme.chatgpt": "ChatGPT",
-  "theme.appTheme.chatgptAbout": "ChatGPT's clean look: charcoal greys, white text, teal green"
+  "theme.appTheme.chatgptAbout": "ChatGPT's clean look: charcoal greys, white text, teal green",
+  "shell.nav.pages": "Pages"
   },
   "notes": {
     "settings.language.aiOff": "Segmented button: the agent picks its reply language",
