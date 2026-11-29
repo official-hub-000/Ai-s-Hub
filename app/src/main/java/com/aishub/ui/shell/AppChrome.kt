@@ -130,7 +130,7 @@ fun AppBottomBar(
         modifier = modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.background)
-            .border(1.dp, MaterialTheme.colorScheme.border, RectangleShape)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RectangleShape)
             .windowInsetsPadding(WindowInsets.navigationBars)
             .height(58.dp),
         verticalAlignment = Alignment.CenterVertically,
