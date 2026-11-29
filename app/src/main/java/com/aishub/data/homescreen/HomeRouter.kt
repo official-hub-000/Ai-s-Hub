@@ -25,6 +25,15 @@ object HomeRouter {
         intent.removeExtra(com.aishub.data.security.AppIntentKey.EXTRA_SIG)
         intent.removeExtra(HomeLinks.EXTRA_KEY)
         target ?: return
+        route(activity, vm, target, trusted)
+    }
+
+    /**
+     * Shows one link's target in-process: [handle] calls this for home-screen links, the shell's rail, bottom bar
+     * and dashboard call it directly. [trusted] is the signature check of an incoming intent; in-process callers
+     * are the app itself and pass true.
+     */
+    fun route(activity: ComponentActivity, vm: ChatViewModel, target: HomeLinks.Target, trusted: Boolean = true) {
         when (target) {
             is HomeLinks.Target.Chat -> openChat(activity, vm, target.agent, target.id)
             is HomeLinks.Target.Reply -> openChat(activity, vm, target.agent, target.id)
