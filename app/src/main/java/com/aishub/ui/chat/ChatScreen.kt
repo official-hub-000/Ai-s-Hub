@@ -1660,15 +1660,6 @@ fun ChatScreen(
         androidx.compose.ui.platform.LocalUriHandler provides safeUriHandler,
         com.aishub.ui.components.LocalSnackbarHostState provides snackbarHostState
     ) {
-        // The shell's dashboard asks for the full chat list ("All chats"): open the legacy drawer for it
-        LaunchedEffect(viewModel) {
-            viewModel.showChatListDrawer.collect { open ->
-                if (open) {
-                    viewModel.setShowChatListDrawer(false)
-                    scope.launch { drawerState.open() }
-                }
-            }
-        }
         Box(modifier = Modifier.fillMaxSize()) {
             ModalNavigationDrawer(
                 drawerState = drawerState,
@@ -1679,6 +1670,13 @@ fun ChatScreen(
                 conversations = conversations,
                 jarvisEnabled = jarvisEnabled,
                 jarvisConversations = jarvisConversations,
+                // the drawer's quick-action strip: close the drawer, then take the page through the router
+                onNavigate = { target ->
+                    scope.launch { drawerState.close() }
+                    (context as? androidx.activity.ComponentActivity)?.let { act ->
+                        com.aishub.data.homescreen.HomeRouter.route(act, viewModel, target)
+                    }
+                },
                 onNewJarvisChat = { agent ->
                     val currentId = currentConv?.id
                     if (!currentId.isNullOrBlank() && feedItems.isNotEmpty()) {
@@ -2282,7 +2280,7 @@ fun ChatScreen(
                                 )
                             }
                         } else {
-                            IconButton(onClick = { viewModel.setShowDashboard(true) }) {
+                            IconButton(onClick = { scope.launch { drawerState.open() } }) {
                                 Icon(
                                     imageVector = Icons.Default.Menu,
                                     contentDescription = L.chat.screen.openDrawer,
