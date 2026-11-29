@@ -68,6 +68,7 @@ fun AppRail(
     activity: ComponentActivity,
     viewModel: ChatViewModel,
     currentMode: AppViewMode,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val actions = listOf(
@@ -101,7 +102,8 @@ fun AppRail(
                         else Modifier
                     )
                     .clickable {
-                        HomeRouter.route(activity, viewModel, action.target)
+                        if (action == HomeAction.SETTINGS) onOpenSettings()
+                        else HomeRouter.route(activity, viewModel, action.target)
                     },
                 contentAlignment = Alignment.Center,
             ) {
@@ -124,6 +126,7 @@ fun AppBottomBar(
     showDashboard: Boolean,
     currentMode: AppViewMode,
     onOpenTools: () -> Unit,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -163,8 +166,7 @@ fun AppBottomBar(
             label = L.shell.nav.settings,
             active = false,
         ) {
-            viewModel.requestViewMode("CHAT")
-            viewModel.requestSettingsSection("MAIN")
+            onOpenSettings()
         }
     }
 }

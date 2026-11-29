@@ -57,6 +57,7 @@ import com.aishub.ui.chat.ChatViewModel
 fun RobotDashboard(
     activity: ComponentActivity,
     viewModel: ChatViewModel,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -89,13 +90,13 @@ fun RobotDashboard(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .statusBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         // Header: the mascot's mark + the app's name, and the full chat list one tap away
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier
-                    .size(44.dp)
+                    .size(36.dp)
                     .background(MaterialTheme.colorScheme.primary, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
@@ -103,14 +104,14 @@ fun RobotDashboard(
                     painterResource(com.aishub.R.drawable.ic_shortcut_jarvis),
                     contentDescription = null,
                     tint = Color.White,
-                    modifier = Modifier.size(26.dp),
+                    modifier = Modifier.size(20.dp),
                 )
             }
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "Ai'sHub",
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
@@ -134,7 +135,7 @@ fun RobotDashboard(
             )
         }
 
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
         // Quick actions: every tile the home screen offers, same glyph discs, same router
         val actions = HomeAction.entries.filter { it.availableFor(enabledAgents) }
@@ -144,25 +145,28 @@ fun RobotDashboard(
                     Column(
                         modifier = Modifier
                             .weight(1f)
-                            .clip(RoundedCornerShape(14.dp))
-                            .clickable { HomeRouter.route(activity, viewModel, action.target) }
-                            .padding(vertical = 8.dp),
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable {
+                            if (action == HomeAction.SETTINGS) onOpenSettings()
+                            else HomeRouter.route(activity, viewModel, action.target)
+                        }
+                        .padding(vertical = 4.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(40.dp)
+                                .size(32.dp)
                                 .background(Color(action.color), CircleShape),
                             contentAlignment = Alignment.Center,
                         ) {
                             androidx.compose.foundation.Image(
                                 painter = painterResource(action.glyph),
                                 contentDescription = null,
-                                modifier = Modifier.size(22.dp),
+                                modifier = Modifier.size(18.dp),
                                 colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color.White),
                             )
                         }
-                        Spacer(modifier = Modifier.height(5.dp))
+                        Spacer(modifier = Modifier.height(3.dp))
                         Text(
                             text = action.label,
                             fontSize = 10.sp,
@@ -176,7 +180,7 @@ fun RobotDashboard(
             }
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(6.dp))
 
         // Top tabs over the chat list
         Row(modifier = Modifier.fillMaxWidth()) {
@@ -191,7 +195,7 @@ fun RobotDashboard(
                         .weight(1f)
                         .clip(RoundedCornerShape(8.dp))
                         .clickable { tab = index }
-                        .padding(vertical = 6.dp),
+                        .padding(vertical = 4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
@@ -235,7 +239,7 @@ fun RobotDashboard(
             }
         }
 
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(4.dp))
 
         LazyColumn(
             modifier = Modifier.weight(1f).fillMaxWidth(),

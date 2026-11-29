@@ -421,6 +421,14 @@ class MainActivity : ComponentActivity() {
                             BackHandler(enabled = showDashboard) { chatViewModel.setShowDashboard(false) }
                             // Home is the dashboard: it takes over from the page overview too
                             LaunchedEffect(showDashboard) { if (showDashboard) showPageOverview = false }
+                            // Settings from the shell (bottom bar, rail, dashboard tile): close home and land on the
+                            // chat page with direct state — one path, no request round-trips to get wrong.
+                            val openShellSettings: (String) -> Unit = { section ->
+                                chatViewModel.setShowDashboard(false)
+                                previousViewMode = currentViewMode
+                                currentViewMode = AppViewMode.CHAT
+                                chatViewModel.requestSettingsSection(section)
+                            }
                             Column(modifier = Modifier.fillMaxSize()) {
                             Row(
                                 modifier = Modifier
@@ -431,6 +439,7 @@ class MainActivity : ComponentActivity() {
                                 activity = this@MainActivity,
                                 viewModel = chatViewModel,
                                 currentMode = currentViewMode,
+                                onOpenSettings = { openShellSettings("MAIN") },
                             )
                             Box(
                                 modifier = Modifier
@@ -721,6 +730,7 @@ class MainActivity : ComponentActivity() {
                                     com.aishub.ui.shell.RobotDashboard(
                                         activity = this@MainActivity,
                                         viewModel = chatViewModel,
+                                        onOpenSettings = { openShellSettings("MAIN") },
                                         modifier = Modifier.fillMaxSize(),
                                     )
                                 }
@@ -795,6 +805,7 @@ class MainActivity : ComponentActivity() {
                                     onDismiss = { showPageOverview = false },
                                     keepScroll = pageOverviewKeepScroll
                                 )
+                                if (!showDashboard) {
                                 com.aishub.ui.components.FloatingSwitcherWidget(
                                     currentViewMode = currentViewMode,
                                     orientation = floatingSwitcherOrientation,
@@ -844,9 +855,10 @@ class MainActivity : ComponentActivity() {
                                         chatViewModel.saveFloatingSwitcherPosition(x, y)
                                     },
                                     onOrientationChange = { chatViewModel.setFloatingSwitcherOrientation(it) }
-                                )
+                                    )
+                                }
                                 // The overview pill: a second pill that only opens the page overview (Settings → Appearance)
-                                if (overviewPillEnabled) {
+                                if (overviewPillEnabled && !showDashboard) {
                                     val overviewPillScope = rememberCoroutineScope()
                                     com.aishub.ui.components.FloatingSwitcherWidget(
                                         currentViewMode = currentViewMode,
@@ -1000,6 +1012,7 @@ class MainActivity : ComponentActivity() {
                                 showDashboard = showDashboard,
                                 currentMode = currentViewMode,
                                 onOpenTools = { showPageOverview = true },
+                                onOpenSettings = { openShellSettings("MAIN") },
                             )
                             }
                         }
