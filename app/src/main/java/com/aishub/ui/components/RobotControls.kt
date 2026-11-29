@@ -11,6 +11,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import com.aishub.ui.anim.iosPress
 
 /**
  * The robot's control kit. These are the plain Material components — same semantics, same behaviour,
@@ -35,7 +36,7 @@ fun RobotSwitch(
     androidx.compose.material3.Switch(
         checked = checked,
         onCheckedChange = onCheckedChange,
-        modifier = modifier,
+        modifier = modifier.iosPress(0.98f),
         enabled = enabled,
         colors = colors,
         interactionSource = interactionSource,
@@ -68,7 +69,7 @@ fun RobotCheckbox(
     androidx.compose.material3.Checkbox(
         checked = checked,
         onCheckedChange = onCheckedChange,
-        modifier = modifier,
+        modifier = modifier.iosPress(0.92f),
         enabled = enabled,
         colors = colors,
         interactionSource = interactionSource,
@@ -97,7 +98,7 @@ fun RobotRadioButton(
     androidx.compose.material3.RadioButton(
         selected = selected,
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.iosPress(0.92f),
         enabled = enabled,
         colors = colors,
         interactionSource = interactionSource,

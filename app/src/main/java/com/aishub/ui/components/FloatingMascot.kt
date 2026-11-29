@@ -17,7 +17,14 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -58,10 +65,12 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
@@ -178,10 +187,30 @@ private fun FloatingPet(
                     .size(boxSize)
                     .then(if (opacity < 0.99f) Modifier.graphicsLayer { alpha = opacity } else Modifier)
             ) {
-                Canvas(Modifier.matchParentSize()) {
-                    sim.frame // redraw on every simulated frame
-                    drawPet(sim, art)
-                }
+                // The buddy is the mascot itself: the robot from the intro video / app icon.
+                // sim.hop (bounce) and sim.spin (double-tap trick) still drive it; a slow idle
+                // bob keeps it alive between tricks — cute, springy, iOS-like.
+                val bob by rememberInfiniteTransition(label = "robot_bob").animateFloat(
+                    initialValue = -3f,
+                    targetValue = 3f,
+                    animationSpec = infiniteRepeatable(
+                        animation = tween(1500, easing = FastOutSlowInEasing),
+                        repeatMode = RepeatMode.Reverse,
+                    ),
+                    label = "robot_bob",
+                )
+                Image(
+                    painter = painterResource(com.aishub.R.drawable.ic_launcher_foreground),
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .matchParentSize()
+                        .graphicsLayer {
+                            sim.frame // layer refresh on every simulated frame
+                            translationY = sim.hop + bob * density
+                            rotationZ = sim.spin
+                        },
+                )
                 Box(
                     Modifier
                         .matchParentSize()
@@ -392,7 +421,13 @@ fun GemmyPreview(
     modifier: Modifier = Modifier,
     zoom: Float = 1f
 ) {
-    PetPreview(PetKind.GEMMY, modifier = modifier, zoom = zoom, showBubble = false)
+    // The intro dialog shows the mascot too — the robot from the app icon, zoomable like the pet was
+    Image(
+        painter = painterResource(com.aishub.R.drawable.ic_launcher_foreground),
+        contentDescription = null,
+        contentScale = ContentScale.Fit,
+        modifier = modifier.graphicsLayer { scaleX = zoom; scaleY = zoom },
+    )
 }
 
 @Composable
