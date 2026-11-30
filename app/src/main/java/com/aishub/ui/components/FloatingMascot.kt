@@ -3,6 +3,7 @@ package com.aishub.ui.components
 import com.aishub.i18n.L
 import com.aishub.ui.components.pet.PetArt
 import com.aishub.ui.components.pet.PetKind
+import com.aishub.ui.components.pet.PetExpr
 import com.aishub.ui.components.pet.PetLines
 import com.aishub.ui.components.pet.PetLook
 import com.aishub.ui.components.pet.PetSettings
@@ -60,6 +61,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layoutId
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
@@ -75,11 +77,12 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /*
- * The floating pet (Gemmy and friends, Settings → Pets): a small cartoon buddy over every screen of the app.
+ * The floating robot buddy (Settings → Pets): a small rigged robot over every screen of the app.
  *
- * Drawn entirely with a Compose Canvas: no images, no animation libraries (see ui/components/pet: PetSim is the
- * simulation and its power rules, PetArt and one file per pet the drawing). One frame loop advances it; only the draw
- * and placement phases read its per-frame state, so it animates without recomposing. When still it uses no CPU at all.
+ * Drawn with a Compose Canvas from transparent cut-out parts of the robot artwork, each part animated on its own like
+ * a skeleton (see ui/components/pet: PetSim is the simulation and its power rules, PetRobot the rig, its 12
+ * expressions and their effects). No background is drawn. One frame loop advances it; only the draw and placement
+ * phases read its per-frame state, so it animates without recomposing. When still it uses no CPU at all.
  *
  * Interactions: drag & fling it (it bounces off the screen edges; shake it and it gets dizzy), tap (random
  * reactions; poke it 5 times fast and it gets angry), double-tap (spin), long-press (menu: Dance / its signature move
@@ -131,9 +134,10 @@ private fun FloatingPet(
     val kind = settings.kind
     val look = settings.look()
     val sim = remember { PetSim(d) }
-    val art = remember(kind, look.palette, look.option(kind), d) { createPetArt(kind, look, d) }
+    val context = LocalContext.current
+    val art = remember(kind, look.palette, look.option(kind), d) { createPetArt(kind, look, d, context) }
     val tuning = remember(settings) { settings.tuning() }
-    val lines = remember(kind, look) { PetLines(kind, look.name(kind), axe = look.option(kind) == 0) }
+    val lines = remember(kind, look) { PetLines(kind, look.name(kind)) }
 
     val haptic = LocalHapticFeedback.current
     SideEffect {
@@ -293,6 +297,11 @@ class PetPreviewController {
     fun dizzy() { sim?.dizzy() }
     fun angry() { sim?.angry() }
     fun celebrate() { sim?.celebrate() }
+    fun laugh() { sim?.express(PetExpr.LAUGH) }
+    fun surprised() { sim?.express(PetExpr.SURPRISED) }
+    fun love() { sim?.express(PetExpr.LOVE) }
+    fun sad() { sim?.express(PetExpr.SAD) }
+    fun shy() { sim?.express(PetExpr.SHY) }
     /** Acts as if the agent were working (true) or stops and celebrates (false). */
     fun toggleThinking(): Boolean = sim?.toggleThinking() ?: false
 }
@@ -328,8 +337,9 @@ fun PetPreview(
             tuning = PetTuning(restAfterS = 4f, sleepAfterS = 45f, wander = false, haptics = haptics)
         }
     }
-    val art: PetArt = remember(kind, look.palette, look.option(kind), density) { createPetArt(kind, look, density) }
-    val lines = remember(kind, look) { PetLines(kind, look.name(kind), axe = look.option(kind) == 0) }
+    val context = LocalContext.current
+    val art: PetArt = remember(kind, look.palette, look.option(kind), density) { createPetArt(kind, look, density, context) }
+    val lines = remember(kind, look) { PetLines(kind, look.name(kind)) }
     val haptic = LocalHapticFeedback.current
     val lastNameAt = remember { longArrayOf(0L) }
     SideEffect {
@@ -387,13 +397,13 @@ fun PetPreview(
     }
 }
 
-/** Gemmy in place, as before (the one-time "Meet Gemmy" dialog). */
+/** The robot in place (the one-time intro dialog). */
 @Composable
 fun GemmyPreview(
     modifier: Modifier = Modifier,
     zoom: Float = 1f
 ) {
-    PetPreview(PetKind.GEMMY, modifier = modifier, zoom = zoom, showBubble = false)
+    PetPreview(PetKind.ROBOT, modifier = modifier, zoom = zoom, showBubble = false)
 }
 
 @Composable

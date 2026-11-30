@@ -377,7 +377,7 @@ fun SettingsDialog(
     var claudePage by remember { mutableStateOf(initialClaudePage ?: com.aishub.ui.claude.ClaudeSettingsPage.ACCOUNT) }
     // Settings → Language → the texts of this language
     var languageTextsId by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(com.aishub.i18n.LanguageManager.currentId) }
-    var petEditId by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(com.aishub.ui.components.pet.PetKind.GEMMY.id) }
+    var petEditId by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(com.aishub.ui.components.pet.PetKind.ROBOT.id) }
     var openCodePage by remember { mutableStateOf(initialOpenCodePage ?: com.aishub.ui.opencode.OpenCodeSettingsPage.SERVER) }
     LaunchedEffect(initialOpenCodePage) {
         if (initialOpenCodePage != null && openCode != null) {

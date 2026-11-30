@@ -1,13 +1,15 @@
-# Robot pet — rigged animation (approved, saved for later)
+# Robot pet — rigged animation (approved, in the app)
 
 > **📌 Project memory: read this first**
 > - **Approved by the user:** the base rig animation (`robot-rig.gif`, 2026-11-30) and the
 >   12-clip expression pack (`anims/`, 2026-11-30). The user asked for both to be saved and added to the app later.
-> - **Not in the app yet.** The current shipped APK is `apk-gemmy` (Gemmy visibility fix, PR #20).
->   `app/` is untouched by this work.
-> - **When the user says "add the robot animations"** (or similar): make the robot the floating pet using
->   this rig and the 12 expressions. Keep the pet menu, tricks, settings, theme id `"robot"`, voice lines
->   and `PetSim` physics. Only the artwork and expressions change. Then CI → release tag → APK link.
+> - **In the app now (2026-11-28):** the robot is the only floating pet ("Robo"). All 8 old pets were removed
+>   (old saved pet ids load as the robot). Code: `app/.../ui/components/pet/PetRobot.kt` (rig + 12 expressions
+>   + effects, ported 1:1 from `anims.py`), transparent parts in `app/src/main/res/drawable-nodpi/robot_*.png`
+>   (cropped from `rig/`, 65 % size). Triggers: sleep = idle/nap, laugh = tap, think = agent working,
+>   surprised = wake/grab, love = long-press/treat, sad = Hide, angry = 5 fast pokes, dizzy = shake/fling,
+>   celebrate = agent done, scan = signature move, charging = treat (battery), shy = Settings tap / tap.
+>   Settings → Pets → gear has a "Try it" button for each. Release tag `apk-robot`.
 > - **Previews for the user go to Google Drive.** The user can't see images or GIFs shown in the chat.
 >   Drive allows about 6 uploads per burst, so upload one at a time.
 >

@@ -18,8 +18,8 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 /*
- * The pets' shared simulation (it was Gemmy's; every pet now runs on it): springs, fling physics, bounce, dizzy,
- * particles, moods, tricks, wander, sleep, blink, treats and each pet's signature move.
+ * The robot buddy's simulation: springs, fling physics, bounce, dizzy, particles, moods, tricks, wander, sleep,
+ * blink, treats, the signature move and the expression clips ([PetExpr], drawn by RobotArt).
  *
  * Power: full frame rate only while something moves (capped by the user's "while moving" rate), the user's hover rate
  * while just floating. After the user's "goes still after" time without interaction it eases into a still pose and the
@@ -41,6 +41,9 @@ internal const val NEVER_S = 1e8f
 enum class Mood { NORMAL, HAPPY, LOVE, SURPRISED, DIZZY, SLEEP, ANGRY, THINKING }
 
 enum class Trick { NONE, WANDER, WAVE, HOP, SPIN, DANCE, LOOK_AROUND, YAWN, SPECIAL, EAT }
+
+/** The robot's expression clips (4.2 s each, see design/robot-pet/anims.py), played as [Trick.SPECIAL]. */
+enum class PetExpr { LAUGH, THINK, SURPRISED, LOVE, SAD, ANGRY, DIZZY, CELEBRATE, SCAN, CHARGE, SHY, SLEEP }
 
 /** The user's Settings → Pets choices that change how a pet behaves (not how it looks). */
 internal class PetTuning(
@@ -849,7 +852,9 @@ internal class PetSim(d0: Float) {
             angry()
             return
         }
-        when (Random.nextInt(5)) {
+        when (Random.nextInt(7)) {
+            5 -> express(PetExpr.SHY)
+            6 -> express(PetExpr.LAUGH)
             0 -> {
                 setMood(Mood.HAPPY, 1.4f)
                 jump(260f)
@@ -970,10 +975,15 @@ internal class PetSim(d0: Float) {
         say(lines.dance(), 1.8f)
     }
 
-    fun special() {
+    /** The signature move (scan) from the menu or a long-press in Settings. */
+    fun special() = express(PetExpr.SCAN)
+
+    /** Plays one expression clip; [quiet]: without its speech bubble (the caller says something else). */
+    fun express(e: PetExpr, quiet: Boolean = false) {
         poke()
         touched()
         menuOpen = false
+        art?.prepareClip(e, quiet)
         startTrick(Trick.SPECIAL)
     }
 
@@ -1019,19 +1029,15 @@ internal class PetSim(d0: Float) {
 
     /** Says its name (tapping it in Settings): always shown, even with speech bubbles off. */
     fun sayName() {
-        poke()
-        touched()
-        setMood(Mood.HAPPY, 1.4f)
-        jump(220f)
+        express(PetExpr.SHY, quiet = true)
         burst(P_HEART, 2)
         say(lines.name(), 1.8f, force = true)
         light()
     }
 
+    /** Menu → Hide: a sad little goodbye, then gone. */
     fun hide() {
-        poke()
-        touched()
-        startTrick(Trick.WAVE)
+        express(PetExpr.SAD, quiet = true)
         say(lines.bye(), 1.2f)
         hideRequested = true
     }

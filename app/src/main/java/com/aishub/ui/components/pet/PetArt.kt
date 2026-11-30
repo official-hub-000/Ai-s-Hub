@@ -118,6 +118,8 @@ internal abstract class PetArt(val d: Float) {
     /** The treat was swallowed. */
     open fun crumbs(s: PetSim) {}
     open fun angryTick(s: PetSim) {}
+    /** The next [Trick.SPECIAL] plays expression [e] ([quiet]: without its own speech bubble). */
+    open fun prepareClip(e: PetExpr, quiet: Boolean) {}
 
     // ---- drawing ----
 
