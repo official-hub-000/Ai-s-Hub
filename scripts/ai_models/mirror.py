@@ -40,7 +40,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 QUANT_LABELS = {
     "Q4_K_M": "Balanced", "Q4_K_S": "Small", "Q4_0": "Fast", "Q5_K_M": "Better", "Q6_K": "High",
     "Q8_0": "Best quality", "MXFP4": "Original", "F16": "Full precision", "BF16": "Full precision",
+    "UD-Q4_K_XL": "Balanced", "UD-Q5_K_XL": "Better", "UD-Q6_K_XL": "High", "F16_CT-VICUNA": "Full precision",
 }
+# when a repo doesn't have a wanted quantization (some only ship unsloth's "dynamic" UD-…_XL files)
+QUANT_FALLBACKS = {"Q4_K_M": ["UD-Q4_K_XL", "Q4_K_S", "Q4_0"], "Q5_K_M": ["UD-Q5_K_XL", "Q5_K_S"],
+                   "Q8_0": ["UD-Q8_K_XL"], "Q6_K": ["UD-Q6_K_XL"]}
 # not the model itself: vision/audio projectors, multi-token-prediction and draft heads, imatrix data
 SIDE_FILES = re.compile(r"^(mmproj|mtp|draft|imatrix)|[-_.](mtp|draft)[-_.]", re.I)
 
@@ -119,11 +123,12 @@ def pick_in(files, q):
 def pick_variants(spec, rf):
     """Every wanted quantization that exists: [(quant, file)] (the first repo that has it)."""
     out = []
-    for q in spec.get("quants") or ["Q4_K_M"]:
-        for _, files in rf:
-            f = pick_in(files, q)
+    for want in spec.get("quants") or ["Q4_K_M"]:
+        for q in [want] + QUANT_FALLBACKS.get(want.upper(), []):
+            f = next((x for x in (pick_in(files, q) for _, files in rf) if x), None)
             if f:
-                out.append((q, f))
+                if all(f["path"] != g["path"] for _, g in out):
+                    out.append((q, f))
                 break
     return out
 
@@ -132,7 +137,7 @@ def pick_mmproj(rf, main_repo):
     ordered = sorted(rf, key=lambda x: x[0] != main_repo)
     for q in ("q8_0", "f16", "bf16", "f32", ""):
         for _, files in ordered:
-            hits = [f for f in files if f["path"].lower().startswith("mmproj") and q in f["path"].lower()]
+            hits = [f for f in files if re.search(r"(^|[-_.])mmproj", f["path"].lower()) and q in f["path"].lower()]
             if hits:
                 return hits[0]
     return None
@@ -141,7 +146,7 @@ def pick_mmproj(rf, main_repo):
 def wants_mmproj(spec, rf):
     mm = spec.get("mmproj")
     if mm == "auto":
-        return any(f["path"].lower().startswith("mmproj") for _, fs in rf for f in fs)
+        return any(re.search(r"(^|[-_.])mmproj", f["path"].lower()) for _, fs in rf for f in fs)
     return bool(mm)
 
 
