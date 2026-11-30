@@ -1623,13 +1623,13 @@
         "Q4_K_M",
         "Q8_0"
       ],
-      "mmproj": 8192,
+      "mmproj": false,
       "caps": [
         "chat",
         "tools"
       ],
-      "context": "LFM Open",
-      "license": ""
+      "context": 32768,
+      "license": "LFM Open"
     },
     {
       "id": "lfm2-700m",
@@ -1644,13 +1644,13 @@
         "Q4_K_M",
         "Q8_0"
       ],
-      "mmproj": 8192,
+      "mmproj": false,
       "caps": [
         "chat",
         "tools"
       ],
-      "context": "LFM Open",
-      "license": ""
+      "context": 32768,
+      "license": "LFM Open"
     },
     {
       "id": "lfm2-1.2b",
@@ -1665,13 +1665,13 @@
         "Q4_K_M",
         "Q8_0"
       ],
-      "mmproj": 8192,
+      "mmproj": false,
       "caps": [
         "chat",
         "tools"
       ],
-      "context": "LFM Open",
-      "license": ""
+      "context": 32768,
+      "license": "LFM Open"
     },
     {
       "id": "lfm2-vl-450m",
