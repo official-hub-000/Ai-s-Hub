@@ -63,14 +63,26 @@ def hf_files(repo):
     return out
 
 
-def pick_model(files, quants):
-    cands = [f for f in files if not f["path"].lower().startswith("mmproj") and not re.search(r"-\d{5}-of-\d{5}", f["path"])]
+# not the model itself: vision/audio projectors, multi-token-prediction and draft heads, imatrix data
+SIDE_FILES = re.compile(r"^(mmproj|mtp|draft|imatrix)|[-_.](mtp|draft)[-_.]", re.I)
+
+
+def pick_in(files, q):
+    pat = re.compile(r"[-_.]" + re.escape(q.lower()) + r"\.gguf$")
+    hits = [f for f in files if pat.search(f["path"].lower()) and not SIDE_FILES.search(f["path"])
+            and not re.search(r"-\d{5}-of-\d{5}", f["path"])]
+    # the full model is the biggest file of that quantization
+    return sorted(hits, key=lambda f: f["size"])[-1] if hits else None
+
+
+def pick_model(repo_files, quants):
+    """The first wanted quantization found in any repo (in order). Returns (repo, file)."""
     for q in quants:
-        pat = re.compile(r"[-_.]" + re.escape(q.lower()) + r"\.gguf$")
-        hits = [f for f in cands if pat.search(f["path"].lower())]
-        if hits:
-            return sorted(hits, key=lambda f: f["size"])[0]
-    return None
+        for repo, files in repo_files:
+            f = pick_in(files, q)
+            if f:
+                return repo, f
+    return None, None
 
 
 def pick_mmproj(files):
@@ -180,13 +192,31 @@ def main():
                 out.append(prev)
             continue
         try:
-            files = hf_files(m["repo"])
-            main_f = pick_model(files, m.get("quants", ["Q4_K_M"]))
+            repos = m.get("repos") or [m["repo"]]
+            repo_files = []
+            for r in repos:
+                try:
+                    repo_files.append((r, hf_files(r)))
+                except Exception as e:
+                    print(f"::warning title=Model {mid}::can't list {r}: {e}", flush=True)
+            main_repo, main_f = pick_model(repo_files, m.get("quants", ["Q4_K_M"]))
             if not main_f:
-                raise RuntimeError(f"no GGUF for {m.get('quants')} in {m['repo']} (files: {[x['path'] for x in files]})")
-            mm_f = pick_mmproj(files) if m.get("mmproj") else None
-            if m.get("mmproj") and not mm_f:
-                raise RuntimeError(f"no mmproj file in {m['repo']}")
+                raise RuntimeError(f"no GGUF for {m.get('quants')} in {repos} (files: {[(r, [x['path'] for x in fs]) for r, fs in repo_files]})")
+            log(f"{mid}: {main_repo}/{main_f['path']} ({main_f['size'] / 1e9:.2f} GB)")
+            mm_repo, mm_f = None, None
+            if m.get("mmproj"):
+                # any repo of the same model works; the smallest good one (Q8_0) first, the model's own repo on a tie
+                ordered = sorted(repo_files, key=lambda rf: rf[0] != main_repo)
+                for q in ("q8_0", "f16", "bf16", "f32", ""):
+                    for r, fs in ordered:
+                        hits = [f for f in fs if f["path"].lower().startswith("mmproj") and q in f["path"].lower()]
+                        if hits:
+                            mm_repo, mm_f = r, hits[0]
+                            break
+                    if mm_f:
+                        break
+                if not mm_f:
+                    raise RuntimeError(f"no mmproj file in {repos}")
 
             def reuse(entry, f):
                 return (not FORCE and entry and entry.get("file") == f["path"] and entry.get("sha256") == f["sha256"]
@@ -196,16 +226,16 @@ def main():
             if model_entry:
                 log(f"✓ {mid}: {main_f['path']} already on the release")
             else:
-                model_entry = mirror_file(mid, m["repo"], main_f)
+                model_entry = mirror_file(mid, main_repo, main_f)
             mm_entry = None
             if mm_f:
                 mm_entry = prev.get("mmproj") if prev and reuse(prev.get("mmproj"), mm_f) else None
                 if mm_entry:
                     log(f"✓ {mid}: {mm_f['path']} already on the release")
                 else:
-                    mm_entry = mirror_file(mid, m["repo"], mm_f)
+                    mm_entry = mirror_file(mid, mm_repo, mm_f)
             entry = {k: m[k] for k in ("id", "name", "summary", "caps", "recommended", "ram_gb", "context", "license") if k in m}
-            entry["source"] = f"https://huggingface.co/{m['repo']}"
+            entry["source"] = f"https://huggingface.co/{main_repo}"
             entry["model"] = model_entry
             if mm_entry:
                 entry["mmproj"] = mm_entry
