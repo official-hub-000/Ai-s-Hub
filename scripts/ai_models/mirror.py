@@ -326,7 +326,7 @@ def file_entry(spec, f, index, tag):
 
 def make_entry(spec, quant, model_e, mm_e, source, first):
     total = model_e["size"] + (mm_e["size"] if mm_e else 0)
-    ctx = spec.get("context", 8192)
+    ctx = spec.get("context") if isinstance(spec.get("context"), int) else 8192
     e = {
         "id": f"{spec['id']}-{quant.lower()}",
         "base": spec["id"],
