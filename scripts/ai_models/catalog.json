@@ -5,10 +5,24 @@
       "id": "gemma-4-e2b",
       "name": "Gemma 4 E2B",
       "summary": "All-in-one for most phones: chat, agent tools, photos, audio and video.",
-      "repo": "ggml-org/gemma-4-E2B-it-GGUF",
-      "quants": ["Q4_K_M", "Q8_0", "Q4_0"],
+      "repos": [
+        "unsloth/gemma-4-E2B-it-GGUF",
+        "ggml-org/gemma-4-E2B-it-GGUF"
+      ],
+      "quants": [
+        "Q4_K_M",
+        "Q4_K_S",
+        "Q4_0",
+        "Q8_0"
+      ],
       "mmproj": true,
-      "caps": ["chat", "tools", "vision", "video", "audio"],
+      "caps": [
+        "chat",
+        "tools",
+        "vision",
+        "video",
+        "audio"
+      ],
       "recommended": true,
       "ram_gb": 4,
       "context": 16384,
@@ -18,10 +32,24 @@
       "id": "gemma-4-e4b",
       "name": "Gemma 4 E4B",
       "summary": "Smarter all-in-one for phones with 8 GB of RAM or more: chat, agent tools, photos, audio and video.",
-      "repo": "ggml-org/gemma-4-E4B-it-GGUF",
-      "quants": ["Q4_K_M", "Q4_0", "Q8_0"],
+      "repos": [
+        "unsloth/gemma-4-E4B-it-GGUF",
+        "ggml-org/gemma-4-E4B-it-GGUF"
+      ],
+      "quants": [
+        "Q4_K_M",
+        "Q4_K_S",
+        "Q4_0",
+        "Q8_0"
+      ],
       "mmproj": true,
-      "caps": ["chat", "tools", "vision", "video", "audio"],
+      "caps": [
+        "chat",
+        "tools",
+        "vision",
+        "video",
+        "audio"
+      ],
       "recommended": false,
       "ram_gb": 7,
       "context": 16384,
@@ -32,9 +60,15 @@
       "name": "Qwen3 4B Instruct",
       "summary": "Strong offline agent for coding and tasks (text only), best tool use in this size.",
       "repo": "unsloth/Qwen3-4B-Instruct-2507-GGUF",
-      "quants": ["Q4_K_M", "Q4_0"],
+      "quants": [
+        "Q4_K_M",
+        "Q4_0"
+      ],
       "mmproj": false,
-      "caps": ["chat", "tools"],
+      "caps": [
+        "chat",
+        "tools"
+      ],
       "recommended": false,
       "ram_gb": 5,
       "context": 16384,
@@ -45,9 +79,17 @@
       "name": "Qwen3 1.7B",
       "summary": "Small and fast agent for older phones (text only, thinks before it answers).",
       "repo": "unsloth/Qwen3-1.7B-GGUF",
-      "quants": ["Q4_K_M", "Q4_0", "Q8_0"],
+      "quants": [
+        "Q4_K_M",
+        "Q4_0",
+        "Q8_0"
+      ],
       "mmproj": false,
-      "caps": ["chat", "tools", "reasoning"],
+      "caps": [
+        "chat",
+        "tools",
+        "reasoning"
+      ],
       "recommended": false,
       "ram_gb": 3,
       "context": 16384,
@@ -58,9 +100,17 @@
       "name": "Qwen2.5 VL 3B",
       "summary": "Photos and video: reads text in pictures, describes scenes, documents and screenshots.",
       "repo": "ggml-org/Qwen2.5-VL-3B-Instruct-GGUF",
-      "quants": ["Q4_K_M", "Q8_0", "f16"],
+      "quants": [
+        "Q4_K_M",
+        "Q8_0",
+        "f16"
+      ],
       "mmproj": true,
-      "caps": ["chat", "vision", "video"],
+      "caps": [
+        "chat",
+        "vision",
+        "video"
+      ],
       "recommended": false,
       "ram_gb": 4,
       "context": 8192,
@@ -71,9 +121,17 @@
       "name": "Qwen3 ASR 0.6B",
       "summary": "Speech to text: transcribes voice notes, songs and videos in many languages.",
       "repo": "ggml-org/Qwen3-ASR-0.6B-GGUF",
-      "quants": ["Q8_0", "Q4_K_M", "f16", "F16", "bf16"],
+      "quants": [
+        "Q8_0",
+        "Q4_K_M",
+        "f16",
+        "F16",
+        "bf16"
+      ],
       "mmproj": true,
-      "caps": ["audio"],
+      "caps": [
+        "audio"
+      ],
       "recommended": false,
       "ram_gb": 2,
       "context": 8192,
@@ -84,9 +142,18 @@
       "name": "SmolVLM2 500M Video",
       "summary": "Tiny photo and video model for any phone (English, short answers).",
       "repo": "ggml-org/SmolVLM2-500M-Video-Instruct-GGUF",
-      "quants": ["Q8_0", "f16", "F16", "Q4_K_M"],
+      "quants": [
+        "Q8_0",
+        "f16",
+        "F16",
+        "Q4_K_M"
+      ],
       "mmproj": true,
-      "caps": ["chat", "vision", "video"],
+      "caps": [
+        "chat",
+        "vision",
+        "video"
+      ],
       "recommended": false,
       "ram_gb": 1.5,
       "context": 4096,
