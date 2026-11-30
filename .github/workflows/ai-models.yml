@@ -1,15 +1,23 @@
-# Mirrors the Offline AI models (scripts/ai_models/catalog.json) from Hugging Face to this repo's release
-# "ai-models", and writes the models.json the app reads (Settings → Offline AI). The app only downloads from
-# that release, so models keep working even if their Hugging Face links change.
+# Mirrors the Offline AI models (scripts/ai_models/catalog.json) from Hugging Face to this repo's releases
+# "ai-models-<family>", and writes the models.json the app reads (Settings → Offline AI) on the release "ai-models".
+# The app only downloads from these releases, so models keep working even if their Hugging Face links change.
+# Every Monday it also re-checks every model (fixed re-uploads are mirrored again) and adds new models it finds.
 name: Mirror offline AI models
 
 on:
+  schedule:
+    - cron: "0 3 * * 1"
   workflow_dispatch:
     inputs:
       only:
-        description: "Only these model ids (comma separated; empty = all in catalog.json)"
+        description: "Only these model ids (comma separated; empty = all)"
         required: false
         default: ""
+      discover:
+        description: "Look for new models on Hugging Face and add them"
+        type: boolean
+        required: false
+        default: true
       force:
         description: "Download and upload again even if the release already has the same file"
         type: boolean
@@ -23,29 +31,76 @@ concurrency:
   group: ai-models
   cancel-in-progress: false
 
+env:
+  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  HF_TOKEN: ${{ secrets.HF_TOKEN }}
+  WORK_DIR: work
+
 jobs:
-  mirror:
+  plan:
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 30
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      count: ${{ steps.plan.outputs.count }}
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
-
-      - name: Free disk space (models are several GB)
-        run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
-          df -h .
-
-      - name: Mirror models to the ai-models release
+      - uses: actions/checkout@v4
+      - name: Plan
+        id: plan
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          HF_TOKEN: ${{ secrets.HF_TOKEN }}
           ONLY: ${{ inputs.only }}
           FORCE: ${{ inputs.force }}
-          WORK_DIR: ${{ runner.temp }}/models
-        run: python3 scripts/ai_models/mirror.py
+          DISCOVER: ${{ github.event_name == 'schedule' || inputs.discover }}
+        run: python3 scripts/ai_models/mirror.py plan
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plan
+          path: work/plan.json
+          retention-days: 3
 
-      - name: Show the release
+  mirror:
+    needs: plan
+    if: needs.plan.outputs.count != '0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        model: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: plan
+          path: work
+      - name: Mirror ${{ matrix.model }}
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release view ai-models --json assets --jq '.assets[] | "\(.name)  \(.size)"'
+          FORCE: ${{ inputs.force }}
+        run: python3 scripts/ai_models/mirror.py one "${{ matrix.model }}"
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: out-${{ matrix.model }}
+          path: work/out/
+          retention-days: 3
+
+  publish:
+    needs: [plan, mirror]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: plan
+          path: work
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: out-*
+          path: work/out
+          merge-multiple: true
+        continue-on-error: true
+      - name: Write models.json
+        run: python3 scripts/ai_models/mirror.py publish "work/out"

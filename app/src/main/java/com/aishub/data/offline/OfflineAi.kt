@@ -90,7 +90,16 @@ object OfflineAi {
         val source: String,
         val license: String,
         val model: ModelFile,
-        val mmproj: ModelFile?
+        val mmproj: ModelFile?,
+        /** The model this download is a size of (several quantizations share one base); [id] when alone. */
+        val base: String = id,
+        val family: String = "",
+        val params: String = "",
+        /** "Q4_K_M", "Q8_0"… and its plain name ("Balanced", "Best quality"). */
+        val quant: String = "",
+        val quantLabel: String = "",
+        /** Added by the weekly check for new models. */
+        val auto: Boolean = false
     ) {
         val totalSize: Long get() = model.size.coerceAtLeast(0) + (mmproj?.size?.coerceAtLeast(0) ?: 0)
         val vision get() = "vision" in caps
@@ -101,6 +110,8 @@ object OfflineAi {
             .put("caps", JSONArray(caps.toList())).put("recommended", recommended).put("ram_gb", ramGb)
             .put("context", context).put("source", source).put("license", license)
             .put("model", model.toJson()).apply { mmproj?.let { put("mmproj", it.toJson()) } }
+            .put("base", base).put("family", family).put("params", params).put("quant", quant).put("quant_label", quantLabel)
+            .put("auto", auto)
 
         companion object {
             private val ID = Regex("[a-z0-9][a-z0-9._-]{0,63}")
@@ -119,7 +130,13 @@ object OfflineAi {
                     source = o.optString("source"),
                     license = o.optString("license"),
                     model = ModelFile.from(o.optJSONObject("model")) ?: return null,
-                    mmproj = ModelFile.from(o.optJSONObject("mmproj"))
+                    mmproj = ModelFile.from(o.optJSONObject("mmproj")),
+                    base = o.optString("base").takeIf { ID.matches(it) } ?: id,
+                    family = o.optString("family"),
+                    params = o.optString("params"),
+                    quant = o.optString("quant"),
+                    quantLabel = o.optString("quant_label"),
+                    auto = o.optBoolean("auto")
                 )
             }
         }
