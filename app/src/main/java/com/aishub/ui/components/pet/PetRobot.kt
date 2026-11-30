@@ -118,7 +118,7 @@ private const val TAU = 2f * PI_F
 // rig pivots (robot units)
 private const val FEET_X = 262f
 private const val FEET_Y = 650f
-private const val ORIGIN_Y = 401f // the robot point drawn at the body center
+private const val ORIGIN_Y = 416f // the robot point drawn at the body center
 private val NECK = Offset(262f, 395f)
 private val ANT = Offset(266f, 100f)
 private val SHOULDER_L = Offset(55f, 455f)
@@ -134,7 +134,17 @@ private val GOLD = Color(0xFFFFD65A)
 private val HEART_RED = Color(0xFFFF486C)
 private val HEART_LIGHT = Color(0xFFFF96AF)
 private val CYAN = Color(0xFF78E6FF)
-private val WHITE_SOFT = Color(0xFFEBEBF5)
+private val FX_INK = Color(0xFF1E1E28) // the dark rim around effects
+private val Z_BLUE = Color(0xFF7C86FF)
+private val Q_BLUE = Color(0xFF4FB3FF)
+private val LAUGH_ORANGE = Color(0xFFFFA726)
+private val TEAR_BLUE = Color(0xFF3D9BFF)
+private val STEAM = Color(0xFFB4BAC6)
+private val SHY_PINK = Color(0xFFFF5C8A)
+private val SCAN_BLUE = Color(0xFF22B8F0)
+private const val FXS = 1.7f // effects are drawn this much bigger than in the preview GIFs
+private const val BAT_X = 650f // the charging battery, beside the head (head space)
+private const val BAT_Y = 20f
 private val CONFETTI = listOf(
     Color(0xFFFF5A78), Color(0xFFFFD65A), Color(0xFF6EC8FF), Color(0xFF82E696), Color(0xFFC88CFF), Color(0xFFFFA050)
 )
@@ -208,10 +218,10 @@ internal class RobotPose {
 
 internal class RobotArt(d: Float, private val parts: Array<RobotPart>) : PetArt(d) {
 
-    /** Robot units → body px: the robot (antenna tip to feet, 650 units) is 3 body radii tall. */
-    private val k = 3f * r / 650f
+    /** Robot units → body px: the robot (antenna tip to feet, 650 units) is 3.2 body radii tall. */
+    private val k = 3.2f * r / 650f
 
-    override val face = FaceSpec(mouthY = (260f - ORIGIN_Y) * 3f / 650f, headTop = -1.85f, ink = Color(0xFF14141A))
+    override val face = FaceSpec(mouthY = (260f - ORIGIN_Y) * 3.2f / 650f, headTop = -2.05f, ink = Color(0xFF14141A))
     override val heartColor = HEART_RED
     override val sparkleColor = GOLD
     override val zColor = Color.Transparent // its own floating Z's (drawn with the sleep pose) replace the shared ones
@@ -234,8 +244,9 @@ internal class RobotArt(d: Float, private val parts: Array<RobotPart>) : PetArt(
     override fun specialMood(s: PetSim): Mood = Mood.NORMAL
 
     override fun specialStart(s: PetSim) {
+        val idle = pending == null
         clip = pending ?: IDLE_CLIPS[nextIdle++ % IDLE_CLIPS.size] // shows off on its own: a different clip each time
-        val quiet = quietNext
+        val quiet = quietNext || (idle && (clip == PetExpr.ANGRY || clip == PetExpr.DIZZY))
         pending = null
         quietNext = false
         if (quiet) return
@@ -685,11 +696,18 @@ internal class RobotArt(d: Float, private val parts: Array<RobotPart>) : PetArt(
     private val angryStroke = Stroke(width = 15.6f, cap = StrokeCap.Round, join = StrokeJoin.Round)
     private val spiralStroke = Stroke(width = 9.1f, cap = StrokeCap.Round, join = StrokeJoin.Round)
     private val ringStroke = Stroke(width = 11f)
-    private val fx4 = Stroke(width = 4f, cap = StrokeCap.Round)
     private val fx5 = Stroke(width = 5f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-    private val fx6 = Stroke(width = 6f, cap = StrokeCap.Round)
-    private val fx7 = Stroke(width = 7f, cap = StrokeCap.Round, join = StrokeJoin.Round)
     private val qStroke = Stroke(width = 0.26f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+    private val qOutline = Stroke(width = 0.46f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+    private val zOutline = Stroke(width = 0.52f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+    private val fx9 = Stroke(width = 9f, cap = StrokeCap.Round)
+    private val fx11 = Stroke(width = 11f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+    private val textOutline = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        typeface = Typeface.DEFAULT_BOLD
+        textAlign = android.graphics.Paint.Align.CENTER
+        style = android.graphics.Paint.Style.STROKE
+        strokeJoin = android.graphics.Paint.Join.ROUND
+    }
     private val path = Path()
     private val textPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
         typeface = Typeface.DEFAULT_BOLD
@@ -745,8 +763,13 @@ internal class RobotArt(d: Float, private val parts: Array<RobotPart>) : PetArt(
         }) { block() }
     }
 
+    /** On the right half of the screen the one-sided effects (Z's, "?", battery...) move to the left side. */
+    private var flip = false
+    private fun fxX(x: Float) = if (flip) 532f - x else x
+
     override fun DrawScope.drawCharacter(s: PetSim, mood: Mood) {
         compute(s, mood)
+        flip = s.facing() < 0f
         val p = out
         withTransform({
             scale(k, k, Offset.Zero)
@@ -879,20 +902,40 @@ internal class RobotArt(d: Float, private val parts: Array<RobotPart>) : PetArt(
         }
     }
 
-    // ---- effects (numbers from anims.py; offsets there are frame px = 2 robot units) ----
+    // ---- effects (motion and timing from anims.py; offsets there are frame px = 2 robot units) ----
+    // In the app the robot is small and floats over light and dark screens, so every effect is drawn [FXS]× bigger
+    // than in the preview GIFs and in mid-tone colors with a dark outline, so it reads on any background.
 
     private fun DrawScope.text(str: String, x: Float, y: Float, size: Float, color: Color) {
         if (size < 1f || color.alpha <= 0.01f) return
         textPaint.textSize = size
+        textOutline.textSize = size
+        textOutline.strokeWidth = size * 0.16f
+        textOutline.color = FX_INK.copy(alpha = color.alpha * 0.85f).toArgb()
         textPaint.color = color.toArgb()
-        drawIntoCanvas { it.nativeCanvas.drawText(str, x, y, textPaint) }
+        drawIntoCanvas {
+            it.nativeCanvas.drawText(str, x, y, textOutline)
+            it.nativeCanvas.drawText(str, x, y, textPaint)
+        }
     }
 
     private fun DrawScope.questionMark(x: Float, y: Float, h: Float, color: Color) {
         if (h <= 0.5f || color.alpha <= 0.01f) return
         unit(x, y, h / 2f) {
+            val ink = FX_INK.copy(alpha = color.alpha * 0.8f)
+            drawPath(question, ink, style = qOutline)
+            drawCircle(ink, radius = 0.25f, center = Offset(0f, 0.78f))
             drawPath(question, color, style = qStroke)
             drawCircle(color, radius = 0.15f, center = Offset(0f, 0.78f))
+        }
+    }
+
+    /** A filled unit path with a thin dark rim. */
+    private fun DrawScope.outlinedUnit(shape: Path, x: Float, y: Float, size: Float, color: Color, rot: Float = 0f) {
+        if (color.alpha <= 0.01f) return
+        unit(x, y, size, rot) {
+            drawPath(shape, color)
+            drawPath(shape, FX_INK.copy(alpha = color.alpha * 0.7f), style = unitOutline)
         }
     }
 
@@ -901,13 +944,14 @@ internal class RobotArt(d: Float, private val parts: Array<RobotPart>) : PetArt(
             FX_SURPRISED -> {
                 val ee = win(t, 0.75f, 3.3f, 0.06f, 0.5f) * e
                 if (ee > 0.01f) {
-                    val h = 80f * pop(t - 0.78f)
-                    val c = Color(0xFFFF465A).copy(alpha = ee.coerceIn(0f, 1f))
-                    withTransform({ translate(320f, -60f) }) {
-                        if (h > 1f) {
-                            drawLine(c, Offset(0f, -h * 0.5f), Offset(0f, h * 0.18f), strokeWidth = h * 0.2f, cap = StrokeCap.Round)
-                            drawCircle(c, radius = h * 0.11f, center = Offset(0f, h * 0.45f))
-                        }
+                    val h = 80f * FXS * pop(t - 0.78f)
+                    val c = Color(0xFFFF3B55).copy(alpha = ee.coerceIn(0f, 1f))
+                    val ink = FX_INK.copy(alpha = (ee * 0.8f).coerceIn(0f, 1f))
+                    if (h > 1f) withTransform({ translate(fxX(340f), -100f) }) {
+                        drawLine(ink, Offset(0f, -h * 0.5f), Offset(0f, h * 0.18f), strokeWidth = h * 0.2f + 12f, cap = StrokeCap.Round)
+                        drawCircle(ink, radius = h * 0.11f + 6f, center = Offset(0f, h * 0.45f))
+                        drawLine(c, Offset(0f, -h * 0.5f), Offset(0f, h * 0.18f), strokeWidth = h * 0.2f, cap = StrokeCap.Round)
+                        drawCircle(c, radius = h * 0.11f, center = Offset(0f, h * 0.45f))
                     }
                 }
             }
@@ -915,27 +959,31 @@ internal class RobotArt(d: Float, private val parts: Array<RobotPart>) : PetArt(
                 val ee = win(t, 0.2f, 3.35f, 0.2f, 0.12f) * e
                 if (ee > 0.01f) for (j in 0..2) {
                     val qq = (t / LOOP * 3f + j / 3f) % 1f
-                    val rr = (8f + 34f * qq) * 2f
+                    val rr = (8f + 34f * qq) * 2f * 1.4f
                     drawArc(
-                        CYAN.copy(alpha = ((1f - qq) * ee).coerceIn(0f, 1f)), startAngle = -150f, sweepAngle = 120f, useCenter = false,
-                        topLeft = Offset(266f - rr, 6f - rr), size = Size(2f * rr, 2f * rr), style = fx5
+                        SCAN_BLUE.copy(alpha = ((1f - qq) * ee).coerceIn(0f, 1f)), startAngle = -150f, sweepAngle = 120f, useCenter = false,
+                        topLeft = Offset(266f - rr, 6f - rr), size = Size(2f * rr, 2f * rr), style = fx9
                     )
                 }
             }
             FX_SAD -> {
                 val cx = 266f + 8f * osc(t, 1f)
-                val cy = -70f
-                for (k2 in 0..6) {
-                    val qq = (t / LOOP * 6f + k2 / 7f) % 1f
-                    val rx = cx + (-30f + 10f * k2) * 2f
-                    drawLine(
-                        Color(0xFF96BEF0).copy(alpha = ((1f - qq) * 0.85f * e).coerceIn(0f, 1f)),
-                        Offset(rx, cy + (14f + 32f * qq) * 2f), Offset(rx - 4f, cy + (22f + 32f * qq) * 2f), strokeWidth = 4f, cap = StrokeCap.Round
-                    )
+                val cy = -120f
+                withTransform({ scale(1.6f, 1.6f, Offset(cx, cy)) }) {
+                    for (k2 in 0..6) {
+                        val qq = (t / LOOP * 6f + k2 / 7f) % 1f
+                        val rx = cx + (-30f + 10f * k2) * 2f
+                        drawLine(
+                            Color(0xFF4F86D6).copy(alpha = ((1f - qq) * 0.9f * e).coerceIn(0f, 1f)),
+                            Offset(rx, cy + (14f + 32f * qq) * 2f), Offset(rx - 4f, cy + (22f + 32f * qq) * 2f), strokeWidth = 5f, cap = StrokeCap.Round
+                        )
+                    }
+                    val rim = FX_INK.copy(alpha = (0.5f * e).coerceIn(0f, 1f))
+                    for (c in CLOUD) drawOval(rim, Offset(cx + c[0] * 2f - c[2] * 2f - 3f, cy + c[1] * 2f - c[2] * 1.7f - 3f), Size(c[2] * 4f + 6f, c[2] * 3.4f + 6f))
+                    val cloud = Color(0xFF767E91).copy(alpha = e.coerceIn(0f, 1f))
+                    for (c in CLOUD) drawOval(cloud, Offset(cx + c[0] * 2f - c[2] * 2f, cy + c[1] * 2f - c[2] * 1.7f), Size(c[2] * 4f, c[2] * 3.4f))
+                    drawOval(Color(0xFFAAB2C3).copy(alpha = (0.9f * e).coerceIn(0f, 1f)), Offset(cx - 10f - 16f, cy - 18f - 10f), Size(32f, 20f))
                 }
-                val cloud = Color(0xFF767E91).copy(alpha = e.coerceIn(0f, 1f))
-                for (c in CLOUD) drawOval(cloud, Offset(cx + c[0] * 2f - c[2] * 2f, cy + c[1] * 2f - c[2] * 1.7f), Size(c[2] * 4f, c[2] * 3.4f))
-                drawOval(Color(0xFFAAB2C3).copy(alpha = (0.9f * e).coerceIn(0f, 1f)), Offset(cx - 10f - 16f, cy - 18f - 10f), Size(32f, 20f))
             }
         }
     }
@@ -944,10 +992,11 @@ internal class RobotArt(d: Float, private val parts: Array<RobotPart>) : PetArt(
         when (kind) {
             FX_SLEEP -> for (j in 0..2) {
                 val qq = (t / LOOP * 2f + j / 3f) % 1f
-                val a = sm(qq / 0.2f) * (1f - qq) * e
-                val sz = (12f + 16f * qq) * 2f * 1.4f
-                unit(440f + 68f * qq + 12f * sin(TAU * qq), 150f - 170f * qq, sz * 0.62f, rot = -8f) {
-                    drawPath(zPath, Color(0xFFCDD7FF).copy(alpha = a.coerceIn(0f, 1f)), style = zStroke)
+                val a = (sm(qq / 0.2f) * (1f - qq) * e).coerceIn(0f, 1f)
+                val sz = (12f + 16f * qq) * 2f * 0.62f * FXS
+                unit(fxX(450f + 90f * qq + 14f * sin(TAU * qq)), 140f - 230f * qq, sz, rot = if (flip) 8f else -8f) {
+                    drawPath(zPath, FX_INK.copy(alpha = a * 0.7f), style = zOutline)
+                    drawPath(zPath, Z_BLUE.copy(alpha = a), style = zStroke)
                 }
             }
             FX_LAUGH -> {
@@ -956,8 +1005,8 @@ internal class RobotArt(d: Float, private val parts: Array<RobotPart>) : PetArt(
                     val qq = (t / LOOP * 4f + j / 4f) % 1f
                     val left = j % 2 == 0
                     val a = sm(qq / 0.15f) * (1f - qq) * ee
-                    val x = (if (left) 30f else 500f) + ((if (left) -40f else 30f) * qq - (if (left) 28f else 0f)) * 2f
-                    text("Ha!", x + 30f, 200f - 140f * qq, (13f + 7f * qq) * 2f * 1.5f, GOLD.copy(alpha = a.coerceIn(0f, 1f)))
+                    val x = (if (left) 10f else 520f) + ((if (left) -40f else 30f) * qq - (if (left) 28f else 0f)) * 2f
+                    text("Ha!", x + 30f, 200f - 160f * qq, (13f + 7f * qq) * 2f * FXS * 1.3f, LAUGH_ORANGE.copy(alpha = a.coerceIn(0f, 1f)))
                 }
             }
             FX_THINK -> {
@@ -975,11 +1024,11 @@ internal class RobotArt(d: Float, private val parts: Array<RobotPart>) : PetArt(
                 if (sl > 0.01f) for (i in 0..6) {
                     val ang = -PI_F + PI_F * i / 6f
                     val r0 = (150f + 10f * osc(t, 12f, i.toFloat())) * 2f
-                    val r1 = r0 + 44f
+                    val r1 = r0 + 70f
                     drawLine(
-                        Color.White.copy(alpha = (0.8f * sl).coerceIn(0f, 1f)),
+                        Color(0xFF8A93A6).copy(alpha = (0.9f * sl).coerceIn(0f, 1f)),
                         Offset(262f + r0 * cos(ang), 240f + 0.75f * r0 * sin(ang)),
-                        Offset(262f + r1 * cos(ang), 240f + 0.75f * r1 * sin(ang)), strokeWidth = 6f, cap = StrokeCap.Round
+                        Offset(262f + r1 * cos(ang), 240f + 0.75f * r1 * sin(ang)), strokeWidth = 10f, cap = StrokeCap.Round
                     )
                 }
             }
@@ -987,32 +1036,35 @@ internal class RobotArt(d: Float, private val parts: Array<RobotPart>) : PetArt(
                 val ex = if (j == 0) 148f else 382f
                 val qq = (t / LOOP * 3f + j * 0.37f + k2 * 0.5f) % 1f
                 val a = sm(qq / 0.1f) * (1f - qq * qq * qq) * e
-                unit(ex, 278f + 95f * qq.pow(1.6f), 9f) { drawPath(drop, Color(0xFF78C3FF).copy(alpha = (0.9f * a).coerceIn(0f, 1f))) }
+                outlinedUnit(drop, ex, 280f + 150f * qq.pow(1.6f), 9f * FXS, TEAR_BLUE.copy(alpha = (0.95f * a).coerceIn(0f, 1f)))
             }
             FX_ANGRY -> {
                 val ee = win(t, 0.25f, 3.95f, 0.25f) * e
                 if (ee < 0.01f) return
                 for (side in intArrayOf(-1, 1)) for (j in 0..2) {
                     val qq = (t / LOOP * 6f + j / 3f + (if (side > 0) 0.15f else 0f)) % 1f
-                    val a = 0.6f * (1f - qq) * sm(qq / 0.15f) * ee
-                    val rr = (6f + 14f * qq) * 2f
-                    drawCircle(WHITE_SOFT.copy(alpha = a.coerceIn(0f, 1f)), radius = rr, center = Offset((if (side < 0) 60f else 470f) + side * 90f * qq, 150f - 140f * qq))
+                    val a = (0.8f * (1f - qq) * sm(qq / 0.15f) * ee).coerceIn(0f, 1f)
+                    val rr = (6f + 14f * qq) * 2f * FXS
+                    val c = Offset((if (side < 0) 50f else 480f) + side * 120f * qq, 150f - 200f * qq)
+                    drawCircle(FX_INK.copy(alpha = a * 0.35f), radius = rr + 4f, center = c)
+                    drawCircle(STEAM.copy(alpha = a), radius = rr, center = c)
                 }
-                val kk = (1f + 0.25f * abs(osc(t, 7f))) * ee
-                val red = Color(0xFFFF3C50).copy(alpha = ee.coerceIn(0f, 1f))
+                val kk = (1f + 0.25f * abs(osc(t, 7f))) * ee * FXS
+                val vx = fxX(440f)
+                val red = Color(0xFFFF2D46).copy(alpha = ee.coerceIn(0f, 1f))
                 for (qx in intArrayOf(1, -1)) for (qy in intArrayOf(1, -1)) {
                     path.reset()
-                    path.moveTo(440f + qx * 6f * kk, 95f + qy * 22f * kk)
-                    path.lineTo(440f + qx * 6f * kk, 95f + qy * 6f * kk)
-                    path.lineTo(440f + qx * 22f * kk, 95f + qy * 6f * kk)
-                    drawPath(path, red, style = fx7)
+                    path.moveTo(vx + qx * 6f * kk, 80f + qy * 22f * kk)
+                    path.lineTo(vx + qx * 6f * kk, 80f + qy * 6f * kk)
+                    path.lineTo(vx + qx * 22f * kk, 80f + qy * 6f * kk)
+                    drawPath(path, red, style = fx11)
                 }
             }
             FX_SCAN -> {
                 val ee = win(t, 0.2f, 3.35f, 0.2f, 0.12f) * e
                 if (ee < 0.01f) return
                 val xb = 267f + 140f * osc(t, 2f)
-                for ((w, a) in BEAM) drawRect(CYAN.copy(alpha = (a * ee).coerceIn(0f, 1f)), Offset(xb - w / 2f, 174f), Size(w, 162f))
+                for ((w, a) in BEAM) drawRect(CYAN.copy(alpha = (a * 1.3f * ee).coerceIn(0f, 1f)), Offset(xb - w / 2f, 174f), Size(w * 1.4f, 162f))
             }
             FX_CHARGE -> {
                 val a = win(t, 0.05f, 4.15f, 0.3f) * e
@@ -1022,9 +1074,10 @@ internal class RobotArt(d: Float, private val parts: Array<RobotPart>) : PetArt(
                     val sp = clamp01((t - 3f) / 0.7f)
                     for (j in 0..5) {
                         val ang = TAU * j / 6f
-                        unit(575f + cos(ang) * (20f + 34f * sp) * 2f, 70f + sin(ang) * (14f + 26f * sp) * 2f, (8f - 4f * sp) * 2f) {
-                            drawPath(star, GOLD.copy(alpha = (1f - sp) * a))
-                        }
+                        outlinedUnit(
+                            star, fxX(BAT_X) + cos(ang) * (20f + 34f * sp) * 2f * FXS, BAT_Y + sin(ang) * (14f + 26f * sp) * 2f * FXS,
+                            (8f - 4f * sp) * 2f * FXS, GOLD.copy(alpha = (1f - sp) * a)
+                        )
                     }
                 }
             }
@@ -1033,9 +1086,10 @@ internal class RobotArt(d: Float, private val parts: Array<RobotPart>) : PetArt(
                 val ee = win(t, 2.2f, 3.8f, 0.2f) * e
                 for (j in 0..2) {
                     val qq = clamp01((t - 2.2f - 0.25f * j) / 1.4f)
-                    if (qq > 0f && qq < 1f) unit(470f + 30f * j + 40f * qq, 230f - 140f * qq, 32f * (0.35f + 0.1f * j)) {
-                        drawPath(heart, Color(0xFFFF8CAA).copy(alpha = ((1f - qq) * ee).coerceIn(0f, 1f)))
-                    }
+                    if (qq > 0f && qq < 1f) outlinedUnit(
+                        heart, fxX(480f + 40f * j + 60f * qq), 220f - 200f * qq, 32f * (0.35f + 0.1f * j) * FXS,
+                        SHY_PINK.copy(alpha = ((1f - qq) * ee).coerceIn(0f, 1f))
+                    )
                 }
             }
         }
@@ -1047,54 +1101,60 @@ internal class RobotArt(d: Float, private val parts: Array<RobotPart>) : PetArt(
         for (i in 0..2) {
             val t0 = floatArrayOf(0.6f, 1.2f, 1.8f)[i] + ph
             if (popT <= t0) continue
-            val x = floatArrayOf(470f, 520f, 450f)[i]
-            val y = floatArrayOf(120f, 60f, 30f)[i]
-            val sz = floatArrayOf(22f, 28f, 34f)[i] * 2f * 0.8f
-            questionMark(x + sz * 0.25f, y - sz * 0.35f + 8f * osc(t, 4f, t0), sz * pop(popT - t0), Color.White.copy(alpha = (0.9f * alpha).coerceIn(0f, 1f)))
+            val x = floatArrayOf(480f, 560f, 450f)[i]
+            val y = floatArrayOf(120f, 40f, -20f)[i]
+            val sz = floatArrayOf(22f, 28f, 34f)[i] * 2f * 0.8f * FXS
+            questionMark(fxX(x + sz * 0.25f), y - sz * 0.35f + 8f * osc(t, 4f, t0), sz * pop(popT - t0), Q_BLUE.copy(alpha = alpha.coerceIn(0f, 1f)))
         }
     }
 
     private fun DrawScope.bulb(t: Float, e: Float) {
-        val x = 500f
-        val y = 40f
-        val kk = pop(t - 2.95f)
-        val gold = GOLD.copy(alpha = e.coerceIn(0f, 1f))
+        val x = fxX(520f)
+        val y = 10f
+        val kk = pop(t - 2.95f) * 1.6f
+        val al = e.coerceIn(0f, 1f)
+        val gold = Color(0xFFFFB300).copy(alpha = al)
         for (i in 0..7) {
             val ang = TAU * i / 8f + t
-            drawLine(gold, Offset(x + 44f * kk * cos(ang), y + 44f * kk * sin(ang)), Offset(x + 62f * kk * cos(ang), y + 62f * kk * sin(ang)), strokeWidth = 6f, cap = StrokeCap.Round)
+            drawLine(gold, Offset(x + 44f * kk * cos(ang), y + 44f * kk * sin(ang)), Offset(x + 62f * kk * cos(ang), y + 62f * kk * sin(ang)), strokeWidth = 8f, cap = StrokeCap.Round)
         }
-        drawCircle(Color(0xFFFFE26E).copy(alpha = e.coerceIn(0f, 1f)), radius = 32f * kk, center = Offset(x, y))
+        drawCircle(FX_INK.copy(alpha = al * 0.7f), radius = 32f * kk + 4f, center = Offset(x, y))
+        drawCircle(Color(0xFFFFE26E).copy(alpha = al), radius = 32f * kk, center = Offset(x, y))
         path.reset()
         path.moveTo(x - 14f * kk, y + 26f * kk)
         path.lineTo(x + 14f * kk, y + 26f * kk)
         path.lineTo(x + 12f * kk, y + 44f * kk)
         path.lineTo(x - 12f * kk, y + 44f * kk)
         path.close()
-        drawPath(path, Color(0xFFAAAAB9).copy(alpha = e.coerceIn(0f, 1f)))
+        drawPath(path, Color(0xFF7A7A88).copy(alpha = al))
     }
 
     /** The battery icon next to the head, filling up to [lvl] (charging clip and the treat). */
     private fun DrawScope.battery(lvl: Float, a: Float, t: Float) {
-        val x = 575f
-        val y = 70f
+        val x = fxX(BAT_X)
+        val y = BAT_Y
         val al = a.coerceIn(0f, 1f)
-        val rim = WHITE_SOFT.copy(alpha = al)
-        drawRoundRect(rim, Offset(x - 46f, y - 22f), Size(92f, 44f), CornerRadius(8f), style = fx5)
-        drawRect(rim, Offset(x + 50f, y - 10f), Size(8f, 20f))
-        val segs = lvl * 5f
-        val col = when {
-            lvl < 0.25f -> Color(0xFFFF5A64)
-            lvl < 0.6f -> Color(0xFFFFC850)
-            else -> Color(0xFF5AE182)
-        }
-        for (sgi in 0..4) {
-            var on = clamp01(segs - sgi)
-            if (sgi == segs.toInt() && lvl < 1f) on *= 0.5f + 0.5f * abs(osc(t, 10f))
-            if (on <= 0.02f) continue
-            drawRect(col.copy(alpha = on * al), Offset(x - 46f + 8f + sgi * 16f, y - 14f), Size(12f, 28f))
-        }
-        withTransform({ translate(x, y - 44f) }) {
-            drawPath(bolt, GOLD.copy(alpha = al * (0.55f + 0.45f * abs(osc(t, 6f)))))
+        withTransform({ scale(FXS, FXS, Offset(x, y)) }) {
+            drawRoundRect(Color.White.copy(alpha = al * 0.92f), Offset(x - 46f, y - 22f), Size(92f, 44f), CornerRadius(8f))
+            val rim = FX_INK.copy(alpha = al)
+            drawRoundRect(rim, Offset(x - 46f, y - 22f), Size(92f, 44f), CornerRadius(8f), style = fx5)
+            drawRect(rim, Offset(x + 50f, y - 10f), Size(8f, 20f))
+            val segs = lvl * 5f
+            val col = when {
+                lvl < 0.25f -> Color(0xFFFF4757)
+                lvl < 0.6f -> Color(0xFFFFB020)
+                else -> Color(0xFF2ED573)
+            }
+            for (sgi in 0..4) {
+                var on = clamp01(segs - sgi)
+                if (sgi == segs.toInt() && lvl < 1f) on *= 0.5f + 0.5f * abs(osc(t, 10f))
+                if (on <= 0.02f) continue
+                drawRect(col.copy(alpha = on * al), Offset(x - 46f + 8f + sgi * 16f, y - 14f), Size(12f, 28f))
+            }
+            withTransform({ translate(x, y - 50f) }) {
+                drawPath(bolt, FX_INK.copy(alpha = al * 0.7f), style = fx5)
+                drawPath(bolt, Color(0xFFFFC107).copy(alpha = al * (0.65f + 0.35f * abs(osc(t, 6f)))))
+            }
         }
     }
 
@@ -1102,11 +1162,11 @@ internal class RobotArt(d: Float, private val parts: Array<RobotPart>) : PetArt(
     private fun DrawScope.loveHearts(t: Float, e: Float) {
         for (j in 0..6) {
             val qq = (t / LOOP * 2f + j / 7f) % 1f
-            val x = LOVE_X[j] + 24f * sin(TAU * (qq * 2f + j / 3f))
-            val y = 330f - 380f * qq
+            val x = LOVE_X[j] * 1.15f - 40f + 24f * sin(TAU * (qq * 2f + j / 3f))
+            val y = 330f - 420f * qq
             val a = sm(qq / 0.15f) * (1f - qq).pow(0.8f) * e
             val c = if (j % 2 == 1) HEART_RED else HEART_LIGHT
-            unit(x, y, 32f * (0.45f + 0.35f * qq + 0.1f * (j % 3))) { drawPath(heart, c.copy(alpha = a.coerceIn(0f, 1f))) }
+            outlinedUnit(heart, x, y, 32f * (0.45f + 0.35f * qq + 0.1f * (j % 3)) * FXS, c.copy(alpha = a.coerceIn(0f, 1f)))
         }
     }
 
@@ -1116,9 +1176,10 @@ internal class RobotArt(d: Float, private val parts: Array<RobotPart>) : PetArt(
             val th = TAU * (t / LOOP * 3f) + j * TAU / 3f
             val dd = sin(th)
             if ((dd < 0f) != back) continue
-            unit(266f + 190f * cos(th), 70f + 32f * dd, (8f + 3f * dd) * 2f) {
-                drawPath(star, GOLD.copy(alpha = ((0.65f + 0.35f * dd) * e).coerceIn(0f, 1f)))
-            }
+            outlinedUnit(
+                star, 266f + 220f * cos(th), 40f + 40f * dd, (8f + 3f * dd) * 2f * FXS,
+                Color(0xFFFFC21A).copy(alpha = ((0.7f + 0.3f * dd) * e).coerceIn(0f, 1f)), rot = t * 90f
+            )
         }
     }
 
@@ -1138,7 +1199,9 @@ internal class RobotArt(d: Float, private val parts: Array<RobotPart>) : PetArt(
             val si = sin(ang)
             path.reset()
             var first = true
-            for ((u, v) in CONF_RECT) {
+            for ((u0, v0) in CONF_RECT) {
+                val u = u0 * FXS
+                val v = v0 * FXS
                 val px = x + co * u - si * v
                 val py = y + si * u * 0.6f + co * v
                 if (first) { path.moveTo(px, py); first = false } else path.lineTo(px, py)
@@ -1162,7 +1225,10 @@ internal class RobotArt(d: Float, private val parts: Array<RobotPart>) : PetArt(
     }
 
     companion object {
-        private val IDLE_CLIPS = arrayOf(PetExpr.SCAN, PetExpr.LAUGH, PetExpr.SHY, PetExpr.LOVE, PetExpr.THINK, PetExpr.CHARGE, PetExpr.SURPRISED)
+        private val IDLE_CLIPS = arrayOf(
+            PetExpr.SCAN, PetExpr.LAUGH, PetExpr.SHY, PetExpr.LOVE, PetExpr.THINK, PetExpr.CHARGE, PetExpr.SURPRISED,
+            PetExpr.CELEBRATE, PetExpr.SAD, PetExpr.DIZZY, PetExpr.ANGRY
+        )
         private val LOVE_X = floatArrayOf(90f, 470f, 160f, 400f, 60f, 520f, 262f)
         private val CLOUD = arrayOf(
             floatArrayOf(-22f, 4f, 14f), floatArrayOf(0f, -6f, 19f), floatArrayOf(22f, 2f, 15f),
