@@ -30,11 +30,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentSize
@@ -164,7 +166,7 @@ private fun FloatingPet(
 
     if (sim.hideRequested) {
         LaunchedEffect(Unit) {
-            kotlinx.coroutines.delay(1100)
+            kotlinx.coroutines.delay(2600) // the sad goodbye plays first
             sim.hideRequested = false
             PetSession.hidden.value = true
         }
@@ -247,7 +249,8 @@ private fun FloatingPet(
                         sim.menuOpen = false
                         onOpenSettings()
                     },
-                    onHide = sim::hide
+                    onHide = sim::hide,
+                    onExpress = { sim.express(it) }
                 )
             }
         }
@@ -278,7 +281,7 @@ private fun FloatingPet(
 /** Centers a popup above the pet's head, kept on screen; drops below it when there is no room above. */
 private fun anchorAboveHead(s: PetSim, w: Int, h: Int, boundsW: Int, pad: Int): IntOffset {
     val px = (s.x - w / 2f).roundToInt().coerceIn(pad, max(pad, boundsW - w - pad))
-    var py = (s.y - s.r * 1.8f - h).roundToInt()
+    var py = (s.y - s.r * 2.15f - h).roundToInt()
     if (py < pad) py = (s.y + s.r * 1.45f).roundToInt()
     return IntOffset(px, py)
 }
@@ -437,7 +440,8 @@ private fun PetMenu(
     onTreat: () -> Unit,
     onNap: () -> Unit,
     onSettings: () -> Unit,
-    onHide: () -> Unit
+    onHide: () -> Unit,
+    onExpress: (PetExpr) -> Unit
 ) {
     val shape = RoundedCornerShape(18.dp)
     Column(
@@ -458,6 +462,35 @@ private fun PetMenu(
             MascotMenuChip("⚙️", L.common.settings, onSettings)
             MascotMenuChip("👋", L.common.hide, onHide)
         }
+        // all 12 expressions, one tap each
+        Box(Modifier.padding(horizontal = 8.dp).fillMaxWidthOfMenu().height(1.dp).background(MascotInk.copy(alpha = 0.12f)))
+        PET_EXPRESSIONS.chunked(6).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                row.forEach { (emoji, e) -> ExpressionChip(emoji) { onExpress(e) } }
+            }
+        }
+    }
+}
+
+/** The menu's expression buttons: emoji → clip (the same 12 as the preview GIFs). */
+private val PET_EXPRESSIONS = listOf(
+    "😴" to PetExpr.SLEEP, "😆" to PetExpr.LAUGH, "🤔" to PetExpr.THINK, "😮" to PetExpr.SURPRISED,
+    "😍" to PetExpr.LOVE, "😢" to PetExpr.SAD, "😤" to PetExpr.ANGRY, "💫" to PetExpr.DIZZY,
+    "🎉" to PetExpr.CELEBRATE, "📡" to PetExpr.SCAN, "🔋" to PetExpr.CHARGE, "☺️" to PetExpr.SHY
+)
+
+private fun Modifier.fillMaxWidthOfMenu() = this.width(210.dp)
+
+@Composable
+private fun ExpressionChip(emoji: String, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(width = 36.dp, height = 36.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(emoji, fontSize = 18.sp, lineHeight = 20.sp)
     }
 }
 

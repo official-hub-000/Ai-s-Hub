@@ -45,6 +45,9 @@ enum class Trick { NONE, WANDER, WAVE, HOP, SPIN, DANCE, LOOK_AROUND, YAWN, SPEC
 /** The robot's expression clips (4.2 s each, see design/robot-pet/anims.py), played as [Trick.SPECIAL]. */
 enum class PetExpr { LAUGH, THINK, SURPRISED, LOVE, SAD, ANGRY, DIZZY, CELEBRATE, SCAN, CHARGE, SHY, SLEEP }
 
+/** What a tap plays, in turn. */
+private val TAP_CLIPS = arrayOf(PetExpr.LAUGH, PetExpr.SHY, PetExpr.SURPRISED, PetExpr.LOVE)
+
 /** The user's Settings → Pets choices that change how a pet behaves (not how it looks). */
 internal class PetTuning(
     val restAfterS: Float = 5f, // NEVER_S: never goes still
@@ -423,7 +426,8 @@ internal class PetSim(d0: Float) {
             burst(P_SPARKLE, 3)
         }
         if (s > 1700f) {
-            setMood(Mood.DIZZY, 2.2f)
+            art?.prepareClip(PetExpr.DIZZY, true)
+            startTrick(Trick.SPECIAL)
             if (!speechVisible) say(lines.ouch(), 1.4f)
         }
     }
@@ -532,13 +536,14 @@ internal class PetSim(d0: Float) {
                 if (tuning.trickEvery > 0f) {
                     val roll = Random.nextInt(100)
                     var t = when {
-                        roll < 30 -> Trick.WANDER
-                        roll < 46 -> Trick.LOOK_AROUND
-                        roll < 57 -> Trick.WAVE
-                        roll < 67 -> Trick.HOP
-                        roll < 75 -> Trick.SPIN
-                        roll < 84 -> Trick.YAWN
-                        roll < 93 -> Trick.SPECIAL
+                        // about half of its own tricks are expression clips (it takes turns through all of them)
+                        roll < 20 -> Trick.WANDER
+                        roll < 28 -> Trick.LOOK_AROUND
+                        roll < 35 -> Trick.WAVE
+                        roll < 40 -> Trick.HOP
+                        roll < 43 -> Trick.SPIN
+                        roll < 47 -> Trick.YAWN
+                        roll < 95 -> Trick.SPECIAL
                         else -> Trick.DANCE
                     }
                     if (t == Trick.WANDER && !tuning.wander) t = Trick.LOOK_AROUND
@@ -561,7 +566,7 @@ internal class PetSim(d0: Float) {
     }
 
     private fun scheduleNextTrick() {
-        nextTrickAt = if (tuning.trickEvery <= 0f) time + NEVER_S else time + (18f + Random.nextFloat() * 24f) * tuning.trickEvery
+        nextTrickAt = if (tuning.trickEvery <= 0f) time + NEVER_S else time + (10f + Random.nextFloat() * 14f) * tuning.trickEvery
     }
 
     // Treat: falls from above into the mouth (0–0.7 s), chewing (to 1.7 s), then hearts.
@@ -662,6 +667,8 @@ internal class PetSim(d0: Float) {
             wokeAt = time
             setMood(Mood.SURPRISED, 0.9f)
             jump(240f)
+            art?.prepareClip(PetExpr.SURPRISED, true) // jolts awake (a caller's own clip replaces it)
+            startTrick(Trick.SPECIAL)
             say(lines.wake(), 1.8f)
         }
     }
@@ -852,47 +859,24 @@ internal class PetSim(d0: Float) {
             angry()
             return
         }
-        when (Random.nextInt(7)) {
-            5 -> express(PetExpr.SHY)
-            6 -> express(PetExpr.LAUGH)
-            0 -> {
-                setMood(Mood.HAPPY, 1.4f)
-                jump(260f)
-                burst(P_HEART, 3)
-            }
-            1, 2 -> {
-                setMood(Mood.HAPPY, 1.6f)
-                jump(200f)
-                say(lines.tap())
-            }
-            3 -> {
-                setMood(Mood.SURPRISED, 0.8f)
-                squash.vel -= 6f
-                say("Boop! 👉", 1.4f)
-            }
-            else -> {
-                setMood(Mood.LOVE, 1.4f)
-                burst(P_HEART, 5)
-            }
-        }
+        // every tap plays a full expression clip, taking turns (poke it 5 times fast and it gets angry)
+        val clip = TAP_CLIPS[tapTurn++ % TAP_CLIPS.size]
+        if (clip == PetExpr.LOVE) burst(P_HEART, 3)
+        express(clip)
     }
 
+    private var tapTurn = 0
+
     fun angry() {
-        poke()
-        touched()
-        setMood(Mood.ANGRY, 2.4f)
-        say(lines.angry())
+        express(PetExpr.ANGRY)
         tilt.vel += 260f
         squash.vel -= 4f
         art?.angryTick(this)
     }
 
     fun dizzy() {
-        poke()
-        touched()
-        setMood(Mood.DIZZY, 2.6f)
+        express(PetExpr.DIZZY)
         tilt.vel += 400f
-        say(lines.dizzy(), 2f)
     }
 
     fun onDoubleTap() {
@@ -953,7 +937,7 @@ internal class PetSim(d0: Float) {
         vy = velY.coerceIn(-maxV, maxV)
         val speed = hypot(vx, vy) / d
         when {
-            time < tempMoodUntil && tempMood == Mood.DIZZY -> say(lines.dizzy(), 2f)
+            time < tempMoodUntil && tempMood == Mood.DIZZY -> express(PetExpr.DIZZY) // shaken: the dizzy clip
             speed > 1400f -> say(lines.fling(), 1.4f)
             speed < 150f -> {
                 vx = 0f
@@ -987,12 +971,8 @@ internal class PetSim(d0: Float) {
         startTrick(Trick.SPECIAL)
     }
 
-    fun treat() {
-        poke()
-        touched()
-        menuOpen = false
-        startTrick(Trick.EAT)
-    }
+    /** Treat = a battery: the charging clip (sleepy while the battery fills, then a hop at 100%). */
+    fun treat() = express(PetExpr.CHARGE)
 
     fun waveHello() {
         poke()
