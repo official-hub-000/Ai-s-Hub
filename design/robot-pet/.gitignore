@@ -2,3 +2,7 @@ rig_frames/
 rig_bg.png
 rig/head_full.png
 rig/eye_mask.png
+_frames/
+_cache/
+_keys.png
+__pycache__/

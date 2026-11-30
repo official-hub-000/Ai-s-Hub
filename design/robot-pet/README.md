@@ -64,3 +64,34 @@ python3 design/robot-pet/build_rig.py    # slice robot.png into rig/
 python3 design/robot-pet/render_rig.py   # → robot-rig.gif (~80 s)
 python3 design/robot-pet/render_rig.py 0 42 100   # render single test frames
 ```
+
+## Expression pack: 12 more animations (made 2026-11-30)
+`anims.py` drives the same rig with 12 expression clips. Each is a seamless 4.2 s loop
+(420×540, 70 frames), saved to `anims/NN-name.gif`. `anims/00-all-animations.gif` shows all 12 in one grid.
+Google Drive folder: *Robot pet animations* (starred).
+
+| # | Clip | Eyes | Body / extras | Suggested app trigger |
+|---|---|---|---|---|
+| 01 | Sleeping | sleepy ∪ arcs | slow deep breathing, head and antenna droop, floating Z's, dim ear lights | existing pet sleep state |
+| 02 | Laughing | squeezed ^ arcs | fast bounce, hand on belly, other arm flapping, "Ha!" pops | funny reply / tap combo |
+| 03 | Thinking | dots looking up | hand to chin, chin tap, ? marks → lightbulb "Aha!" jump | AI generating a reply |
+| 04 | Surprised | wide O rings | jumps back, both arms up, "!" plus shock lines, antenna spring | notification / new message |
+| 05 | In love | pulsing hearts | sways, blushes, hugs itself, rising hearts | user likes or saves something |
+| 06 | Sad | drooping ∩ | slumps and sighs, tears, little rain cloud | error / failed request |
+| 07 | Angry | slanted \ / | shaking, fists up, steam puffs, anger mark | rapid repeated poking |
+| 08 | Dizzy | spinning spirals | wobbles in circles, stars orbit the head (in front of and behind it) | after a fling or spin trick |
+| 09 | Celebrating | spinning gold stars | repeated hops, arms pumping, confetti, "Yay!"/"Woohoo!" | task done / streak |
+| 10 | Analyzing | dots following a scan beam | cyan beam sweeps the visor, antenna signal rings → "Got it!" | AI reading / processing |
+| 11 | Charging | sleepy → happy | battery fills red → yellow → green with a bolt, then hops "100%!" | app start / low battery |
+| 12 | Shy | arcs glancing down | blush and blush lines, fidgeting hands, peeks up, small hearts | compliments / greeting |
+
+The expression system lives in `anims.py`. Custom eye shapes (`draw_eyes`: closed, sad, angry, dot, o,
+heart, star, spiral, x) are drawn as vector strokes in the visor's coordinate space, so they follow the
+head. Each clip is `pose(t)` (blended over `base(t)` with `mix`) plus `fx(t)` for particles behind
+or in front of the robot. To port a clip to Kotlin, reuse its pose numbers. The eye shapes map
+directly to `drawPath` on the visor.
+```
+python3 design/robot-pet/anims.py            # render all 12 + overview (~4 min)
+python3 design/robot-pet/anims.py --keys     # quick contact sheet of key poses
+python3 design/robot-pet/anims.py love 0 30  # single frames of one clip
+```
