@@ -155,6 +155,16 @@ def params_b(name):
     return v / 1000 if m.group(2) in "Mm" else v
 
 
+FAMILIES = [("qwen", "Qwen"), ("gemma", "Gemma"), ("llama", "Llama"), ("phi", "Phi"), ("ministral", "Mistral"),
+            ("mistral", "Mistral"), ("devstral", "Mistral"), ("magistral", "Mistral"), ("voxtral", "Mistral"),
+            ("deepseek", "DeepSeek"), ("gpt-oss", "OpenAI"), ("smol", "SmolLM"), ("granite", "Granite"), ("lfm", "Liquid"), ("nvidia", "NVIDIA")]
+
+
+def family_of(name):
+    n = name.lower()
+    return next((f for p, f in FAMILIES if n.startswith(p)), "Other")
+
+
 def discover(cat, known_repos, known_ids):
     found = []
     limit = cat.get("discover_per_run", 10)
@@ -181,7 +191,7 @@ def discover(cat, known_repos, known_ids):
             mid = slug(base.replace("-Instruct", "").replace("-it", ""))[:48]
             if mid in known_ids:
                 continue
-            family = re.split(r"[-_.\d]", m.group(1))[0].capitalize() or "Other"
+            family = family_of(base)
             found.append({
                 "id": mid, "name": base.replace("-", " "), "family": family, "params": f"{p:g}B",
                 "summary": "New model, added automatically.", "repos": [rid],
@@ -386,6 +396,8 @@ def cmd_plan():
     with open(os.path.join(WORK, "plan.json"), "w") as f:
         json.dump(plan, f)
     log(f"{len(matrix)} models to mirror, {len(ready)} variants already mirrored")
+    print(f"::notice title=Plan::{len(matrix)} models to mirror, {len(ready)} downloads already mirrored, "
+          f"discovery {'on' if DISCOVER else 'off'}: {len([x for x in specs if x.get('auto')])} added automatically", flush=True)
     out = os.environ.get("GITHUB_OUTPUT")
     if out:
         with open(out, "a") as f:
