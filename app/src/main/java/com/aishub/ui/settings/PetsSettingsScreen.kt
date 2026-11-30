@@ -174,6 +174,31 @@ fun PetsSettingsScreen(onEditPet: (PetKind) -> Unit) {
             Spacer(Modifier.height(10.dp))
         }
 
+        // ----- user guide: what makes it react -----
+        SectionTitle(L.pets.settings.guide, L.pets.settings.guideSub)
+        Surface(shape = RoundedCornerShape(16.dp), color = cardColor, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(vertical = 4.dp)) {
+                val guide = listOf(
+                    "👆" to L.pets.settings.guideTap,
+                    "😤" to L.pets.settings.guidePoke,
+                    "💫" to L.pets.settings.guideShake,
+                    "🔋" to L.pets.settings.guideTreat,
+                    "😮" to L.pets.settings.guideWake,
+                    "😢" to L.pets.settings.guideHide,
+                    "🤔" to L.pets.settings.guideAgent,
+                    "😴" to L.pets.settings.guideSleep,
+                    "✋" to L.pets.settings.guideMenu
+                )
+                guide.forEachIndexed { i, (emoji, text) ->
+                    if (i > 0) RowDivider()
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(emoji, fontSize = 18.sp, modifier = Modifier.width(32.dp))
+                        Text(text, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+
         // ----- size & look -----
         SectionTitle(L.pets.settings.sizeLook)
         Surface(shape = RoundedCornerShape(16.dp), color = cardColor, modifier = Modifier.fillMaxWidth()) {
