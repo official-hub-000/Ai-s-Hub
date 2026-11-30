@@ -19,7 +19,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import com.aishub.theme.isAppInDarkTheme
-import com.aishub.ui.anim.iosPress
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -1399,7 +1398,6 @@ fun ChatInputBar(
                                 color = sendBtnColor,
                                 modifier = Modifier
                                     .size(36.dp)
-                                    .iosPress(0.9f)
                                     .then(if (sendStateDesc != null) Modifier.semantics { stateDescription = sendStateDesc } else Modifier)
                             ) {
                                 Box(contentAlignment = Alignment.Center) {

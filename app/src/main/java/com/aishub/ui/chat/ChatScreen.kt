@@ -3,7 +3,6 @@ package com.aishub.ui.chat
 import com.aishub.ui.components.ChatToast
 import com.aishub.ui.components.ChatToastType
 import com.aishub.ui.components.AppToastHelper
-import com.aishub.ui.anim.iosPress
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -13,7 +12,6 @@ import android.view.WindowManager
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.compose.animation.*
-import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -2021,10 +2019,7 @@ fun ChatScreen(
                                 targetState = displayedChatTitle,
                                 animationSpec = tween(250),
                                 label = "chat_title",
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .wrapContentWidth(Alignment.CenterHorizontally)
-                                    .pointerInput(currentConv?.id, isChatStarted) {
+                                modifier = Modifier.pointerInput(currentConv?.id, isChatStarted) {
                                     detectTapGestures(onLongPress = {
                                         val conv = currentConv
                                         if (conv != null && isChatStarted && !conv.readOnly && !isInFloatingWindow) titleMenuOpen = true
@@ -2036,7 +2031,7 @@ fun ChatScreen(
                             ) { chatTitle ->
                                 Text(
                                     text = chatTitle,
-                                    fontSize = 17.sp,
+                                    fontSize = 16.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.onSurface,
                                     maxLines = 1,
@@ -2285,7 +2280,7 @@ fun ChatScreen(
                                 )
                             }
                         } else {
-                            IconButton(onClick = { scope.launch { drawerState.open() } }, modifier = Modifier.iosPress(0.9f)) {
+                            IconButton(onClick = { scope.launch { drawerState.open() } }) {
                                 Icon(
                                     imageVector = Icons.Default.Menu,
                                     contentDescription = L.chat.screen.openDrawer,
@@ -3454,13 +3449,11 @@ fun ChatScreen(
         visible = showSettingsDialog,
         enter = slideInHorizontally(
             initialOffsetX = { it },
-            // iOS push: lands hard from the right on the system curve
-            animationSpec = tween(380, easing = CubicBezierEasing(0.32f, 0.72f, 0f, 1f))
-        ) + fadeIn(animationSpec = tween(300)),
+            animationSpec = tween(320, easing = FastOutSlowInEasing)
+        ) + fadeIn(animationSpec = tween(250)),
         exit = slideOutHorizontally(
             targetOffsetX = { it },
-            // iOS pop: accelerates off to the right
-            animationSpec = tween(280, easing = CubicBezierEasing(0.4f, 0f, 1f, 1f))
+            animationSpec = tween(280, easing = FastOutLinearInEasing)
         ) + fadeOut(animationSpec = tween(200)),
         modifier = Modifier.fillMaxSize()
     ) {

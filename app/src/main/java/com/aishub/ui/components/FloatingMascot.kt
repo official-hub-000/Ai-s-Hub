@@ -17,14 +17,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -65,12 +58,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
@@ -119,12 +110,11 @@ fun PetOverlay(
     onOpenSettings: () -> Unit
 ) {
     val enabled by prefs.isGemmyEnabled.collectAsState(initial = false)
+    val introSeen by prefs.hasSeenGemmyIntro.collectAsState(initial = false)
     val hidden by PetSession.hidden.collectAsState()
     val json by prefs.petSettingsJson.collectAsState(initial = null)
-    // Never block on prefs: an unanswered one-time intro or an unwritten settings blob must not hide
-    // the buddy — PetSettings.fromJson falls back to defaults for null/blank.
-    if (!enabled || hidden) return
-    val raw = json ?: ""
+    if (!enabled || !introSeen || hidden) return
+    val raw = json ?: return // not loaded yet: don't flash the default pet first
     val settings = remember(raw) { PetSettings.fromJson(raw) }
     FloatingPet(settings, agentWorking, onOpenSettings)
 }
@@ -188,30 +178,10 @@ private fun FloatingPet(
                     .size(boxSize)
                     .then(if (opacity < 0.99f) Modifier.graphicsLayer { alpha = opacity } else Modifier)
             ) {
-                // The buddy is the mascot itself: the robot from the intro video / app icon.
-                // sim.hop (bounce) and sim.spin (double-tap trick) still drive it; a slow idle
-                // bob keeps it alive between tricks — cute, springy, iOS-like.
-                val bob by rememberInfiniteTransition(label = "robot_bob").animateFloat(
-                    initialValue = -3f,
-                    targetValue = 3f,
-                    animationSpec = infiniteRepeatable(
-                        animation = tween(1500, easing = FastOutSlowInEasing),
-                        repeatMode = RepeatMode.Reverse,
-                    ),
-                    label = "robot_bob",
-                )
-                Image(
-                    painter = painterResource(com.aishub.R.drawable.ic_launcher_foreground),
-                    contentDescription = null,
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier
-                        .matchParentSize()
-                        .graphicsLayer {
-                            sim.frame // layer refresh on every simulated frame
-                            translationY = sim.hop + bob * density
-                            rotationZ = sim.spin
-                        },
-                )
+                Canvas(Modifier.matchParentSize()) {
+                    sim.frame // redraw on every simulated frame
+                    drawPet(sim, art)
+                }
                 Box(
                     Modifier
                         .matchParentSize()
@@ -422,13 +392,7 @@ fun GemmyPreview(
     modifier: Modifier = Modifier,
     zoom: Float = 1f
 ) {
-    // The intro dialog shows the mascot too — the robot from the app icon, zoomable like the pet was
-    Image(
-        painter = painterResource(com.aishub.R.drawable.ic_launcher_foreground),
-        contentDescription = null,
-        contentScale = ContentScale.Fit,
-        modifier = modifier.graphicsLayer { scaleX = zoom; scaleY = zoom },
-    )
+    PetPreview(PetKind.GEMMY, modifier = modifier, zoom = zoom, showBubble = false)
 }
 
 @Composable
