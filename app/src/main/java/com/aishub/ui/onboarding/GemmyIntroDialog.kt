@@ -69,13 +69,13 @@ fun GemmyIntroDialog(onConfirm: (enabled: Boolean) -> Unit) {
                     .padding(horizontal = 22.dp, vertical = 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Live, tappable Gemmy (dimmed while the switch is off) on a soft glow
+                // Live, tappable robot (dimmed while the switch is off) on a soft glow
                 Box(contentAlignment = Alignment.Center) {
                     Box(
                         modifier = Modifier
                             .size(130.dp)
                             .background(
-                                Brush.radialGradient(listOf(Color(0xFF8F7DFF).copy(alpha = 0.28f), Color.Transparent)),
+                                Brush.radialGradient(listOf(Color(0xFFFB7185).copy(alpha = 0.22f), Color.Transparent)),
                                 CircleShape
                             )
                     )

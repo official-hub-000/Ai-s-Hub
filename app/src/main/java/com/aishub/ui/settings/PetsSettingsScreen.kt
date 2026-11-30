@@ -399,6 +399,11 @@ fun PetEditScreen(kind: PetKind) {
             TryChip("😴", L.components.floatingMascot.nap) { controller.nap() }
             TryChip("💫", L.pets.settings.tryDizzy) { controller.dizzy() }
             TryChip("😤", L.pets.settings.tryAngry) { controller.angry() }
+            TryChip("😆", L.pets.settings.tryLaugh) { controller.laugh() }
+            TryChip("😮", L.pets.settings.trySurprised) { controller.surprised() }
+            TryChip("😍", L.pets.settings.tryLove) { controller.love() }
+            TryChip("😢", L.pets.settings.trySad) { controller.sad() }
+            TryChip("☺️", L.pets.settings.tryShy) { controller.shy() }
         }
 
         Spacer(Modifier.height(16.dp))
@@ -431,9 +436,9 @@ fun PetEditScreen(kind: PetKind) {
             modifier = Modifier.fillMaxWidth()
         )
 
-        // ----- colors -----
-        SectionTitle(L.pets.settings.colors)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // ----- colors (only when the pet has more than one) -----
+        if (kind.lookNames.size > 1) SectionTitle(L.pets.settings.colors)
+        if (kind.lookNames.size > 1) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             kind.lookNames.forEachIndexed { i, label ->
                 val sel = look.palette == i
                 Column(
