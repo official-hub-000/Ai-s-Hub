@@ -1727,9 +1727,7 @@
         "ggml-org/moondream2-20250414-GGUF"
       ],
       "quants": [
-        "Q8_0",
-        "F16",
-        "Q4_K_M"
+        "F16_ct-vicuna"
       ],
       "mmproj": true,
       "caps": [
