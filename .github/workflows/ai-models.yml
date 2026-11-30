@@ -50,7 +50,8 @@ jobs:
         env:
           ONLY: ${{ inputs.only }}
           FORCE: ${{ inputs.force }}
-          DISCOVER: ${{ github.event_name == 'schedule' || inputs.discover }}
+          # on unless someone ran it by hand with "discover" unticked
+          DISCOVER: ${{ !contains(format('{0}', inputs.discover), 'false') }}
         run: python3 scripts/ai_models/mirror.py plan
       - uses: actions/upload-artifact@v4
         with:
