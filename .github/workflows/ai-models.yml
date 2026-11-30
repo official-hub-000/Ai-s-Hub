@@ -1,0 +1,51 @@
+# Mirrors the Offline AI models (scripts/ai_models/catalog.json) from Hugging Face to this repo's release
+# "ai-models", and writes the models.json the app reads (Settings → Offline AI). The app only downloads from
+# that release, so models keep working even if their Hugging Face links change.
+name: Mirror offline AI models
+
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "Only these model ids (comma separated; empty = all in catalog.json)"
+        required: false
+        default: ""
+      force:
+        description: "Download and upload again even if the release already has the same file"
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ai-models
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Free disk space (models are several GB)
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
+          df -h .
+
+      - name: Mirror models to the ai-models release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          ONLY: ${{ inputs.only }}
+          FORCE: ${{ inputs.force }}
+          WORK_DIR: ${{ runner.temp }}/models
+        run: python3 scripts/ai_models/mirror.py
+
+      - name: Show the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release view ai-models --json assets --jq '.assets[] | "\(.name)  \(.size)"'

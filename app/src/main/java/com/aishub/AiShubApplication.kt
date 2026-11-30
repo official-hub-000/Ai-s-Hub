@@ -104,6 +104,7 @@ class AiShubApplication : Application(), coil.ImageLoaderFactory {
         com.aishub.data.pc.PcConnect.init(this)
         // the cloud project new Antigravity chats start in (Remote Agents), before the first chat is created
         com.aishub.data.agent.agy.AgyCloud.init(this)
+        com.aishub.data.offline.OfflineAi.init(this)
         // Forks build with their own key, so only official release APKs report real usage.
         if (!BuildConfig.DEBUG && !isOfficialRelease()) {
             Toast.makeText(

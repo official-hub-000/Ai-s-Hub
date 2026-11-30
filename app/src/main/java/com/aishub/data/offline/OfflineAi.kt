@@ -1,0 +1,611 @@
+package com.aishub.data.offline
+
+import android.app.ActivityManager
+import android.content.Context
+import android.content.SharedPreferences
+import com.aishub.data.agent.opencode.OpenCodeBridgeClient
+import com.aishub.data.agent.opencode.OpenCodeCustomModel
+import com.aishub.data.agent.opencode.OpenCodeCustomProvider
+import com.aishub.data.local.LocalEnvironmentManager
+import com.aishub.data.local.StorageSpace
+import com.aishub.data.preferences.AuthPreferences
+import com.aishub.i18n.L
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
+import java.io.IOException
+import java.security.MessageDigest
+import java.util.concurrent.TimeUnit
+import kotlin.coroutines.coroutineContext
+
+/**
+ * Offline AI: models that run on this phone with no internet (Settings → Offline AI).
+ *
+ * - **Where models come from:** Ai'sHub's own GitHub release [RELEASE_TAG] (the `ai-models.yml` workflow mirrors each
+ *   model there from Hugging Face and writes [CATALOG_URL]). The app only ever downloads from that GitHub address, so
+ *   a model moving on Hugging Face never breaks the app; files over 2 GB are stored in parts and joined here.
+ *   Any other GGUF link can be added by hand too.
+ * - **How they run:** llama.cpp's `llama-server` (the Termux package `llama-cpp`) in this phone's Linux environment,
+ *   OpenAI-compatible on http://127.0.0.1:[PORT]/v1. A vision/audio model also loads its `mmproj` file.
+ * - **Who uses them:** OpenCode gets a provider "Offline AI (this phone)" so its agent works offline with all its tools,
+ *   and the `offline-ai` command lets any agent (or the user) see photos, hear audio and watch videos with the model.
+ */
+object OfflineAi {
+    const val REPO = "official-hub-000/Ai-s-Hub"
+    const val RELEASE_TAG = "ai-models"
+    const val RELEASE_PAGE = "https://github.com/$REPO/releases/tag/$RELEASE_TAG"
+    const val CATALOG_URL = "https://github.com/$REPO/releases/download/$RELEASE_TAG/models.json"
+    const val PORT = 8765
+    const val BASE_URL = "http://127.0.0.1:$PORT/v1"
+    const val PROVIDER_NAME = "Offline AI (this phone)"
+    val CONTEXT_SIZES = listOf(4096, 8192, 16384, 32768)
+
+    // ------------------------------------------------------------------ catalog
+
+    data class Part(val url: String, val size: Long)
+
+    data class ModelFile(val file: String, val size: Long, val sha256: String, val parts: List<Part>) {
+        fun toJson(): JSONObject = JSONObject().put("file", file).put("size", size).put("sha256", sha256)
+            .put("parts", JSONArray().apply { parts.forEach { put(JSONObject().put("url", it.url).put("size", it.size)) } })
+
+        companion object {
+            fun from(o: JSONObject?): ModelFile? {
+                o ?: return null
+                val file = o.optString("file").takeIf { it.isNotBlank() && !it.contains('/') && !it.startsWith(".") } ?: return null
+                val arr = o.optJSONArray("parts") ?: JSONArray()
+                val parts = (0 until arr.length()).mapNotNull { i ->
+                    arr.optJSONObject(i)?.let { p -> p.optString("url").takeIf { it.startsWith("https://") }?.let { Part(it, p.optLong("size", -1L)) } }
+                }
+                if (parts.isEmpty()) return null
+                return ModelFile(file, o.optLong("size", -1L), o.optString("sha256"), parts)
+            }
+        }
+    }
+
+    data class Model(
+        val id: String,
+        val name: String,
+        val summary: String,
+        /** chat, tools, vision, audio, video, reasoning */
+        val caps: Set<String>,
+        val recommended: Boolean,
+        val ramGb: Double,
+        val context: Int,
+        val source: String,
+        val license: String,
+        val model: ModelFile,
+        val mmproj: ModelFile?
+    ) {
+        val totalSize: Long get() = model.size.coerceAtLeast(0) + (mmproj?.size?.coerceAtLeast(0) ?: 0)
+        val vision get() = "vision" in caps
+        val audio get() = "audio" in caps
+        val agent get() = "tools" in caps
+
+        fun toJson(): JSONObject = JSONObject().put("id", id).put("name", name).put("summary", summary)
+            .put("caps", JSONArray(caps.toList())).put("recommended", recommended).put("ram_gb", ramGb)
+            .put("context", context).put("source", source).put("license", license)
+            .put("model", model.toJson()).apply { mmproj?.let { put("mmproj", it.toJson()) } }
+
+        companion object {
+            private val ID = Regex("[a-z0-9][a-z0-9._-]{0,63}")
+            fun from(o: JSONObject?): Model? {
+                o ?: return null
+                val id = o.optString("id").takeIf { ID.matches(it) } ?: return null
+                val capsArr = o.optJSONArray("caps") ?: JSONArray()
+                return Model(
+                    id = id,
+                    name = o.optString("name").ifBlank { id },
+                    summary = o.optString("summary"),
+                    caps = (0 until capsArr.length()).map { capsArr.optString(it) }.filter { it.isNotBlank() }.toSet(),
+                    recommended = o.optBoolean("recommended"),
+                    ramGb = o.optDouble("ram_gb", 0.0).takeIf { !it.isNaN() } ?: 0.0,
+                    context = o.optInt("context", 8192),
+                    source = o.optString("source"),
+                    license = o.optString("license"),
+                    model = ModelFile.from(o.optJSONObject("model")) ?: return null,
+                    mmproj = ModelFile.from(o.optJSONObject("mmproj"))
+                )
+            }
+        }
+    }
+
+    sealed class CatalogState {
+        object Loading : CatalogState()
+        data class Ready(val updated: String) : CatalogState()
+        data class Failed(val message: String) : CatalogState()
+    }
+
+    // ------------------------------------------------------------------ state
+
+    data class Download(val id: String, val name: String, val done: Long, val total: Long, val verifying: Boolean = false)
+
+    sealed class Server {
+        object Stopped : Server()
+        data class Installing(val line: String) : Server()
+        data class Starting(val id: String, val name: String, val line: String) : Server()
+        data class Running(val id: String, val name: String, val openCode: String?) : Server()
+        data class Failed(val message: String) : Server()
+    }
+
+    private var sp: SharedPreferences? = null
+    private var app: Context? = null
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var downloadJob: Job? = null
+    private var serverJob: Job? = null
+    private var toolsJob: Job? = null
+
+    private val _catalog = MutableStateFlow<List<Model>>(emptyList())
+    /** The models on Ai'sHub's GitHub (the last list fetched is kept, so it shows offline too). */
+    val catalog: StateFlow<List<Model>> = _catalog.asStateFlow()
+    private val _catalogState = MutableStateFlow<CatalogState>(CatalogState.Loading)
+    val catalogState: StateFlow<CatalogState> = _catalogState.asStateFlow()
+
+    private val _installed = MutableStateFlow<List<Model>>(emptyList())
+    /** Models fully downloaded and checked (they work with no internet). */
+    val installed: StateFlow<List<Model>> = _installed.asStateFlow()
+
+    private val _download = MutableStateFlow<Download?>(null)
+    val download: StateFlow<Download?> = _download.asStateFlow()
+    private val _downloadError = MutableStateFlow<Pair<String, String>?>(null)
+    /** id → message of the last failed download. */
+    val downloadError: StateFlow<Pair<String, String>?> = _downloadError.asStateFlow()
+
+    private val _server = MutableStateFlow<Server>(Server.Stopped)
+    val server: StateFlow<Server> = _server.asStateFlow()
+    private val _log = MutableStateFlow<List<String>>(emptyList())
+    /** Install and start-up log (last lines). */
+    val log: StateFlow<List<String>> = _log.asStateFlow()
+
+    private val _contextSize = MutableStateFlow(16384)
+    val contextSize: StateFlow<Int> = _contextSize.asStateFlow()
+
+    private val _toolsInstalled = MutableStateFlow(false)
+    /** ffmpeg, ImageMagick, SoX, eSpeak and jq are installed, and the `offline-ai` command is written. */
+    val toolsInstalled: StateFlow<Boolean> = _toolsInstalled.asStateFlow()
+    private val _toolsBusy = MutableStateFlow(false)
+    val toolsBusy: StateFlow<Boolean> = _toolsBusy.asStateFlow()
+    private val _toolsLog = MutableStateFlow<List<String>>(emptyList())
+    val toolsLog: StateFlow<List<String>> = _toolsLog.asStateFlow()
+
+    fun init(context: Context) {
+        if (app != null) return
+        val a = context.applicationContext
+        app = a
+        val p = a.getSharedPreferences("offline_ai", Context.MODE_PRIVATE)
+        sp = p
+        _contextSize.value = p.getInt("context", 16384)
+        p.getString("catalog", null)?.let { runCatching { parseCatalog(it) } }
+        scope.launch {
+            rescanInstalled()
+            refreshTools()
+            detectRunning()
+        }
+    }
+
+    private fun ctx(): Context = app ?: error("OfflineAi.init was not called")
+
+    private fun home(): File = LocalEnvironmentManager.getHomeDir(ctx())
+    fun modelsDir(): File = File(home(), ".aishub/models")
+    private fun stateDir(): File = File(home(), ".aishub/offline-ai").also { it.mkdirs() }
+    private fun logFile() = File(stateDir(), "server.log")
+    private fun pidFile() = File(stateDir(), "server.pid")
+    private fun envFile() = File(stateDir(), "server.env")
+    private fun helperFile() = File(LocalEnvironmentManager.getBinDir(ctx()), "offline-ai")
+
+    /** Agents run on a server: they can't reach a model on this phone. */
+    val remote: Boolean get() = AuthPreferences.currentRemoteMode
+
+    fun deviceRamGb(): Double {
+        val am = ctx().getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        val mi = ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }
+        return mi.totalMem / 1_073_741_824.0
+    }
+
+    fun freeBytes(): Long = StorageSpace.freeBytes(home())
+
+    fun setContextSize(size: Int) {
+        _contextSize.value = size
+        sp?.edit()?.putInt("context", size)?.apply()
+    }
+
+    private fun appendLog(line: String) = _log.update { (it + line).takeLast(300) }
+
+    // ------------------------------------------------------------------ catalog
+
+    private val http by lazy {
+        OkHttpClient.Builder().connectTimeout(20, TimeUnit.SECONDS).readTimeout(90, TimeUnit.SECONDS).followRedirects(true).build()
+    }
+
+    private fun parseCatalog(text: String) {
+        val o = JSONObject(text)
+        val arr = o.optJSONArray("models") ?: JSONArray()
+        _catalog.value = (0 until arr.length()).mapNotNull { Model.from(arr.optJSONObject(it)) }
+        _catalogState.value = CatalogState.Ready(o.optString("updated"))
+    }
+
+    /** Fetches the model list from Ai'sHub's GitHub release. */
+    fun refreshCatalog() {
+        scope.launch {
+            if (_catalog.value.isEmpty()) _catalogState.value = CatalogState.Loading
+            try {
+                val text = http.newCall(Request.Builder().url(CATALOG_URL).build()).execute().use { r ->
+                    if (r.code == 404) throw IOException(L.offlineAi.catalogNotPublished)
+                    if (!r.isSuccessful) throw IOException("HTTP ${r.code}")
+                    r.body?.string().orEmpty()
+                }
+                parseCatalog(text)
+                sp?.edit()?.putString("catalog", text)?.apply()
+            } catch (e: Exception) {
+                val msg = e.message ?: e.javaClass.simpleName
+                // the last list stays usable offline
+                _catalogState.value = if (_catalog.value.isNotEmpty()) CatalogState.Ready(L.offlineAi.savedList) else CatalogState.Failed(msg)
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ installed models
+
+    private fun modelDir(id: String) = File(modelsDir(), id)
+
+    private fun rescanInstalled() {
+        val dirs = modelsDir().listFiles()?.filter { File(it, ".complete").isFile } ?: emptyList()
+        _installed.value = dirs.mapNotNull { d -> runCatching { Model.from(JSONObject(File(d, "entry.json").readText())) }.getOrNull() }
+            .sortedBy { it.name.lowercase() }
+    }
+
+    fun isInstalled(id: String) = _installed.value.any { it.id == id }
+
+    fun delete(id: String) {
+        scope.launch {
+            val s = _server.value
+            if ((s is Server.Running && s.id == id) || (s is Server.Starting && s.id == id)) stopNow()
+            if (_download.value?.id == id) downloadJob?.cancel()
+            modelDir(id).deleteRecursively()
+            rescanInstalled()
+        }
+    }
+
+    /** Bytes of a started download kept on disk (it resumes from there). */
+    fun partialBytes(id: String): Long =
+        modelDir(id).listFiles()?.filter { it.name.endsWith(".download") || (it.isFile && it.name.endsWith(".gguf")) }?.sumOf { it.length() } ?: 0L
+
+    // ------------------------------------------------------------------ download
+
+    fun download(m: Model) {
+        if (downloadJob?.isActive == true) return
+        _downloadError.value = null
+        downloadJob = scope.launch {
+            val dir = modelDir(m.id).also { it.mkdirs() }
+            try {
+                val have = partialBytes(m.id)
+                val need = (m.totalSize - have).coerceAtLeast(0) + 200L * 1024 * 1024
+                if (m.totalSize > 0 && freeBytes() < need) {
+                    throw IOException(L.offlineAi.notEnoughSpace(StorageSpace.format(need), StorageSpace.format(freeBytes())))
+                }
+                val files = listOfNotNull(m.model, m.mmproj)
+                val total = m.totalSize
+                var base = 0L
+                _download.value = Download(m.id, m.name, have, total)
+                for (f in files) {
+                    val target = File(dir, f.file)
+                    if (!target.isFile || (f.size > 0 && target.length() != f.size)) {
+                        fetch(f, File(dir, f.file + ".download"), target) { done, verifying ->
+                            _download.value = Download(m.id, m.name, base + done, total, verifying)
+                        }
+                    }
+                    base += target.length()
+                }
+                File(dir, "entry.json").writeText(m.toJson().toString(2))
+                File(dir, ".complete").writeText(m.id)
+                rescanInstalled()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _downloadError.value = m.id to (if (StorageSpace.isOutOfSpace(e)) StorageSpace.outOfSpaceMessage() else e.message ?: e.javaClass.simpleName)
+            } finally {
+                _download.value = null
+            }
+        }
+    }
+
+    fun cancelDownload() {
+        downloadJob?.cancel()
+        _download.value = null
+    }
+
+    /** Downloads [f] (all its parts, one after another) into [tmp], resuming, then checks it and moves it to [target]. */
+    private suspend fun fetch(f: ModelFile, tmp: File, target: File, progress: (Long, Boolean) -> Unit) {
+        var have = tmp.length()
+        if (f.size > 0 && have > f.size) { tmp.delete(); have = 0 }
+        var partStart = 0L
+        val buf = ByteArray(256 * 1024)
+        for ((index, p) in f.parts.withIndex()) {
+            val known = p.size > 0
+            val partEnd = if (known) partStart + p.size else Long.MAX_VALUE
+            if (known && have >= partEnd) { partStart = partEnd; continue }
+            // an unknown-size part is only resumable when it is the last one
+            if (!known && index < f.parts.size - 1) error("Part ${index + 1} has no size")
+            val offset = have - partStart
+            val req = Request.Builder().url(p.url).apply { if (offset > 0) header("Range", "bytes=$offset-") }.build()
+            http.newCall(req).execute().use { resp ->
+                if (resp.code == 416 && !known) return@use // already complete
+                if (!resp.isSuccessful) throw IOException(L.offlineAi.downloadFailedHttp(resp.code))
+                val body = resp.body ?: throw IOException(L.offlineAi.downloadFailedHttp(resp.code))
+                body.byteStream().use { input ->
+                    // the server ignored the range: skip what we already have
+                    if (offset > 0 && resp.code == 200) {
+                        var skip = offset
+                        while (skip > 0) {
+                            val n = input.read(buf, 0, minOf(buf.size.toLong(), skip).toInt())
+                            if (n < 0) throw IOException("Download ended early")
+                            skip -= n
+                        }
+                    }
+                    FileOutputStream(tmp, true).use { out ->
+                        var shown = 0L
+                        while (true) {
+                            coroutineContext.ensureActive()
+                            val n = input.read(buf)
+                            if (n < 0) break
+                            out.write(buf, 0, n)
+                            have += n
+                            if (have - shown > 512 * 1024) { shown = have; progress(have, false) }
+                        }
+                    }
+                }
+            }
+            if (known && have != partEnd) throw IOException(L.offlineAi.downloadIncomplete)
+            partStart = if (known) partEnd else have
+        }
+        if (f.size > 0 && tmp.length() != f.size) throw IOException(L.offlineAi.downloadIncomplete)
+        if (f.sha256.length == 64) {
+            progress(have, true)
+            val md = MessageDigest.getInstance("SHA-256")
+            FileInputStream(tmp).use { input ->
+                while (true) {
+                    coroutineContext.ensureActive()
+                    val n = input.read(buf)
+                    if (n < 0) break
+                    md.update(buf, 0, n)
+                }
+            }
+            val sha = md.digest().joinToString("") { "%02x".format(it) }
+            if (!sha.equals(f.sha256, ignoreCase = true)) {
+                tmp.delete()
+                throw IOException(L.offlineAi.checksumMismatch)
+            }
+        }
+        target.delete()
+        if (!tmp.renameTo(target)) throw IOException("Couldn't move ${f.file} into place")
+    }
+
+    /** A model from any direct GGUF link (and an optional mmproj link for photos/audio). */
+    fun addCustom(url: String, mmprojUrl: String?, vision: Boolean, audio: Boolean, tools: Boolean): String? {
+        val u = url.trim()
+        if (!u.startsWith("https://")) return L.offlineAi.linkMustBeHttps
+        val file = u.substringBefore('?').substringAfterLast('/').takeIf { it.endsWith(".gguf", true) } ?: return L.offlineAi.linkMustBeGguf
+        val mm = mmprojUrl?.trim()?.takeIf { it.isNotBlank() }
+        val mmFile = mm?.let {
+            if (!it.startsWith("https://")) return L.offlineAi.linkMustBeHttps
+            it.substringBefore('?').substringAfterLast('/').takeIf { n -> n.endsWith(".gguf", true) } ?: return L.offlineAi.linkMustBeGguf
+        }
+        val id = "custom-" + file.removeSuffix(".gguf").lowercase().replace(Regex("[^a-z0-9._-]"), "-").take(48)
+        val caps = buildSet {
+            add("chat"); if (tools) add("tools")
+            if (vision && mmFile != null) { add("vision"); add("video") }
+            if (audio && mmFile != null) add("audio")
+        }
+        val m = Model(
+            id = id, name = file.removeSuffix(".gguf"), summary = L.offlineAi.customSummary, caps = caps, recommended = false,
+            ramGb = 0.0, context = 8192, source = u, license = "",
+            model = ModelFile(file, -1, "", listOf(Part(u, -1))),
+            mmproj = if (mm != null && mmFile != null) ModelFile(if (mmFile.startsWith("mmproj")) mmFile else "mmproj-$mmFile", -1, "", listOf(Part(mm, -1))) else null
+        )
+        download(m)
+        return null
+    }
+
+    // ------------------------------------------------------------------ the server
+
+    private fun llamaServer() = File(LocalEnvironmentManager.getBinDir(ctx()), "llama-server")
+    fun runtimeInstalled(): Boolean = app != null && llamaServer().isFile
+
+    private suspend fun sh(command: String, timeout: Long = 60, onLine: ((String) -> Unit)? = null) =
+        LocalEnvironmentManager.executeCommand(command, ctx(), timeoutSeconds = timeout, customEnv = mapOf("DEBIAN_FRONTEND" to "noninteractive"), onOutputLine = onLine)
+
+    private fun q(s: String) = "'" + s.replace("'", "'\\''") + "'"
+
+    private fun pidAlive(): Int? {
+        val pid = runCatching { pidFile().readText().trim().toInt() }.getOrNull() ?: return null
+        return pid.takeIf { File("/proc/$it").exists() && runCatching { File("/proc/$it/cmdline").readText().contains("llama-server") }.getOrDefault(true) }
+    }
+
+    private fun healthy(): Boolean = try {
+        OkHttpClient.Builder().connectTimeout(2, TimeUnit.SECONDS).readTimeout(3, TimeUnit.SECONDS).build()
+            .newCall(Request.Builder().url("http://127.0.0.1:$PORT/health").build()).execute().use { it.code == 200 }
+    } catch (_: Exception) { false }
+
+    private fun readEnv(): Map<String, String> = runCatching {
+        envFile().readLines().mapNotNull { l -> l.substringAfter("export ", l).split('=', limit = 2).takeIf { it.size == 2 }?.let { it[0] to it[1].trim('\'') } }.toMap()
+    }.getOrDefault(emptyMap())
+
+    /** After the app restarts: a server still running from before shows as running. */
+    private fun detectRunning() {
+        if (pidAlive() != null && healthy()) {
+            val env = readEnv()
+            _server.value = Server.Running(env["OFFLINE_AI_MODEL"].orEmpty(), env["OFFLINE_AI_NAME"].orEmpty(), null)
+        }
+    }
+
+    fun start(m: Model) {
+        if (serverJob?.isActive == true) return
+        serverJob = scope.launch {
+            _log.value = emptyList()
+            try {
+                if (!LocalEnvironmentManager.isTermuxInstalled(ctx())) throw IOException(L.offlineAi.environmentMissing)
+                if (!llamaServer().isFile) {
+                    _server.value = Server.Installing(L.offlineAi.installingRuntime)
+                    val cmd = "apt-get update && pkg install -y llama-cpp"
+                    appendLog("$ $cmd")
+                    val r = sh(cmd, 1500) { line -> if (line.isNotBlank()) { appendLog(line); _server.value = Server.Installing(line.take(120)) } }
+                    if (!llamaServer().isFile) throw IOException(L.offlineAi.runtimeInstallFailed(r.exitCode))
+                }
+                stopNow()
+                val dir = modelDir(m.id)
+                val modelPath = File(dir, m.model.file).absolutePath
+                val mmPath = m.mmproj?.let { File(dir, it.file) }?.takeIf { it.isFile }?.absolutePath
+                val ctxSize = _contextSize.value
+                val caps = m.caps.joinToString(",")
+                envFile().writeText(buildString {
+                    append("export OFFLINE_AI_PORT=$PORT\n")
+                    append("export OFFLINE_AI_MODEL=${q(m.id)}\n")
+                    append("export OFFLINE_AI_NAME=${q(m.name)}\n")
+                    append("export OFFLINE_AI_CAPS=${q(caps)}\n")
+                    append("export OFFLINE_AI_CONTEXT=$ctxSize\n")
+                    append("export OFFLINE_AI_URL=${q(BASE_URL)}\n")
+                })
+                val args = buildString {
+                    append("llama-server -m ${q(modelPath)}")
+                    if (mmPath != null) append(" --mmproj ${q(mmPath)}")
+                    append(" --host 127.0.0.1 --port $PORT -c $ctxSize --alias ${q(m.id)} --jinja")
+                }
+                _server.value = Server.Starting(m.id, m.name, L.offlineAi.loadingModel)
+                appendLog("$ $args")
+                val launch = "cd \"\$HOME\" && nohup $args > ${q(logFile().absolutePath)} 2>&1 < /dev/null & echo \$! > ${q(pidFile().absolutePath)}"
+                sh(launch, 20)
+                // loading a few GB from storage can take a minute on a phone
+                val started = System.currentTimeMillis()
+                var lastLine = ""
+                while (true) {
+                    delay(1000)
+                    val tail = runCatching { logFile().readLines().takeLast(6) }.getOrDefault(emptyList())
+                    tail.lastOrNull { it.isNotBlank() }?.let { if (it != lastLine) { lastLine = it; _server.value = Server.Starting(m.id, m.name, it.take(140)) } }
+                    if (healthy()) break
+                    if (pidAlive() == null) {
+                        val lines = runCatching { logFile().readLines().takeLast(25) }.getOrDefault(emptyList())
+                        lines.forEach { appendLog(it) }
+                        val reason = lines.lastOrNull { it.contains("error", true) || it.contains("failed", true) } ?: lines.lastOrNull().orEmpty()
+                        throw IOException(L.offlineAi.serverStopped(reason.take(200)))
+                    }
+                    if (System.currentTimeMillis() - started > 300_000) throw IOException(L.offlineAi.serverTimeout)
+                }
+                appendLog("✓ ${m.name} → $BASE_URL")
+                val note = connectOpenCode(m, ctxSize)
+                _server.value = Server.Running(m.id, m.name, note)
+                sp?.edit()?.putString("last_model", m.id)?.apply()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _server.value = Server.Failed(e.message ?: e.javaClass.simpleName)
+            }
+        }
+    }
+
+    fun stop() {
+        serverJob?.cancel()
+        scope.launch { stopNow() }
+    }
+
+    private suspend fun stopNow() {
+        val pid = pidAlive()
+        if (pid != null) {
+            sh("kill $pid 2>/dev/null; sleep 1; kill -9 $pid 2>/dev/null; true", 15)
+        }
+        pidFile().delete()
+        _server.value = Server.Stopped
+    }
+
+    /** Adds (or updates) OpenCode's "Offline AI (this phone)" provider with the running model. A note for the screen. */
+    private suspend fun connectOpenCode(m: Model, ctxSize: Int): String = withContext(Dispatchers.IO) {
+        if (remote) return@withContext L.offlineAi.openCodeOnServer
+        val client = OpenCodeBridgeClient()
+        val model = OpenCodeCustomModel(
+            id = m.id, name = "${m.name} (offline)", context_length = ctxSize.toLong(), max_output_tokens = 4096,
+            reasoning = "reasoning" in m.caps, no_tools = !m.agent, images = m.vision
+        )
+        val existing = client.customProviders().getOrNull()?.firstOrNull { it.base_url.trimEnd('/') == BASE_URL || it.name == PROVIDER_NAME }
+        val p = (existing ?: OpenCodeCustomProvider()).copy(
+            name = PROVIDER_NAME, kind = "openai", base_url = BASE_URL, api_key = if (existing?.has_api_key == true) null else "offline",
+            models = listOf(model)
+        )
+        client.saveCustomProvider(p).fold(
+            onSuccess = { L.offlineAi.openCodeReady("${m.name} (offline)") },
+            onFailure = { L.offlineAi.openCodeFailed(it.message ?: "") }
+        )
+    }
+
+    // ------------------------------------------------------------------ photo, video and audio tools
+
+    private fun refreshTools() {
+        val bin = LocalEnvironmentManager.getBinDir(ctx())
+        _toolsInstalled.value = helperFile().isFile && File(bin, "ffmpeg").isFile && File(bin, "jq").isFile
+        // keep the helper current after an app update
+        if (helperFile().isFile) runCatching { writeHelper() }
+    }
+
+    fun installTools() {
+        if (toolsJob?.isActive == true) return
+        toolsJob = scope.launch {
+            _toolsBusy.value = true
+            _toolsLog.value = emptyList()
+            try {
+                val cmd = "apt-get update && pkg install -y ffmpeg imagemagick sox espeak jq curl"
+                _toolsLog.update { it + "$ $cmd" }
+                val r = sh(cmd, 1800) { line -> if (line.isNotBlank()) _toolsLog.update { (it + line).takeLast(300) } }
+                writeHelper()
+                refreshTools()
+                _toolsLog.update { it + if (_toolsInstalled.value) "✓ offline-ai, ffmpeg, ImageMagick, SoX, eSpeak" else L.offlineAi.toolsFailed(r.exitCode) }
+            } catch (e: Exception) {
+                _toolsLog.update { it + (e.message ?: e.javaClass.simpleName) }
+            } finally {
+                _toolsBusy.value = false
+            }
+        }
+    }
+
+    private fun writeHelper() {
+        val prefix = LocalEnvironmentManager.getPrefixDir(ctx()).absolutePath
+        val text = ctx().assets.open("offline-ai/offline-ai.sh").bufferedReader().use { it.readText() }
+            .replace("{{PREFIX}}", prefix)
+        val f = helperFile()
+        if (!f.isFile || f.readText() != text) {
+            f.writeText(text)
+            f.setExecutable(true, false)
+        }
+    }
+
+    // ------------------------------------------------------------------ what agents are told
+
+    /** First-message section for agents on this phone: the offline model and the media commands. Null when there is nothing. */
+    fun promptSection(): String? {
+        if (app == null || remote || !_toolsInstalled.value) return null
+        val s = _server.value
+        return buildString {
+            append("## Offline AI and media tools on this phone (AiShub)\n")
+            if (s is Server.Running) {
+                val caps = readEnv()["OFFLINE_AI_CAPS"].orEmpty()
+                append("- An offline model runs on this phone: ${s.name}, OpenAI-compatible at $BASE_URL (no internet needed; can: $caps).\n")
+            } else {
+                append("- An offline model can run on this phone (the user starts it in Settings → Offline AI); `offline-ai status` tells whether it is on.\n")
+            }
+            append("- Understanding media with it: `offline-ai see <image> [question]`, `offline-ai hear <audio> [instruction]` (transcribe/translate), `offline-ai watch <video> [question]`, `offline-ai ask <prompt>`, `offline-ai say <text> [out.wav]` (offline speech).\n")
+            append("- Editing media: `ffmpeg`/`ffprobe` (video, audio), ImageMagick `magick` (photos), `sox` (audio), `espeak` (text to speech).")
+        }
+    }
+}

@@ -1,0 +1,96 @@
+{
+  "_about": "Offline AI models Ai'sHub offers (Settings → Offline AI). The ai-models workflow downloads each from Hugging Face, checks it, splits files over 2 GB into parts and uploads them to the GitHub release 'ai-models' of this repo, then writes models.json there. The app only downloads from that release. To add or change a model: edit this file and run the workflow (Actions → Mirror offline AI models).",
+  "models": [
+    {
+      "id": "gemma-4-e2b",
+      "name": "Gemma 4 E2B",
+      "summary": "All-in-one for most phones: chat, agent tools, photos, audio and video.",
+      "repo": "ggml-org/gemma-4-E2B-it-GGUF",
+      "quants": ["Q4_K_M", "Q8_0", "Q4_0"],
+      "mmproj": true,
+      "caps": ["chat", "tools", "vision", "video", "audio"],
+      "recommended": true,
+      "ram_gb": 4,
+      "context": 16384,
+      "license": "Gemma"
+    },
+    {
+      "id": "gemma-4-e4b",
+      "name": "Gemma 4 E4B",
+      "summary": "Smarter all-in-one for phones with 8 GB of RAM or more: chat, agent tools, photos, audio and video.",
+      "repo": "ggml-org/gemma-4-E4B-it-GGUF",
+      "quants": ["Q4_K_M", "Q4_0", "Q8_0"],
+      "mmproj": true,
+      "caps": ["chat", "tools", "vision", "video", "audio"],
+      "recommended": false,
+      "ram_gb": 7,
+      "context": 16384,
+      "license": "Gemma"
+    },
+    {
+      "id": "qwen3-4b-instruct",
+      "name": "Qwen3 4B Instruct",
+      "summary": "Strong offline agent for coding and tasks (text only), best tool use in this size.",
+      "repo": "unsloth/Qwen3-4B-Instruct-2507-GGUF",
+      "quants": ["Q4_K_M", "Q4_0"],
+      "mmproj": false,
+      "caps": ["chat", "tools"],
+      "recommended": false,
+      "ram_gb": 5,
+      "context": 16384,
+      "license": "Apache 2.0"
+    },
+    {
+      "id": "qwen3-1.7b",
+      "name": "Qwen3 1.7B",
+      "summary": "Small and fast agent for older phones (text only, thinks before it answers).",
+      "repo": "unsloth/Qwen3-1.7B-GGUF",
+      "quants": ["Q4_K_M", "Q4_0", "Q8_0"],
+      "mmproj": false,
+      "caps": ["chat", "tools", "reasoning"],
+      "recommended": false,
+      "ram_gb": 3,
+      "context": 16384,
+      "license": "Apache 2.0"
+    },
+    {
+      "id": "qwen2.5-vl-3b",
+      "name": "Qwen2.5 VL 3B",
+      "summary": "Photos and video: reads text in pictures, describes scenes, documents and screenshots.",
+      "repo": "ggml-org/Qwen2.5-VL-3B-Instruct-GGUF",
+      "quants": ["Q4_K_M", "Q8_0", "f16"],
+      "mmproj": true,
+      "caps": ["chat", "vision", "video"],
+      "recommended": false,
+      "ram_gb": 4,
+      "context": 8192,
+      "license": "Qwen Research"
+    },
+    {
+      "id": "qwen3-asr-0.6b",
+      "name": "Qwen3 ASR 0.6B",
+      "summary": "Speech to text: transcribes voice notes, songs and videos in many languages.",
+      "repo": "ggml-org/Qwen3-ASR-0.6B-GGUF",
+      "quants": ["Q8_0", "Q4_K_M", "f16", "F16", "bf16"],
+      "mmproj": true,
+      "caps": ["audio"],
+      "recommended": false,
+      "ram_gb": 2,
+      "context": 8192,
+      "license": "Apache 2.0"
+    },
+    {
+      "id": "smolvlm2-500m-video",
+      "name": "SmolVLM2 500M Video",
+      "summary": "Tiny photo and video model for any phone (English, short answers).",
+      "repo": "ggml-org/SmolVLM2-500M-Video-Instruct-GGUF",
+      "quants": ["Q8_0", "f16", "F16", "Q4_K_M"],
+      "mmproj": true,
+      "caps": ["chat", "vision", "video"],
+      "recommended": false,
+      "ram_gb": 1.5,
+      "context": 4096,
+      "license": "Apache 2.0"
+    }
+  ]
+}

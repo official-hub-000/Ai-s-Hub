@@ -188,6 +188,8 @@ object GlobalContext {
         if (_builtInEnabled.value) parts += builtInText()
         // Settings → STEM & diagrams: the extra blocks this chat renders (normal chats only, not Jarvis)
         com.aishub.data.render.RenderBundle.promptSection(canReadFiles = canReadAppFiles)?.let { parts += it }
+        // Settings → Offline AI: the model on this phone and the offline-ai / media commands (agents on this phone only)
+        com.aishub.data.offline.OfflineAi.promptSection()?.let { parts += it }
         // Settings → Language → AI replies: sent even with the built-in context off
         com.aishub.i18n.LanguageManager.aiReplyContext()?.let { parts += it }
         val own = active().filter { !it.everyMessage }

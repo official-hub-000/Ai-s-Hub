@@ -295,7 +295,7 @@ class PetPreviewController {
     fun special() { sim?.special() }
     fun treat() { sim?.treat() }
     fun dance() { sim?.dance() }
-    fun spin() { sim?.onDoubleTap() }
+    fun spin() { sim?.spinNow() }
     fun nap() { sim?.nap() }
     fun dizzy() { sim?.dizzy() }
     fun angry() { sim?.angry() }
