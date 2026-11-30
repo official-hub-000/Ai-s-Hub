@@ -1,5 +1,37 @@
 # Robot pet — rigged animation (approved, saved for later)
 
+> **📌 Project memory: read this first**
+> - **Approved by the user:** the base rig animation (`robot-rig.gif`, 2026-11-30) and the
+>   12-clip expression pack (`anims/`, 2026-11-30). The user asked for both to be saved and added to the app later.
+> - **Not in the app yet.** The current shipped APK is `apk-gemmy` (Gemmy visibility fix, PR #20).
+>   `app/` is untouched by this work.
+> - **When the user says "add the robot animations"** (or similar): make the robot the floating pet using
+>   this rig and the 12 expressions. Keep the pet menu, tricks, settings, theme id `"robot"`, voice lines
+>   and `PetSim` physics. Only the artwork and expressions change. Then CI → release tag → APK link.
+> - **Previews for the user go to Google Drive.** The user can't see images or GIFs shown in the chat.
+>   Drive allows about 6 uploads per burst, so upload one at a time.
+>
+> **Google Drive** (folder *Robot pet animations*, starred):
+> https://drive.google.com/drive/folders/1B1uw2P9GJK0pzA__keHzyPNZIiNOnhu5
+> - Overview of all 12: https://drive.google.com/file/d/11OQmwBIJOcAo0zwG9S2t4CaIoqaQMOiG/view
+> - Base rig preview (*Robot animation preview.gif*, My Drive):
+>   https://drive.google.com/file/d/151OGmFfMo9Ph7qHryayoiy8H491votR5/view
+>
+> | Clip | Drive file id |
+> |---|---|
+> | 01 Sleeping | `1sHn25SVo9Xsb-Ku1xj6MikYGThRKOMAQ` |
+> | 02 Laughing | `1sZ-o_1gh-0kW3t1Pp7fcSf39qpcPWCpV` |
+> | 03 Thinking | `1sbo-2E3WTmHe66PKglFIL1nap19dxsV8` |
+> | 04 Surprised | `165PeLpgRYouOwWZMehHYkc1Q2UIl9G0k` |
+> | 05 In love | `1IksZqmXTDxCRCpchjOvtxhvthufz0Ihh` |
+> | 06 Sad | `1pw4Pf-8Q9s6Q_8tdSwGBx0ZP50kR6l6P` |
+> | 07 Angry | `1YH0i-2oV2sSJjt8L-ka9YCusP-lr8bxd` |
+> | 08 Dizzy | `1DS5NIv5Dg3rWMpN4BnRV9HvFkJsbEYai` |
+> | 09 Celebrating | `1KNbpi1Ej8MYA5jf7BBsi66QZ8WGBaaXq` |
+> | 10 Analyzing | `1pY6GTXjo0bkcdoopOrdA15XDzi5MfFds` |
+> | 11 Charging | `1I0cvYAp1NhMRmVMLbjVmf-MYnXyiLYO_` |
+> | 12 Shy | `18NV5L93bqsNYzE11zsyiFKUJBM8MlXT-` |
+
 **Status:** the user approved this animation on 2026-11-30. It is **not in the app yet**.
 When they ask for it, swap it in as the floating pet (Gemmy). Only the artwork changes. The pet
 menu, tricks, settings, theme id `"robot"` and the `PetSim` physics all stay the same.
