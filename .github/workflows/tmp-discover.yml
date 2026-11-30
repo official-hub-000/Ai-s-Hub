@@ -1,0 +1,19 @@
+name: tmp repo check
+on:
+  push:
+    branches: [arena/2d943c37-ai-s-hub]
+    paths: [.github/workflows/tmp-discover.yml]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          python3 - <<'PY'
+          import json, urllib.request
+          for r in ["unsloth/gemma-4-12B-it-qat-GGUF","unsloth/gemma-4-31B-it-qat-GGUF","unsloth/LFM2.5-24B-A2B-GGUF","ggml-org/moondream2-20250414-GGUF"]:
+              try:
+                  t = json.load(urllib.request.urlopen(f"https://huggingface.co/api/models/{r}/tree/main?recursive=true", timeout=60))
+                  print(f"::notice title={r}::" + " ".join(f"{i['path']}({(i.get('size') or 0)//10**6}M)" for i in t if i['path'].endswith('.gguf')))
+              except Exception as e:
+                  print(f"::notice title={r}::ERR {e}")
+          PY
