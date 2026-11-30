@@ -246,6 +246,7 @@ internal class PetSim(d0: Float) {
 
         if (speechVisible && time > speechUntil) speechVisible = false
         if (menuOpen && time > menuUntil) menuOpen = false
+        if (pendingSpinAt > 0f && time >= pendingSpinAt) doSpin()
 
         stepBody(dt)
         stepFace(dt)
@@ -263,7 +264,7 @@ internal class PetSim(d0: Float) {
 
     /** Untouched for the user's "goes still after" time and nothing moving or flying around. */
     private fun restEligible(): Boolean =
-        idleFor() > tuning.restAfterS && !held && !menuOpen && trick == Trick.NONE &&
+        idleFor() > tuning.restAfterS && !held && !menuOpen && trick == Trick.NONE && pendingSpinAt == 0f &&
             hop == 0f && hopV == 0f && vx == 0f && vy == 0f && wave == 0f && aliveParticles == 0 &&
             squash.settled(0.004f) && tilt.settled(0.3f) && antenna.settled(0.3f) && legs.settled(0.3f) && pose.settled(0.01f)
 
@@ -283,6 +284,7 @@ internal class PetSim(d0: Float) {
         if (sleeping || agentWorking) wake = min(wake, nextFx)
         if (speechVisible) wake = min(wake, speechUntil)
         if (tempMoodUntil > time) wake = min(wake, tempMoodUntil)
+        if (pendingSpinAt > 0f) wake = min(wake, pendingSpinAt)
         return ((wake - time) * 1000f).toLong().coerceIn(30L, 60_000L)
     }
 
@@ -851,14 +853,8 @@ internal class PetSim(d0: Float) {
             return
         }
         if (time - wokeAt < 1f) return // this tap just woke it up
-        pokes = if (time - lastPokeAt < 1.3f) pokes + 1 else 1
-        lastPokeAt = time
-        light()
-        if (pokes >= 5) {
-            pokes = 0
-            angry()
-            return
-        }
+        pendingSpinAt = 0f // more taps came: it was a poke streak, not a double tap → no spin
+        if (countPokes(1)) return
         // every tap plays a full expression clip, taking turns (poke it 5 times fast and it gets angry)
         val clip = TAP_CLIPS[tapTurn++ % TAP_CLIPS.size]
         if (clip == PetExpr.LOVE) burst(P_HEART, 3)
@@ -866,6 +862,30 @@ internal class PetSim(d0: Float) {
     }
 
     private var tapTurn = 0
+    /** When a lone double tap turns into a spin (cancelled if more taps follow fast). */
+    private var pendingSpinAt = 0f
+
+    /** Counts [n] pokes into the streak; returns true when the streak made it angry. */
+    private fun countPokes(n: Int): Boolean {
+        pokes = if (time - lastPokeAt < 1.3f) pokes + n else n
+        lastPokeAt = time
+        light()
+        if (pokes >= 5) {
+            pokes = 0
+            pendingSpinAt = 0f
+            angry()
+            return true
+        }
+        return false
+    }
+
+    private fun doSpin() {
+        pendingSpinAt = 0f
+        startTrick(Trick.SPIN)
+        burst(P_SPARKLE, 8)
+        say("Wheee! ✨", 1.4f)
+        light()
+    }
 
     fun angry() {
         express(PetExpr.ANGRY)
@@ -879,14 +899,31 @@ internal class PetSim(d0: Float) {
         tilt.vel += 400f
     }
 
+    /** A fast double tap counts as two pokes; it only spins if no more taps follow (so 5 fast taps = angry, never a spin). */
     fun onDoubleTap() {
+        poke()
+        val wasAsleep = sleeping
+        touched()
+        menuOpen = false
+        if (wasAsleep) return
+        val inStreak = time - lastPokeAt < 1.3f && pokes > 0
+        pendingSpinAt = 0f
+        if (countPokes(2)) return
+        if (inStreak) { // part of a poke streak: react like a tap, no spin
+            val clip = TAP_CLIPS[tapTurn++ % TAP_CLIPS.size]
+            if (clip == PetExpr.LOVE) burst(P_HEART, 3)
+            express(clip)
+            return
+        }
+        pendingSpinAt = time + 0.45f
+    }
+
+    /** Spin on demand (menu / controller): no waiting. */
+    fun spinNow() {
         poke()
         touched()
         menuOpen = false
-        startTrick(Trick.SPIN)
-        burst(P_SPARKLE, 8)
-        say("Wheee! ✨", 1.4f)
-        light()
+        doSpin()
     }
 
     fun onLongPress() {

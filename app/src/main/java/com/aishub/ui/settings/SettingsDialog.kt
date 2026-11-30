@@ -110,6 +110,7 @@ enum class SettingsSection(private val titleText: () -> String, private val subt
     HOME_SCREEN({ L.settings.dialog.homeScreen }, { L.settings.dialog.widgetsShortcutsToChatsAndPages }),
     FILE_PICKER({ L.settings.dialog.filesInOtherApps }, { L.settings.dialog.aishubsAndUbuntusHomeFoldersIn }),
     STEM_RENDERING({ L.settings.dialog.stemDiagrams }, { L.settings.dialog.chemistryGraphsGeometrySimulations }),
+    OFFLINE_AI({ L.offlineAi.title }, { L.offlineAi.subtitle }),
     SERVERS({ L.settings.dialog.whereAgentsRun }, { L.settings.dialog.thisPhoneAishubOrUbuntuChroot }),
     CONNECT_PC({ L.settings.dialog.connectToPc }, { L.settings.dialog.useTheAgentsOnYourPc }),
     WEBVIEW_EXTENSIONS({ L.settings.dialog.customAishubPlugins }, { L.settings.dialog.installAndManagePluginsMcpTools }),
@@ -211,7 +212,8 @@ enum class SettingsSection(private val titleText: () -> String, private val subt
  * and the X11 desktop work in the Ubuntu chroot too (they install into it), so they are not here.
  */
 private val TERMUX_ONLY_SECTIONS = setOf(
-    SettingsSection.TERMUX_SUPPORT, SettingsSection.TERMUX_API, SettingsSection.BACKUPS, SettingsSection.GITHUB
+    SettingsSection.TERMUX_SUPPORT, SettingsSection.TERMUX_API, SettingsSection.BACKUPS, SettingsSection.GITHUB,
+    SettingsSection.OFFLINE_AI
 )
 
 /** The Ubuntu chroot is this phone's runtime (not server mode): Termux-only pages show a notice instead. */
@@ -747,6 +749,7 @@ fun SettingsDialog(
                     SettingsSection.AGENT_MEMORY -> AgentMemoryScreen(onOpenHistory = { currentSection = SettingsSection.AGENT_HISTORY })
                     SettingsSection.AGENT_HISTORY -> AgentHistoryScreen()
                     SettingsSection.STEM_RENDERING -> StemRenderingScreen()
+                    SettingsSection.OFFLINE_AI -> OfflineAiScreen()
                     SettingsSection.JARVIS -> com.aishub.ui.jarvis.JarvisSettingsScreen(
                         cardBg = cardBg,
                         cardBorder = cardBorder,
@@ -1002,6 +1005,16 @@ private fun MainSettingsMenu(
         claudeColor = state.dotColor
     }
 
+    // Offline AI: the model running on this phone, or how many are downloaded
+    val offlineContext = LocalContext.current
+    remember { com.aishub.data.offline.OfflineAi.init(offlineContext) }
+    val offlineServer by com.aishub.data.offline.OfflineAi.server.collectAsState()
+    val offlineInstalled by com.aishub.data.offline.OfflineAi.installed.collectAsState()
+    val offlineAiRow = row(SettingsSection.OFFLINE_AI, Icons.Outlined.CloudOff, c.accentIndigo,
+        (offlineServer as? com.aishub.data.offline.OfflineAi.Server.Running)?.let { it.name.ifBlank { L.offlineAi.running } }
+            ?: offlineInstalled.size.takeIf { it > 0 }?.toString(),
+        if (offlineServer is com.aishub.data.offline.OfflineAi.Server.Running) QuotaGreen else null)
+
     // Pets row: the chosen pet's name, or Off
     val petContext = LocalContext.current
     val petPrefs = remember(petContext) { com.aishub.data.preferences.AuthPreferences(petContext) }
@@ -1057,7 +1070,8 @@ private fun MainSettingsMenu(
                 if (codex != null && codexOn) row(SettingsSection.CODEX, Icons.Outlined.Terminal, com.aishub.ui.components.CodexAccent, codexState?.label,
                     if (codexState == com.aishub.data.agent.codex.CodexState.READY) QuotaGreen else c.warning) else null,
                 row(SettingsSection.JARVIS, Icons.Outlined.RecordVoiceOver, c.accentTeal, if (jarvisOn) L.common.on else L.common.off,
-                    if (jarvisOn) QuotaGreen else null)
+                    if (jarvisOn) QuotaGreen else null),
+                offlineAiRow
             ),
             listOf(
                 row(SettingsSection.WEBVIEW_EXTENSIONS, Icons.Outlined.Extension, c.accentAlt),
