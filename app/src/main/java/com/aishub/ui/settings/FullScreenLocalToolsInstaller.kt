@@ -549,7 +549,7 @@ private fun SourcePicker(
 }
 
 /**
- * GitHub | Hugging Face: where the full rootfs is downloaded from (the same zip on both). The ↗ on each opens that
+ * Where the full rootfs is downloaded from (GitHub). The ↗ opens that
  * site's page, where the zip can be downloaded by hand and installed with "From a ZIP file".
  */
 @Composable

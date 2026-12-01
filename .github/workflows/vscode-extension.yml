@@ -1,0 +1,82 @@
+# Builds Ai'sHub for VS Code (vscode-extension/, with the Chrome extension from browser-extension/ inside it) and
+# publishes one VSIX per platform, plus the Chrome extension as a ZIP, to this repository's `vscode-extension` release.
+# Install a VSIX in VS Code with Extensions → ⋯ → Install from VSIX….
+name: VS Code extension
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "vscode-extension/**"
+      - "browser-extension/**"
+      - ".github/workflows/vscode-extension.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: vscode-extension
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: vscode-extension/package-lock.json
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: vscode-extension/bridge/go.mod
+          cache-dependency-path: vscode-extension/bridge/go.sum
+
+      - name: Install
+        working-directory: vscode-extension
+        run: npm ci
+
+      - name: Build (bridge for every platform, extension host, webview)
+        working-directory: vscode-extension
+        env:
+          AISHUB_CHROME_EXTENSION: ${{ github.workspace }}/browser-extension
+        run: npm run build:all
+
+      - name: Package one VSIX per platform
+        working-directory: vscode-extension
+        run: |
+          set -e
+          for t in linux-x64 linux-arm64 darwin-x64 darwin-arm64 win32-x64; do
+            node scripts/package-target.mjs "$t"
+          done
+          ls -la *.vsix
+
+      - name: Package the Chrome extension
+        run: |
+          VERSION=$(node -p "require('./browser-extension/manifest.json').version")
+          (cd browser-extension && zip -qr "../aishub-browser-extension-$VERSION.zip" . -x '.*')
+          ls -la aishub-browser-extension-*.zip
+
+      - name: Publish to the vscode-extension release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          VERSION=$(node -p "require('./vscode-extension/package.json').version")
+          if ! gh release view vscode-extension >/dev/null 2>&1; then
+            gh release create vscode-extension --title "Ai'sHub for VS Code" --notes "Builds of vscode-extension/ (one VSIX per platform) and browser-extension/ from this repository."
+          fi
+          # replace the old files: only the newest build is kept
+          for a in $(gh release view vscode-extension --json assets -q '.assets[].name'); do gh release delete-asset vscode-extension "$a" -y; done
+          (cd vscode-extension && sha256sum *.vsix) > checksums-sha256.txt
+          sha256sum aishub-browser-extension-*.zip >> checksums-sha256.txt
+          gh release upload vscode-extension vscode-extension/*.vsix aishub-browser-extension-*.zip checksums-sha256.txt --clobber
+          gh release edit vscode-extension --notes "Ai'sHub for VS Code $VERSION, built from commit ${GITHUB_SHA::7}.
+
+          Pick the VSIX for your computer (linux-x64, linux-arm64, darwin-x64 = Intel Mac, darwin-arm64 = Apple silicon, win32-x64 = Windows) and install it in VS Code with **Extensions → ⋯ → Install from VSIX…**.
+
+          aishub-browser-extension-*.zip is the Chrome extension (Ai'sHub Browser Bridge); the VSIX already contains it."

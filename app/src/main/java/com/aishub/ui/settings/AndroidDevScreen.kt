@@ -475,7 +475,7 @@ private fun SkillCard(state: AndroidDevManager.State, busy: Boolean, cardBg: Col
 private fun TerminalCard(state: AndroidDevManager.State, cardBg: Color, cardBorder: BorderStroke) {
     var open by remember { mutableStateOf(false) }
     val repo = runCatching { com.aishub.ui.browser.PluginRepositories.parse(state.source) }.getOrNull()
-    val raw = "https://raw.githubusercontent.com/${repo?.slug ?: "Santoshkurmi/antigem_plugins"}/${repo?.ref?.ifBlank { "main" } ?: "main"}/android-dev/skills/android-dev/scripts"
+    val raw = "https://raw.githubusercontent.com/${repo?.slug ?: "official-hub-000/Ai-s-Hub"}/${repo?.ref?.ifBlank { "main" } ?: "main"}/plugins/android-dev/skills/android-dev/scripts"
     val s = "\$PREFIX/share/aishub-android/android-setup.sh"
     // In the Ubuntu chroot the script runs inside it, as root (AiShub copies the files to /opt/aishub/share/aishub-android)
     val c = "sudo env AISHUB_RUNTIME=chroot bash /opt/aishub/share/aishub-android/android-setup.sh"

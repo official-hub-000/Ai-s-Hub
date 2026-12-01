@@ -97,13 +97,13 @@ When step 2 of setup appears (or if triggered from settings), the dialog titled 
   - Shows the main **Ai'sHub** app icon labeled *"Chat & IDE"*.
   - Beside it, the terminal app preview icon:
     - When the toggle is OFF: Shows **Hidden** in red with *"In-App only"* underneath.
-    - When the toggle is ON: Shows **Termux** or **AntiTerm** with *"Terminal"* underneath.
+    - When the toggle is ON: Shows **Termux** or **AiTerm** with *"Terminal"* underneath.
 - **Toggle: Standalone Terminal App Icon**:
   - Description: *"Places a dedicated icon in your app launcher for 1-tap terminal access"*.
   - OFF by default.
 - **Icon Style Picker (`Select Icon & App Name:`)**:
   - Visible when the toggle is enabled:
-    - **AntiTerm**: *"Modern unified icon matching Ai'sHub"* (styled to match the app).
+    - **AiTerm**: *"Modern unified icon matching Ai'sHub"* (styled to match the app).
     - **Termux**: *"Classic terminal >_ prompt icon & familiar name"* (traditional black Termux icon).
 - **Actions**:
   - Tap **Save & Continue**.

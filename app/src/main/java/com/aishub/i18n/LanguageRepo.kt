@@ -17,25 +17,27 @@ import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 
 /**
- * Community languages: translations hosted in the antigem_languages repository on GitHub. The app ships only English,
+ * Community languages: translations hosted in the translations/ folder of AiShub's repository on GitHub. The app ships only English,
  * so every other language comes from here (or is made by the user).
  *
- * The repository's index.json (rebuilt by its publish workflow) lists every pack with its SHA-256; a pack is
- * languages/<code>/<id>.json, downloaded from the commit that last changed it, so the file always matches the hash.
+ * The folder's index.json (rebuilt by the Translations workflow) lists every pack with its SHA-256; a pack is
+ * languages/<code>/<id>.json inside the folder, downloaded from the commit that last changed it, so the file always matches the hash.
  * Downloads are saved byte for byte by [LanguageManager.installRepoPack]: an installed pack's SHA-256 against the
  * index tells whether an update is waiting. Nothing is fetched until the Language page (or a tool) asks for the list,
  * or, on launch while the app is in a community language, [LanguageUpdateCheck] looks for that language's update.
  */
 object LanguageRepo {
-    const val REPO = "Santoshkurmi/antigem_languages"
-    const val PAGE = "https://github.com/$REPO"
-    const val CONTRIBUTING = "$PAGE/blob/HEAD/CONTRIBUTING.md"
-    const val SHARE_FORM = "$PAGE/issues/new?template=share-translation.yml"
-    const val PROBLEM_FORM = "$PAGE/issues/new?template=translation-problem.yml"
-    const val REQUEST_FORM = "$PAGE/issues/new?template=request-language.yml"
+    const val REPO = "official-hub-000/Ai-s-Hub"
+    /** The translations live in this folder of [REPO]; pack paths in the index are relative to it. */
+    const val DIR = "translations"
+    const val PAGE = "https://github.com/$REPO/tree/main/$DIR"
+    const val CONTRIBUTING = "https://github.com/$REPO/blob/HEAD/$DIR/CONTRIBUTING.md"
+    const val SHARE_FORM = "https://github.com/$REPO/issues/new?template=share-translation.yml"
+    const val PROBLEM_FORM = "https://github.com/$REPO/issues/new?template=translation-problem.yml"
+    const val REQUEST_FORM = "https://github.com/$REPO/issues/new?template=request-language.yml"
     private const val RAW = "https://raw.githubusercontent.com/$REPO"
     /** HEAD = the repository's default branch. */
-    const val INDEX_URL = "$RAW/HEAD/index.json"
+    const val INDEX_URL = "$RAW/HEAD/$DIR/index.json"
     private const val MAX_SIZE = 8L * 1024 * 1024
 
     val PACK_ID = Regex("^[a-z0-9]+(-[a-z0-9]+)*$")
@@ -55,8 +57,8 @@ object LanguageRepo {
         val localId: String get() = LanguageManager.repoId(id)
         val percent: Int get() = if (total <= 0) 0 else (translated * 100L / total).toInt().coerceIn(0, 100)
         /** Pinned to the commit that last changed the file (it always matches [sha256]); HEAD for an older index. */
-        val url: String get() = "$RAW/${commit.ifBlank { "HEAD" }}/$path"
-        val pageUrl: String get() = "$PAGE/blob/HEAD/$path"
+        val url: String get() = "$RAW/${commit.ifBlank { "HEAD" }}/$DIR/$path"
+        val pageUrl: String get() = "https://github.com/$REPO/blob/HEAD/$DIR/$path"
     }
 
     enum class State { AVAILABLE, INSTALLED, UPDATE }

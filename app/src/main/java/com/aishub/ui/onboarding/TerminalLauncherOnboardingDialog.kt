@@ -86,7 +86,7 @@ fun TerminalLauncherOnboardingDialog(
     step: Int = 1,
     total: Int = 1,
     initialEnabled: Boolean = false,
-    initialStyle: String = TerminalLauncherManager.STYLE_ANTITERM,
+    initialStyle: String = TerminalLauncherManager.STYLE_AITERM,
     onConfirm: (enabled: Boolean, style: String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -202,14 +202,14 @@ fun TerminalLauncherOnboardingDialog(
                                         )
                                     } else {
                                         com.aishub.ui.components.AppIconImage(
-                                            contentDescription = "AntiTerm",
+                                            contentDescription = "AiTerm",
                                             modifier = Modifier.matchParentSize()
                                         )
                                     }
                                 }
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Text(
-                                    text = if (!isEnabled) L.onboarding.terminalLauncherOnboarding.hidden else if (selectedStyle == TerminalLauncherManager.STYLE_TERMUX) L.common.termux else "AntiTerm",
+                                    text = if (!isEnabled) L.onboarding.terminalLauncherOnboarding.hidden else if (selectedStyle == TerminalLauncherManager.STYLE_TERMUX) L.common.termux else "AiTerm",
                                     fontSize = 11.5.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = if (!isEnabled) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
@@ -289,18 +289,18 @@ fun TerminalLauncherOnboardingDialog(
                             modifier = Modifier.padding(start = 2.dp, bottom = 8.dp)
                         )
 
-                        // Option 1: AntiTerm (Branded)
-                        val isAntiTermSelected = selectedStyle == TerminalLauncherManager.STYLE_ANTITERM
+                        // Option 1: AiTerm (Branded)
+                        val isAiTermSelected = selectedStyle == TerminalLauncherManager.STYLE_AITERM
                         Surface(
                             shape = RoundedCornerShape(12.dp),
-                            color = if (isAntiTermSelected) ClaudeTerracotta.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f),
+                            color = if (isAiTermSelected) ClaudeTerracotta.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f),
                             border = BorderStroke(
                                 1.5.dp,
-                                if (isAntiTermSelected) ClaudeTerracotta else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
+                                if (isAiTermSelected) ClaudeTerracotta else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
                             ),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .selectable(selected = isAntiTermSelected, role = Role.RadioButton) { selectedStyle = TerminalLauncherManager.STYLE_ANTITERM }
+                                .selectable(selected = isAiTermSelected, role = Role.RadioButton) { selectedStyle = TerminalLauncherManager.STYLE_AITERM }
                         ) {
                             Row(
                                 modifier = Modifier
@@ -315,7 +315,7 @@ fun TerminalLauncherOnboardingDialog(
                                     contentAlignment = Alignment.Center
                                 ) {
                                     com.aishub.ui.components.AppIconImage(
-                                        contentDescription = "AntiTerm",
+                                        contentDescription = "AiTerm",
                                         modifier = Modifier.matchParentSize()
                                     )
                                 }
@@ -324,7 +324,7 @@ fun TerminalLauncherOnboardingDialog(
 
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "AntiTerm",
+                                        text = "AiTerm",
                                         fontSize = 13.5.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = MaterialTheme.colorScheme.onSurface
@@ -337,8 +337,8 @@ fun TerminalLauncherOnboardingDialog(
                                 }
 
                                 RobotRadioButton(
-                                    selected = isAntiTermSelected,
-                                    onClick = { selectedStyle = TerminalLauncherManager.STYLE_ANTITERM },
+                                    selected = isAiTermSelected,
+                                    onClick = { selectedStyle = TerminalLauncherManager.STYLE_AITERM },
                                     colors = RadioButtonDefaults.colors(selectedColor = ClaudeTerracotta),
                                     // the card above is the one TalkBack stop
                                     modifier = Modifier.mergedIntoRow()

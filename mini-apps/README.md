@@ -14,6 +14,7 @@ real Android apps (their own icon and Recents card, native storage, files, netwo
 | [Focus](apps/focus/) | Pomodoro timer with a live countdown notification (Pause / Skip buttons) |
 | [Dev Toolbox](apps/devtools/) | HTTP client, WebSocket tester, encoders and hashes, and Ai'sHub's MCP tools |
 | [Explorer](apps/explorer/) | Wikipedia, dictionary, currency rates, countries and Hacker News, from free APIs |
+| [Agy Accounts](apps/agy-accounts/) | Save your Antigravity (agy) logins and switch between them. |
 
 ## Layout
 

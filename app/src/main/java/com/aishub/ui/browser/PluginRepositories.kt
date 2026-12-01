@@ -60,9 +60,10 @@ object PluginRepositories {
      * repository added later still reaches users who already got the earlier ones. A removed one stays removed.
      */
     private val DEFAULT_REPOS = listOf(
-        "dipeshkrydv/antigem_plugins" to "default_repo_added",
-        "Santoshkurmi/antigem_plugins" to "default_repo_added_santoshkurmi"
+        "official-hub-000/Ai-s-Hub" to "default_repo_added_aishub"
     )
+    /** The two old official repositories, whose plugins now live in AiShub's own repository: removed from the list once. */
+    private val MOVED_REPOS = listOf("dipeshkrydv/antigem_plugins", "santoshkurmi/antigem_plugins")
     private val NAME = "[A-Za-z0-9_.-]+"
 
     val repos = mutableStateListOf<PluginRepo>()
@@ -82,6 +83,10 @@ object PluginRepositories {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         prefs.getString("repos", null)?.let { stored ->
             runCatching { val array = JSONArray(stored); repos.addAll((0 until array.length()).map { parse(array.getString(it)) }) }
+        }
+        if (!prefs.getBoolean("moved_repos_removed", false)) {
+            if (repos.removeAll { it.slug.lowercase() in MOVED_REPOS }) persist()
+            prefs.edit().putBoolean("moved_repos_removed", true).apply()
         }
         // Each official repository is added once, at the top in this order; if the user removes it, it stays removed
         DEFAULT_REPOS.forEachIndexed { index, (repo, addedKey) ->

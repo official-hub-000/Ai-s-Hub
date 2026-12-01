@@ -8,7 +8,7 @@ Ai'sHub includes a full Linux command-line terminal directly on your Android pho
 
 To open the terminal at any moment:
 - Tap the **Terminal (⌨️)** icon on the **Floating App Switcher**.
-- Or, if you enabled the standalone launcher icon during setup, tap the **AntiTerm** or **Termux** icon from your Android app drawer or home screen (configured under **Settings → Terminal & Shell**).
+- Or, if you enabled the standalone launcher icon during setup, tap the **AiTerm** or **Termux** icon from your Android app drawer or home screen (configured under **Settings → Terminal & Shell**).
 
 ---
 
@@ -106,7 +106,7 @@ Under **Settings → Terminal & Shell**, you can configure whether the shell exe
 ### C. Standalone Launcher Icon:
 - **Separate Terminal App Icon**: Toggle to show an independent icon in your Android launcher.
 - **Launcher Icon & Name Style**:
-  - **AntiTerm**: Modern icon matching the Ai'sHub aesthetic.
+  - **AiTerm**: Modern icon matching the Ai'sHub aesthetic.
   - **Termux**: Classic black `>_` prompt icon and name.
 
 ---

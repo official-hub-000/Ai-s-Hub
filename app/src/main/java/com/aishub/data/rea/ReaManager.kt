@@ -39,8 +39,8 @@ import com.aishub.i18n.L
  * terminal. When AiShub's Ubuntu chroot is the phone's runtime, REA installs into the chroot itself instead (the same
  * scripts, run there as root: see [ChrootSetup]), since the agents run there.
  *
- * Nothing of REA ships in the APK: the setup scripts live in the antigem_plugins repository
- * (rea/skills/rea/scripts) and are downloaded into $PREFIX/share/aishub-rea when the user asks for them. Every
+ * Nothing of REA ships in the APK: the setup scripts live in the plugins folder of AiShub's repository
+ * (plugins/rea/skills/rea/scripts) and are downloaded into $PREFIX/share/aishub-rea when the user asks for them. Every
  * install step runs `rea-setup.sh <step>`, the same script the REA skill plugin tells agents to run.
  *
  * Agents start the `rea-mcp` launcher, which shows only the tools of the chosen tool groups
@@ -51,8 +51,11 @@ object ReaManager {
     private const val PREFS = "rea_settings"
 
     /** Where the setup files and the skill plugin come from (owner/repo@branch). */
-    const val DEFAULT_SOURCE = "Santoshkurmi/antigem_plugins@main"
-    private const val SCRIPTS_PATH = "rea/skills/rea/scripts"
+    const val DEFAULT_SOURCE = "official-hub-000/Ai-s-Hub@main"
+    private const val SCRIPTS_PATH = "plugins/rea/skills/rea/scripts"
+
+    /** A saved source, or null when it is the old plugins repository (moved into [DEFAULT_SOURCE]'s plugins/ folder). */
+    fun savedSource(saved: String?): String? = saved?.takeUnless { it.trim().lowercase().startsWith("santoshkurmi/antigem_plugins") }
     const val PLUGIN_ID = "rea"
     const val CONTAINER = "ubuntu"
     const val REA_HOMEPAGE = "https://github.com/morluto/rea"
@@ -255,7 +258,7 @@ object ReaManager {
     fun init(context: Context) {
         if (::appContext.isInitialized) return
         appContext = context.applicationContext
-        _state.update { it.copy(source = prefs.getString("source", null) ?: DEFAULT_SOURCE, webEnabled = prefs.getBoolean(WEB_PREF, false)) }
+        _state.update { it.copy(source = savedSource(prefs.getString("source", null)) ?: DEFAULT_SOURCE, webEnabled = prefs.getBoolean(WEB_PREF, false)) }
     }
 
     fun clearMessage() = _state.update { it.copy(message = null, isError = false) }

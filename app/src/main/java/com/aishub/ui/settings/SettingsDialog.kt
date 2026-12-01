@@ -1463,7 +1463,7 @@ private fun TermuxApiSubScreen(cardBg: Color, cardBorder: BorderStroke) {
                     OutlinedButton(
                         onClick = {
                             try {
-                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/santoshkurmi/termux-api/releases")))
+                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/official-hub-000/Ai-s-Hub/releases/tag/termux-api")))
                             } catch (_: Exception) {}
                         },
                         shape = RoundedCornerShape(8.dp),
@@ -2348,26 +2348,26 @@ private fun AppearanceSubScreen(
                             modifier = Modifier.padding(bottom = 8.dp)
                         )
 
-                        // Option 1: AntiTerm
-                        val isAntiTerm = terminalLauncherStyle == com.aishub.data.preferences.TerminalLauncherManager.STYLE_ANTITERM
+                        // Option 1: AiTerm
+                        val isAiTerm = terminalLauncherStyle == com.aishub.data.preferences.TerminalLauncherManager.STYLE_AITERM
                         Surface(
                             shape = RoundedCornerShape(10.dp),
-                            color = if (isAntiTerm) ClaudeTerracotta.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f),
+                            color = if (isAiTerm) ClaudeTerracotta.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f),
                             border = BorderStroke(
                                 1.dp,
-                                if (isAntiTerm) ClaudeTerracotta else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
+                                if (isAiTerm) ClaudeTerracotta else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
                             ),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable {
-                                    terminalLauncherStyle = com.aishub.data.preferences.TerminalLauncherManager.STYLE_ANTITERM
+                                    terminalLauncherStyle = com.aishub.data.preferences.TerminalLauncherManager.STYLE_AITERM
                                     com.aishub.data.preferences.TerminalLauncherManager.applyLauncherSetting(
                                         context = context,
                                         enabled = true,
-                                        style = com.aishub.data.preferences.TerminalLauncherManager.STYLE_ANTITERM
+                                        style = com.aishub.data.preferences.TerminalLauncherManager.STYLE_AITERM
                                     )
                                     coroutineScope.launch {
-                                        authPrefs.setTerminalLauncherStyle(com.aishub.data.preferences.TerminalLauncherManager.STYLE_ANTITERM)
+                                        authPrefs.setTerminalLauncherStyle(com.aishub.data.preferences.TerminalLauncherManager.STYLE_AITERM)
                                     }
                                 }
                         ) {
@@ -2384,7 +2384,7 @@ private fun AppearanceSubScreen(
                                     contentAlignment = Alignment.Center
                                 ) {
                                     com.aishub.ui.components.AppIconImage(
-                                        contentDescription = "AntiTerm",
+                                        contentDescription = "AiTerm",
                                         modifier = Modifier.matchParentSize()
                                     )
                                 }
@@ -2393,7 +2393,7 @@ private fun AppearanceSubScreen(
 
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "AntiTerm",
+                                        text = "AiTerm",
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = MaterialTheme.colorScheme.onSurface
@@ -2406,16 +2406,16 @@ private fun AppearanceSubScreen(
                                 }
 
                                 RobotRadioButton(
-                                    selected = isAntiTerm,
+                                    selected = isAiTerm,
                                     onClick = {
-                                        terminalLauncherStyle = com.aishub.data.preferences.TerminalLauncherManager.STYLE_ANTITERM
+                                        terminalLauncherStyle = com.aishub.data.preferences.TerminalLauncherManager.STYLE_AITERM
                                         com.aishub.data.preferences.TerminalLauncherManager.applyLauncherSetting(
                                             context = context,
                                             enabled = true,
-                                            style = com.aishub.data.preferences.TerminalLauncherManager.STYLE_ANTITERM
+                                            style = com.aishub.data.preferences.TerminalLauncherManager.STYLE_AITERM
                                         )
                                         coroutineScope.launch {
-                                            authPrefs.setTerminalLauncherStyle(com.aishub.data.preferences.TerminalLauncherManager.STYLE_ANTITERM)
+                                            authPrefs.setTerminalLauncherStyle(com.aishub.data.preferences.TerminalLauncherManager.STYLE_AITERM)
                                         }
                                     },
                                     colors = RadioButtonDefaults.colors(selectedColor = ClaudeTerracotta)
