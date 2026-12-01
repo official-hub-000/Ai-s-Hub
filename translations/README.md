@@ -23,7 +23,7 @@ tap the language to show the app in it.
 | Language | | Translated | By | File |
 |---|---|---|---|---|
 | Arabic | العربية | 97% | [AbdulAziz-Hatem](https://github.com/AbdulAziz-Hatem) | [ar](languages/ar/ar.json) |
-| Chinese (Simplified) | 简体中文 | 98% | [Zmin](https://github.com/Zmin2003) | [zh-hans](languages/zh-Hans/zh-hans.json) |
+| Chinese (Simplified) | 简体中文 | 97% | [Zmin](https://github.com/Zmin2003) | [zh-hans](languages/zh-Hans/zh-hans.json) |
 | Pirate English (TEST) · Test only, not for use | Pirate Speak | 57% | Ai'sHub | [en-pirate-test](languages/en/en-pirate-test.json) |
 | Russian | Русский | 86% | [kuprizzz](https://github.com/Selyrith) | [ru](languages/ru/ru.json) |
 | Turkish | Türkçe | 88% | [muazzezwq](https://github.com/muazzezwq) | [turkish](languages/tr/turkish.json) |
