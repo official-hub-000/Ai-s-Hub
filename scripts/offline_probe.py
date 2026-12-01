@@ -254,5 +254,124 @@ def offline():
     oc.terminate()
 
 
+# ---------------------------------------------------------------------------------------------- free models in an agent
+
+def agentfree():
+    """Every keyless free model in a real OpenCode chat (build agent: full prompt + tools), like the app uses it."""
+    import threading
+    kilo = []
+    st, body = http("GET", "https://api.kilo.ai/api/gateway/models", timeout=30)
+    for m in json.loads(body).get("data", []) if st == 200 else []:
+        i = m.get("id", "").lower()
+        if (i.endswith(":free") or i.endswith("-free") or i.endswith("/free") or i.startswith("stealth/")) and "lyria" not in i and not i.startswith("scaledown/"):
+            kilo.append((m["id"], int(m.get("context_length") or 128000)))
+    ovh = []
+    st, body = http("GET", "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/models", timeout=30)
+    import re
+    bad = re.compile(r"(?i)(embed|bge-|tts|whisper|diffusion|guard|translate|summarise|clef|solaria)")
+    for m in json.loads(body).get("data", []) if st == 200 else []:
+        if not bad.search(m.get("id", "")):
+            ovh.append((m["id"], int(m.get("context_length") or m.get("max_model_len") or 32768)))
+
+    def models(lst):
+        return {mid: {"name": mid, "limit": {"context": ctx}, "capabilities": {"tools": True, "input": ["text"], "output": ["text"]}} for mid, ctx in lst}
+
+    cfg = {
+        "$schema": "https://opencode.ai/config.json",
+        "providers": {
+            "kilo-free": {"name": "Kilo", "package": "@opencode/ai/providers/openai-compatible",
+                          "settings": {"baseURL": "https://api.kilo.ai/api/gateway"}, "models": models(kilo)},
+            "ovh-free": {"name": "OVH", "package": "@opencode/ai/providers/openai-compatible",
+                         "settings": {"baseURL": "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1"}, "models": models(ovh)},
+            "lmstudio": {"settings": {"baseURL": ""}},
+        },
+        "disabled_providers": ["lmstudio"],
+        "agents": {"title": {"disabled": True}},
+    }
+    os.makedirs("/tmp/ochome", exist_ok=True)
+    os.makedirs("/tmp/ws", exist_ok=True)
+    with open("/tmp/oc.json", "w") as f:
+        json.dump(cfg, f)
+    ocenv = dict(os.environ, HOME="/tmp/ochome", OPENCODE_SERVER_PASSWORD="pw", OPENCODE_CONFIG="/tmp/oc.json", OPENCODE_DISABLE_AUTOUPDATE="1")
+    oc = subprocess.Popen(["/tmp/oc/package/bin/opencode", "serve", "--hostname", "127.0.0.1", "--port", "4096"], cwd="/tmp/ws",
+                          env=ocenv, stdout=open("/tmp/oc.log", "w"), stderr=subprocess.STDOUT)
+    base = "http://127.0.0.1:4096/api"
+    for _ in range(60):
+        if http("GET", base + "/provider", auth="opencode:pw", timeout=3)[0] == 200:
+            break
+        time.sleep(1)
+    time.sleep(5)
+    zen = []
+    st, body = http("GET", base + "/model", auth="opencode:pw")
+    try:
+        for m in json.loads(body).get("data", []):
+            if m.get("providerID") == "opencode":
+                zen.append((m["id"], 0))
+    except Exception:
+        pass
+    results = {}
+    counter = [0]
+    lock = threading.Lock()
+
+    def run(provider, mid, prompt):
+        with lock:
+            counter[0] += 1
+            n = counter[0]
+        sid = ("ses_" + f"pr{n:04d}" + "A" * 30)[:31]
+        st, body = http("POST", base + "/session", {"id": sid, "location": {"directory": "/tmp/ws"},
+                                                    "model": {"id": mid, "providerID": provider}}, auth="opencode:pw")
+        t0 = time.time()
+        st2, body2 = http("POST", base + f"/session/{sid}/prompt", {"id": ("msg_" + f"pr{n:04d}" + "A" * 30)[:31], "text": prompt}, auth="opencode:pw")
+        outcome, err, text, tools = None, None, "", []
+        while time.time() - t0 < 100:
+            time.sleep(3)
+            _, mb = http("GET", base + f"/session/{sid}/message?limit=50&order=desc", auth="opencode:pw")
+            try:
+                msgs = json.loads(mb).get("data", [])
+            except Exception:
+                msgs = []
+            for m in msgs:
+                if m.get("type") == "assistant":
+                    if m.get("error"):
+                        err = json.dumps(m.get("error"))[:220]
+                    for c in m.get("content") or []:
+                        if c.get("type") == "text" and c.get("text"):
+                            text = c["text"][:80]
+                        elif c.get("type") not in ("text", "reasoning"):
+                            tools.append(c.get("name") or c.get("tool") or c.get("type"))
+            idle = [m for m in msgs if m.get("type") == "idle"]
+            if idle:
+                outcome = idle[0].get("outcome")
+                break
+        if outcome is None:
+            http("POST", base + f"/session/{sid}/interrupt", auth="opencode:pw")
+        ok = "OK" if text and not err else "FAIL"
+        line = f"{ok} {provider}/{mid} {time.time() - t0:.0f}s outcome={outcome} tools={tools[:4]} text={text!r} err={err} st={st},{st2}"
+        with lock:
+            results[(provider, mid)] = line
+        print(line, flush=True)
+
+    prompt = "List the files in the current folder with a tool, then say hello in one short sentence."
+
+    def seq(provider, lst, gap):
+        for mid, _ in lst:
+            run(provider, mid, prompt)
+            time.sleep(gap)
+
+    threads = [threading.Thread(target=seq, args=("kilo-free", kilo, 1)),
+               threading.Thread(target=seq, args=("ovh-free", ovh, 30)),
+               threading.Thread(target=seq, args=("opencode", zen[:2], 1))]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    # GitHub shows at most 10 notices a step: several results per notice
+    lines = [l[:260] for l in sorted(results.values())]
+    for i in range(0, len(lines), 8):
+        note(f"agent free {i // 8}", "\n".join(lines[i:i + 8]))
+    note("opencode log tail", "\n".join(open("/tmp/oc.log").read().splitlines()[-25:]))
+    oc.terminate()
+
+
 if __name__ == "__main__":
-    {"free": free, "catalog": catalog, "offline": offline}[sys.argv[1]]()
+    {"free": free, "catalog": catalog, "offline": offline, "agentfree": agentfree}[sys.argv[1]]()

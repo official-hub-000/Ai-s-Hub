@@ -761,7 +761,7 @@ private fun FreeProvidersCard(byId: Map<String, OpenCodeAuth.Integration>, onCon
 }
 
 /**
- * Free AI with no account and no key: one tap adds a keyless gateway (Kilo, OVHcloud, Pollinations, LLM7) with its free models as a custom
+ * Free AI with no account and no key: one tap adds a keyless gateway (Kilo, OVHcloud) with its free models as a custom
  * provider, and they show in the model list right away.
  */
 @Composable
@@ -797,7 +797,6 @@ private fun NoSignUpFreeCard(backend: OpenCodeChatBackend) {
                         when (preset.id) {
                             "kilo" -> L.opencode.providers.noSignUpKilo
                             "ovh" -> L.opencode.providers.noSignUpOvh
-                            "pollinations" -> L.opencode.providers.noSignUpPollinations
                             else -> L.opencode.providers.noSignUpLlm7
                         } +
                             (added?.let { " · " + L.opencode.providers.noSignUpModels(it.models.size) } ?: ""),
@@ -829,6 +828,20 @@ private fun NoSignUpFreeCard(backend: OpenCodeChatBackend) {
                             backend.client.customProviders().onSuccess { saved = it }
                         }
                     }) { Text(L.common.remove, fontSize = 12.sp, color = MaterialTheme.colorScheme.error) }
+                }
+            }
+        }
+        // models taken out of the picker after they failed (see OpenCodeChatBackend.onTurnFailed): can be tried again
+        val broken by backend.prefs.brokenModels.collectAsState()
+        if (broken.isNotEmpty()) {
+            HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    L.opencode.providers.failedModelsHidden(broken.size), fontSize = 11.sp, lineHeight = 14.sp,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f), modifier = Modifier.weight(1f)
+                )
+                TextButton(onClick = { backend.forgetFailedModels() }) {
+                    Text(L.opencode.providers.failedModelsShow, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }

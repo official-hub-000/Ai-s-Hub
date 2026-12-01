@@ -346,10 +346,15 @@ class OpenCodeTranscript(var sessionId: String = "") {
     /** Applies one event of this session; returns true when something visible changed. */
     fun apply(type: String, d: JsonObject): Boolean {
         when (type) {
-            "session.execution.started" -> { isTurnActive = true; retryNotice = null; retries = 0 }
+            "session.execution.started" -> { isTurnActive = true; retryNotice = null; retries = 0; lastStepError = null }
             "session.execution.succeeded", "session.idle" -> endTurn(null)
             "session.execution.interrupted" -> endTurn(null)
-            "session.execution.failed" -> endTurn(d.o("error"))
+            "session.execution.failed" -> {
+                val err = d.o("error") ?: lastStepError
+                endTurn(d.o("error"))
+                // live only (not a stored chat being loaded): the backend may switch to a model that works and ask again
+                err?.let { onTurnFailed?.invoke(it) }
+            }
             "session.inbox.enqueued" -> {
                 val id = d.str("inboxID") ?: return false
                 val item = d.o("item")
@@ -380,6 +385,7 @@ class OpenCodeTranscript(var sessionId: String = "") {
                 msg.parts.forEach { it.streaming = false }
             }
             "session.step.failed" -> {
+                d.o("error")?.let { lastStepError = it }
                 val msg = messages[d.str("assistantMessageID")] ?: return false
                 d.o("error")?.let { setError(msg, it) }
                 msg.parts.forEach { it.streaming = false }
@@ -563,15 +569,26 @@ class OpenCodeTranscript(var sessionId: String = "") {
         msg.errorAuth = isAuthError(err)
     }
 
+    /** The error of the last failed step of the turn running now (the turn's own failure may come without one). */
+    private var lastStepError: JsonObject? = null
+
+    /** Called when a live turn failed, with its error (not when a stored chat with an error is loaded). */
+    var onTurnFailed: ((JsonObject) -> Unit)? = null
+
+    /** The newest prompt of the chat. */
+    fun lastPrompt(): Msg? = messages.values.lastOrNull { it.role == "user" }
+
     /** Called when the provider refused the tools OpenCode sent (the model can only chat). */
     var onToolsRefused: (() -> Unit)? = null
 
-    private fun isToolsRefused(err: JsonObject): Boolean {
+    fun isToolsRefused(err: JsonObject): Boolean {
         val text = (err.str("message").orEmpty() + " " + err.o("response").str("body").orEmpty()).lowercase().replace("`", "")
         return listOf(
             "tool calling is not supported", "tool calling not supported", "does not support tools", "tools are not supported",
             "tools is not supported", "tool use is not supported", "does not support tool", "support tool use",
-            "function calling is not", "does not support function calling", "tool_choice is not supported", "tools not supported"
+            "function calling is not", "does not support function calling", "tool_choice is not supported", "tools not supported",
+            // OVHcloud: "feature 'tool calls' is not currently supported"
+            "tool calls' is not", "tool calls is not", "tool calls are not", "tool calls not supported", "does not support tool calls"
         ).any { text.contains(it) }
     }
 

@@ -157,6 +157,7 @@ class OpenCodeChatBackend(
     private val worker = Dispatchers.Default.limitedParallelism(1)
     private val transcript = OpenCodeTranscript().also { t ->
         t.onToolsRefused = { _selectedModelId.value.takeIf { it.contains('/') && it !in prefs.chatOnlyModels.value }?.let { prefs.addChatOnlyModel(it) } }
+        t.onTurnFailed = { err -> attachedId?.let { onTurnFailed(it, err) } }
     }
     private var attachedId: String? = null
     /** Sessions that exist on the server (a new chat exists only in the app until its first message). */
@@ -402,6 +403,13 @@ class OpenCodeChatBackend(
                         val list = res.obj().a("data").orEmpty().mapNotNull { it.obj() }
                             .filter { (it.str("type") ?: "chat") == "chat" && it.bool("enabled") != false && it.str("status") != "deprecated" }
                             .filter { !isNotChatModel(it.str("id").orEmpty(), it.str("name")) }
+                            // OpenCode's prompt and tools (~6,400 tokens) do not fit a tiny context (Groq's ALLaM 2 7B: 4,096):
+                            // such a model only fails; a model on this phone has its own short agent
+                            .filter { m ->
+                                val ctx = m.o("limit").long("context") ?: 0L
+                                ctx == 0L || ctx >= MIN_CONTEXT ||
+                                    com.aishub.data.offline.OfflineAi.isOfflineModel("${m.str("providerID")}/${m.str("id")}")
+                            }
                             .map { m ->
                                 val provider = m.str("providerID").orEmpty()
                                 val id = "$provider/${m.str("id")}"
@@ -443,22 +451,31 @@ class OpenCodeChatBackend(
     }
 
     /**
-     * Free AI out of the box: the first time OpenCode answers, the keyless free gateways (no account, no key) are added
-     * (or refreshed) with their free models, so the app has many free models right away. Only once: one the user removes
-     * stays removed (Settings > OpenCode > Providers adds it again).
+     * Free AI out of the box: the first time OpenCode answers (and again when the app's list of keyless free gateways
+     * changes, [FreeNoKeyProviders.VERSION]), those gateways are added or refreshed with their free models, so the app
+     * has many free models right away; gateways that turned out not to work in a chat are taken out. In between, one
+     * the user removes stays removed (Settings > OpenCode > Providers adds it again).
      */
     private fun addFreeNoKeyOnce() {
-        if (prefs.freeNoKeyAutoAdded) return
-        prefs.freeNoKeyAutoAdded = true
+        if (prefs.freeNoKeyVersion >= FreeNoKeyProviders.VERSION) return
+        // the first version added every gateway by itself, the slow ones too: those come out once
+        val firstVersionAdded = prefs.freeNoKeyAutoAdded && prefs.freeNoKeyVersion == 0
+        prefs.freeNoKeyVersion = FreeNoKeyProviders.VERSION
         backendScope.launch {
             val saved = client.customProviders().getOrNull()
-            if (saved == null) { prefs.freeNoKeyAutoAdded = false; return@launch }
-            var added = 0
-            // saved ones are refreshed too (newest free models)
-            FreeNoKeyProviders.ALL.filter { it.autoAdd }.forEach { p ->
-                FreeNoKeyProviders.add(client, p).onSuccess { added += it }
+            if (saved == null) { prefs.freeNoKeyVersion = 0; return@launch }
+            var changed = 0
+            saved.filter { c ->
+                FreeNoKeyProviders.isRetired(c) ||
+                    (firstVersionAdded && FreeNoKeyProviders.ALL.any { !it.autoAdd && FreeNoKeyProviders.saved(listOf(c), it) != null })
+            }.forEach { p ->
+                client.deleteCustomProvider(p.id).onSuccess { changed++ }
             }
-            if (added > 0) refreshModels()
+            FreeNoKeyProviders.ALL.filter { it.autoAdd }.forEach { p ->
+                FreeNoKeyProviders.add(client, p).onSuccess { changed += it }
+            }
+            prefs.freeNoKeyAutoAdded = true
+            if (changed > 0) refreshModels()
         }
     }
 
@@ -466,7 +483,8 @@ class OpenCodeChatBackend(
     fun providerOf(modelId: String): String = modelId.substringBefore('/')
 
     fun isModelVisible(modelId: String): Boolean =
-        providerOf(modelId) !in prefs.hiddenProviders.value && modelId !in prefs.hiddenModels.value
+        providerOf(modelId) !in prefs.hiddenProviders.value && modelId !in prefs.hiddenModels.value &&
+            modelId !in prefs.brokenModels.value
 
     /** Turns one model on or off in the picker. */
     fun setModelEnabled(modelId: String, enabled: Boolean) {
@@ -503,6 +521,9 @@ class OpenCodeChatBackend(
         val cur = _selectedModelId.value
         if (cur.isBlank() || list.none { it.id == cur }) {
             val pick = prefs.model.value.takeIf { p -> list.any { it.id == p } }
+                // nothing picked yet: the free model known to work best (OpenCode's default is often a free model whose
+                // shared limit is used up)
+                ?: list.filter { it.isFree && rank(it.id) < FreeNoKeyProviders.BEST.size }.minByOrNull { rank(it.id) }?.id
                 ?: defaultModelId?.takeIf { d -> list.any { it.id == d } }
                 ?: list.firstOrNull()?.id.orEmpty()
             if (store.currentConversation.value?.agent != AgentKind.OPENCODE || store.currentConversation.value?.id !in createdSnapshot()) {
@@ -725,6 +746,8 @@ class OpenCodeChatBackend(
             return
         }
         store.attachments.value = emptyList()
+        // a prompt the user sends starts the count of automatic model switches again (an automatic resend does not)
+        if (autoResending) autoResending = false else autoSwitches = 0
         val text = content.trim()
         val title = if (conv.title == "New Chat" || conv.title.isBlank()) {
             val first = com.aishub.data.remote.PromptExpansion.collapse(text.ifBlank { L.agent.openCodeChatBackend.attachment }).lines().firstOrNull { it.isNotBlank() } ?: L.agent.openCodeChatBackend.chat
@@ -1206,6 +1229,153 @@ class OpenCodeChatBackend(
         }
     }
 
+    // ------------------------------------------------------------------ a model that fails: switch and ask again
+
+    private enum class Failure { TOOLS, BROKEN, LIMIT, ACCOUNT, OTHER }
+
+    /** Models that hit a limit or kept failing, with when they may be picked again (System.currentTimeMillis). */
+    private val resting = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    /** Automatic switches made for the newest prompt of the open chat; a prompt the user sends sets it back to 0. */
+    @Volatile private var autoSwitches = 0
+    @Volatile private var autoResending = false
+
+    private fun errorText(err: JsonObject): String =
+        (err.str("message").orEmpty() + " " + err.o("response").str("body").orEmpty()).lowercase().replace("`", "")
+
+    private fun classify(err: JsonObject): Failure? {
+        val type = err.str("type").orEmpty().lowercase()
+        val text = errorText(err)
+        fun has(vararg s: String) = s.any { text.contains(it) }
+        return when {
+            transcript.isToolsRefused(err) -> Failure.TOOLS
+            type == "provider.no-route" || has(
+                "not supported with this model", "is not supported for this model", "unsupported parameter", "prompt too long",
+                "too long for", "context length", "context_length", "maximum context", "context window", "reduce the length",
+                "too many tokens", "model_not_found", "does not exist", "no endpoints found", "model not found", "unknown model",
+                "invalid model", "not a valid model", "decommissioned", "no longer supported", "paid_model_auth_required",
+                "sign in to use this model", "not a chat model", "requires a non-empty"
+            ) -> Failure.BROKEN
+            type.contains("limit") || type.contains("quota") || has(
+                "allowance", "quota", "rate limit", "rate_limit", "too many requests", "limit reached", "limit has been reached",
+                "limit exceeded", "exceeded your", "insufficient", "credits", "billing", "try again later", "retry in", "overloaded"
+            ) -> Failure.LIMIT
+            type.contains("auth") || err.long("status") == 401L || err.long("status") == 403L -> Failure.ACCOUNT
+            type.startsWith("provider") -> Failure.OTHER
+            else -> null
+        }
+    }
+
+    /** How long a model that hit a limit rests: what the provider said ("retry in 3600 seconds"), else a guess. */
+    private fun restMillis(err: JsonObject, kind: Failure): Long {
+        val said = Regex("(?:retry|try again)\\D{0,20}?(\\d{1,6})\\s*(s|sec|second|m|min|minute|h|hour)").find(errorText(err))
+        if (said != null) {
+            val n = said.groupValues[1].toLong()
+            val unit = said.groupValues[2]
+            return n * when { unit.startsWith("h") -> 3_600_000L; unit.startsWith("m") -> 60_000L; else -> 1_000L }
+        }
+        val type = err.str("type").orEmpty()
+        return when {
+            kind == Failure.ACCOUNT -> 6 * 3_600_000L
+            type.contains("rate-limit") -> 2 * 60_000L
+            kind == Failure.LIMIT -> 60 * 60_000L
+            else -> 5 * 60_000L
+        }
+    }
+
+    /** How well a model is known to work in an OpenCode chat (lower first): checked by the CI probe's agent run. */
+    private fun rank(modelId: String): Int {
+        val id = modelId.substringAfter('/').lowercase()
+        val i = FreeNoKeyProviders.BEST.indexOfFirst { it.lowercase() == id }
+        return if (i >= 0) i else FreeNoKeyProviders.BEST.size
+    }
+
+    /** The model to try instead of [failed]: free for a free one, not resting, not broken, best known first. */
+    private fun pickFallback(failed: String, otherProvider: Boolean): AiModel? {
+        val now = System.currentTimeMillis()
+        val failedFree = _allModels.value.firstOrNull { it.id == failed }?.isFree ?: true
+        return _availableModels.value
+            .filter { m ->
+                m.id != failed && (resting[m.id] ?: 0L) < now && m.id !in prefs.brokenModels.value &&
+                    !com.aishub.data.offline.OfflineAi.isOfflineModel(m.id) &&
+                    (!otherProvider || providerOf(m.id) != providerOf(failed)) && (!failedFree || m.isFree)
+            }
+            .sortedWith(compareBy({ rank(it.id) }, { if (providerOf(it.id) == providerOf(failed)) 1 else 0 }))
+            .firstOrNull()
+    }
+
+    /**
+     * The open chat's turn failed. When the model is the reason (a limit, something it does not support, a prompt that
+     * does not fit, a model that is gone), Ai'sHub switches to a free model that works and asks again by itself, a few
+     * times at most per prompt, instead of leaving the user with an error.
+     */
+    private fun onTurnFailed(sid: String, err: JsonObject) {
+        val failed = _selectedModelId.value
+        if (!failed.contains('/') || com.aishub.data.offline.OfflineAi.isOfflineModel(failed)) return
+        val kind = classify(err) ?: return
+        if (autoSwitches >= MAX_AUTO_SWITCHES) return
+        autoSwitches++
+        val failedName = _allModels.value.firstOrNull { it.id == failed }?.displayName ?: failed.substringAfterLast('/')
+        val reason = (err.str("message") ?: "").lineSequence().firstOrNull().orEmpty().take(90)
+        if (kind == Failure.TOOLS) {
+            // the model can only chat: it is chat-only now (onToolsRefused), so the same prompt goes again without tools
+            _toasts.tryEmit(L.agent.openCodeChatBackend.autoToolsResent(failedName))
+            resendLast(sid, null)
+            return
+        }
+        val until = System.currentTimeMillis() + restMillis(err, kind)
+        when {
+            kind == Failure.BROKEN -> prefs.addBrokenModel(failed)
+            // OpenCode Zen's free limit (and a rejected account) counts every model of the provider together
+            err.str("type") == "provider.free-limit" || kind == Failure.ACCOUNT ->
+                _allModels.value.filter { providerOf(it.id) == providerOf(failed) }.forEach { resting[it.id] = until }
+            else -> resting[failed] = until
+        }
+        val next = pickFallback(failed, otherProvider = kind == Failure.LIMIT || kind == Failure.ACCOUNT)
+            ?: pickFallback(failed, otherProvider = false)
+        if (next == null) {
+            _toasts.tryEmit(L.agent.openCodeChatBackend.autoNoOther(failedName, reason))
+            if (kind == Failure.BROKEN) publishModels()
+            return
+        }
+        _toasts.tryEmit(L.agent.openCodeChatBackend.autoSwitched(failedName, reason, next.displayName))
+        resendLast(sid, next.id)
+    }
+
+    /** Takes the open chat back to right before its last prompt and sends it again, with [modelId] when given. */
+    private fun resendLast(sid: String, modelId: String?) {
+        backendScope.launch(worker) {
+            // the failed turn settles first (OpenCode stops, the stored chat is read again)
+            var waited = 0
+            while (transcript.isTurnActive && waited < 15_000) { delay(250); waited += 250 }
+            delay(600)
+            if (attachedId != sid || transcript.isTurnActive) return@launch
+            reload(sid)
+            val prompt = transcript.lastPrompt()
+            if (prompt == null || prompt.local || prompt.text.isBlank()) return@launch
+            if (modelId != null) {
+                _selectedModelId.value = modelId
+                _variant.value = rememberedVariant(modelId)
+                if (rememberChoices) prefs.setModel(modelId)
+                store.currentConversation.value?.takeIf { it.id == sid }?.let { store.currentConversation.value = it.copy(modelId = modelId) }
+                modelRefJson(modelId, _variant.value)?.let { ref ->
+                    client.post("/session/$sid/model", buildJsonObject { put("model", ref) })
+                }
+                publishModels()
+            }
+            if (!revertTo(sid, prompt.id, restoreFiles = false)) return@launch
+            reload(sid)
+            autoResending = true
+            withContextMain { sendMessage(prompt.text) }
+        }
+    }
+
+    /** Lets every model be picked again (Settings: the ones that failed before may work now). */
+    fun forgetFailedModels() {
+        prefs.clearBrokenModels()
+        resting.clear()
+        refreshModels()
+    }
+
     // ------------------------------------------------------------------ retry & edit (OpenCode's revert)
 
     /** Asks again: the chat goes back to right before the prompt of reply [assistantMessageId] and sends it again. */
@@ -1292,6 +1462,10 @@ class OpenCodeChatBackend(
             transcript.setNotice(null)
             emitNow()
             backendScope.launch { interrupt(sid) }
+            onTurnFailed(sid, buildJsonObject {
+                put("type", "provider.rate-limit")
+                put("message", why.ifBlank { "the provider kept failing" })
+            })
             return
         }
         when (type) {
@@ -1395,6 +1569,11 @@ class OpenCodeChatBackend(
                 "imagen|dall-e|gpt-image|stable-diffusion|(^|[-_/ ])flux([-_. ]|$)|(^|[-_/ ])veo-|(^|[-_/ ])sora)",
             RegexOption.IGNORE_CASE
         )
+
+        /** Automatic model switches for one prompt before the error is left to the user. */
+        private const val MAX_AUTO_SWITCHES = 4
+        /** Smallest context OpenCode's prompt and tools fit in (with room to answer). */
+        private const val MIN_CONTEXT = 12_000L
 
         fun isNotChatModel(id: String, name: String?): Boolean = NOT_CHAT.containsMatchIn(id) || (name != null && NOT_CHAT.containsMatchIn(name))
         /** The same for a model on this phone (Offline AI), which first reads the whole prompt on the CPU. */

@@ -41,6 +41,30 @@ class OpenCodePreferences(context: Context) {
         _chatOnlyModels.value = ids
     }
 
+    private val _brokenModels = MutableStateFlow(prefs.getStringSet(KEY_BROKEN, null)?.toSet().orEmpty())
+    /**
+     * "provider/model" ids that failed in a way that does not pass (the provider does not support what OpenCode sends,
+     * OpenCode's prompt does not fit, the model is gone or needs a paid account): kept out of the picker and of the
+     * automatic switch to another model.
+     */
+    val brokenModels: StateFlow<Set<String>> = _brokenModels.asStateFlow()
+
+    fun addBrokenModel(id: String) {
+        val ids = _brokenModels.value + id
+        prefs.edit().putStringSet(KEY_BROKEN, ids).apply()
+        _brokenModels.value = ids
+    }
+
+    fun clearBrokenModels() {
+        prefs.edit().remove(KEY_BROKEN).apply()
+        _brokenModels.value = emptySet()
+    }
+
+    /** Version of the keyless free providers last set up by themselves (see [FREE_NO_KEY_VERSION]). */
+    var freeNoKeyVersion: Int
+        get() = prefs.getInt(KEY_FREE_VERSION, 0)
+        set(v) { prefs.edit().putInt(KEY_FREE_VERSION, v).apply() }
+
     /** The keyless free providers were added once by themselves (a removed one is not added back). */
     var freeNoKeyAutoAdded: Boolean
         get() = prefs.getBoolean(KEY_FREE_AUTO, false)
@@ -96,6 +120,8 @@ class OpenCodePreferences(context: Context) {
         private const val KEY_HIDDEN_MODELS = "hidden_models"
         private const val KEY_CHAT_ONLY = "chat_only_models"
         private const val KEY_FREE_AUTO = "free_no_key_auto_added"
+        private const val KEY_FREE_VERSION = "free_no_key_version"
+        private const val KEY_BROKEN = "broken_models"
         private const val KEY_HIDDEN_PROVIDERS = "hidden_providers"
         private const val KEY_PICKER_PROVIDER = "picker_provider"
 

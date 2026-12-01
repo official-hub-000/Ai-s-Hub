@@ -4,12 +4,28 @@ name: Offline AI probe
 # the app sets it up, and that the keyless free providers answer. Results are shown as notices on the run.
 on:
   workflow_dispatch:
+    inputs:
+      only:
+        description: "free | agent | offline | all"
+        default: all
 
 permissions:
   contents: read
 
 jobs:
+  agent-free:
+    if: inputs.only == 'agent' || inputs.only == 'all'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: OpenCode
+        run: mkdir -p /tmp/oc && cd /tmp/oc && npm pack @opencode/cli-linux-x64 >/dev/null && tar xzf opencode-cli-linux-x64-*.tgz && ./package/bin/opencode --version
+      - name: Every keyless free model in an OpenCode chat
+        run: python3 scripts/offline_probe.py agentfree
+
   free-endpoints:
+    if: inputs.only == 'free' || inputs.only == 'all'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -19,6 +35,7 @@ jobs:
         run: python3 scripts/offline_probe.py catalog
 
   offline:
+    if: inputs.only == 'offline' || inputs.only == 'all'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
