@@ -1,0 +1,38 @@
+name: tmp verify models
+on:
+  push:
+    branches: [arena/2d943c37-ai-s-hub]
+    paths: [.github/workflows/tmp-discover.yml]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          python3 - <<'PY'
+          import json, urllib.request, collections, concurrent.futures as cf
+          d = json.load(urllib.request.urlopen("https://github.com/${{ github.repository }}/releases/download/ai-models/models.json"))
+          ms = d["models"]
+          bases = collections.OrderedDict()
+          for m in ms: bases.setdefault(m["base"], []).append(m)
+          fam = collections.Counter(v[0]["family"] for v in bases.values())
+          gb = sum(m["model"]["size"] + (m.get("mmproj") or {}).get("size", 0) for m in ms) / 1e9
+          urls = {}
+          for m in ms:
+              for k in ("model", "mmproj"):
+                  for p in (m.get(k) or {}).get("parts", []): urls[p["url"]] = p["size"]
+          def head(u):
+              try:
+                  r = urllib.request.urlopen(urllib.request.Request(u, method="HEAD"), timeout=60)
+                  return u, int(r.headers.get("Content-Length", -1))
+              except Exception as e:
+                  return u, str(e)
+          bad = []
+          with cf.ThreadPoolExecutor(16) as ex:
+              for u, got in ex.map(head, urls):
+                  if got != urls[u]: bad.append(f"{u.rsplit('/',2)[-2]}/{u.rsplit('/',1)[-1]}={got}")
+          print(f"::notice title=Summary::version {d.get('version')} updated {d.get('updated')}; {len(bases)} models, {len(ms)} downloads, {gb:.0f} GB, {len(urls)} files checked, {len(bad)} bad, recommended: {[m['id'] for m in ms if m.get('recommended')]}")
+          print("::notice title=Families::" + ", ".join(f"{k} {v}" for k, v in fam.most_common()))
+          print("::notice title=Auto::" + ", ".join(v[0]["name"] for v in bases.values() if v[0].get("auto")))
+          print("::notice title=Models::" + "; ".join(f"{b} [{' '.join(x['quant'] for x in v)}]" for b, v in bases.items()))
+          if bad: print("::notice title=Bad::" + " ".join(bad[:40]))
+          PY
