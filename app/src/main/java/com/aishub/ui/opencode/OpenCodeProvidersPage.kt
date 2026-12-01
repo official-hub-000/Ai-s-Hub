@@ -761,7 +761,7 @@ private fun FreeProvidersCard(byId: Map<String, OpenCodeAuth.Integration>, onCon
 }
 
 /**
- * Free AI with no account and no key: one tap adds a keyless gateway (Kilo, OVHcloud, Pollinations, LLM7) with its free models as a custom
+ * Free AI with no account and no key: one tap adds a keyless gateway (Kilo, OVHcloud) with its free models as a custom
  * provider, and they show in the model list right away.
  */
 @Composable
@@ -797,7 +797,6 @@ private fun NoSignUpFreeCard(backend: OpenCodeChatBackend) {
                         when (preset.id) {
                             "kilo" -> L.opencode.providers.noSignUpKilo
                             "ovh" -> L.opencode.providers.noSignUpOvh
-                            "pollinations" -> L.opencode.providers.noSignUpPollinations
                             else -> L.opencode.providers.noSignUpLlm7
                         } +
                             (added?.let { " · " + L.opencode.providers.noSignUpModels(it.models.size) } ?: ""),

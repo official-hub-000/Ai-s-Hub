@@ -323,7 +323,7 @@ def agentfree():
         t0 = time.time()
         st2, body2 = http("POST", base + f"/session/{sid}/prompt", {"id": ("msg_" + f"pr{n:04d}" + "A" * 30)[:31], "text": prompt}, auth="opencode:pw")
         outcome, err, text, tools = None, None, "", []
-        while time.time() - t0 < 150:
+        while time.time() - t0 < 100:
             time.sleep(3)
             _, mb = http("GET", base + f"/session/{sid}/message?limit=50&order=desc", auth="opencode:pw")
             try:
@@ -349,6 +349,7 @@ def agentfree():
         line = f"{ok} {provider}/{mid} {time.time() - t0:.0f}s outcome={outcome} tools={tools[:4]} text={text!r} err={err} st={st},{st2}"
         with lock:
             results[(provider, mid)] = line
+        note(f"agent {provider} {mid}", line)
 
     prompt = "List the files in the current folder with a tool, then say hello in one short sentence."
 
@@ -358,7 +359,7 @@ def agentfree():
             time.sleep(gap)
 
     threads = [threading.Thread(target=seq, args=("kilo-free", kilo, 1)),
-               threading.Thread(target=seq, args=("ovh-free", ovh, 40)),
+               threading.Thread(target=seq, args=("ovh-free", ovh, 30)),
                threading.Thread(target=seq, args=("opencode", zen, 1))]
     for t in threads:
         t.start()

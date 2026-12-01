@@ -2,11 +2,10 @@ package com.aishub.data.agent.opencode
 
 /**
  * Free AI that works without an account or key: OpenAI-compatible gateways whose free models answer anonymous
- * requests (checked by `.github/workflows/offline-ai-probe.yml`, `catalog` step: Kilo answers with tools and no
- * Authorization header at all, and refuses a made-up key; Pollinations answers with tools; OVHcloud's anonymous sandbox
- * answers with 16 open models at 2 requests a minute; LLM7 answers too, with tight shared limits). Added as custom
- * providers without a key (the bridge then sends no Authorization header): by themselves once on a fresh install
- * ([autoAdd]), and with one tap in Settings > OpenCode > Providers.
+ * requests in a real OpenCode chat (checked by `.github/workflows/offline-ai-probe.yml`, `agentfree`: Kilo answers with
+ * tools and no Authorization header at all, and refuses a made-up key; OVHcloud's anonymous sandbox answers with its open
+ * models at 2 requests a minute). Added as custom providers without a key (the bridge then sends no Authorization
+ * header): by themselves ([autoAdd], [VERSION]), and with one tap in Settings > OpenCode > Providers.
  */
 object FreeNoKeyProviders {
 
@@ -52,17 +51,6 @@ object FreeNoKeyProviders {
         preferred = "nvidia/nemotron-3.5-super-vl:free"
     )
 
-    val POLLINATIONS = Preset(
-        id = "pollinations",
-        name = "Pollinations Free (no sign-up)",
-        baseUrl = "https://text.pollinations.ai/openai",
-        fallback = listOf(
-            OpenCodeCustomModel("openai", "Pollinations GPT (free)", context_length = 128_000)
-        ),
-        isFree = { true },
-        preferred = "openai"
-    )
-
     /** OVHcloud's anonymous sandbox: what it lists that is not a chat model (embeddings, speech, images, guards, tools). */
     private val OVH_NOT_CHAT = Regex("(?i)(embed|bge-|tts|whisper|diffusion|guard|translate|summarise|clef|solaria)")
 
@@ -93,22 +81,32 @@ object FreeNoKeyProviders {
         preferred = "DeepSeek-V4.1-Flash-1017"
     )
 
-    private val LLM7_FREE = listOf("gpt-oss:20b", "codestral-latest", "mistral-Nemo-Instruct-2407")
+    val ALL = listOf(KILO, OVH)
 
-    val LLM7 = Preset(
-        id = "llm7",
-        name = "LLM7 Free (no sign-up)",
-        baseUrl = "https://api.llm7.io/v1",
-        fallback = listOf(
-            OpenCodeCustomModel("gpt-oss:20b", "GPT-OSS 20B (free)", context_length = 128_000),
-            OpenCodeCustomModel("codestral-latest", "Codestral (free)", context_length = 32_000),
-            OpenCodeCustomModel("mistral-Nemo-Instruct-2407", "Mistral Nemo (free)", context_length = 128_000)
-        ),
-        isFree = { it in LLM7_FREE },
-        preferred = "gpt-oss:20b"
+    /** Bumped when [ALL] changes: the app then sets the keyless gateways up again once (adds, refreshes, retires). */
+    const val VERSION = 2
+
+    /**
+     * Keyless gateways the app added before that do not work in an OpenCode chat: Pollinations' free API takes at most
+     * 16,000 characters, less than OpenCode's prompt and tools; LLM7's free allowance, shared by everyone, is used up most
+     * of the time ("Your free token allowance has been reached").
+     */
+    private val RETIRED = listOf("https://text.pollinations.ai/openai", "https://api.llm7.io/v1")
+
+    fun isRetired(p: OpenCodeCustomProvider): Boolean = RETIRED.any { p.base_url.trimEnd('/').equals(it, ignoreCase = true) }
+
+    /**
+     * Free models that answered a real OpenCode chat (full prompt, tools) in the CI probe, best first: the automatic
+     * switch after a failure tries these first ("model" part of the id, without the provider).
+     */
+    val BEST = listOf(
+        "nvidia/nemotron-3.5-super-vl:free",
+        "DeepSeek-V4.1-Flash-1017",
+        "gpt-oss-120b",
+        "nvidia/nemotron-3.5-lightning:free",
+        "Qwen3.5-397B-A17B",
+        "reflection/beam-free"
     )
-
-    val ALL = listOf(KILO, OVH, POLLINATIONS, LLM7)
 
     fun saved(list: List<OpenCodeCustomProvider>, p: Preset): OpenCodeCustomProvider? =
         list.firstOrNull { it.base_url.trimEnd('/').equals(p.baseUrl, ignoreCase = true) }
