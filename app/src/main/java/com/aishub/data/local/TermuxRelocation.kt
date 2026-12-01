@@ -31,6 +31,16 @@ object TermuxRelocation {
      */
     private const val RELEASE_PACKAGE = "com.aishub"
 
+    /**
+     * Earlier names of this app (same length). The downloadable rootfs (rootfs-v2) and older backups were made by
+     * AntiGem (ai.antigem): their binaries look for libraries in /data/data/ai.antigem/files/usr/lib (RUNPATH) and their
+     * scripts call ai.antigem's components. Always rewritten, like "com.termux" (in a home folder: only in paths).
+     */
+    private val LEGACY_PACKAGES = listOf("ai.antigem")
+
+    private fun legacyFor(newPackage: String): List<ByteArray> =
+        LEGACY_PACKAGES.filter { it != newPackage && it.length == newPackage.length }.map { it.toByteArray(Charsets.US_ASCII) }
+
     /** Zip-based files keep CRCs and dex files a checksum: rewriting bytes in them would corrupt them, so they are skipped. */
     private val SKIPPED_EXTENSIONS = setOf("apk", "jar", "zip", "aar", "whl", "dex", "jmod")
 
@@ -78,6 +88,7 @@ object TermuxRelocation {
         val new = newPackage.toByteArray(Charsets.US_ASCII)
         require(old.size == new.size) { "$newPackage must have the length of $TERMUX_PACKAGE" }
         val release = if (releasePaths && newPackage != RELEASE_PACKAGE) RELEASE_PACKAGE.toByteArray(Charsets.US_ASCII) else null
+        val legacy = legacyFor(newPackage)
         val stats = Stats()
         if (!root.exists()) return stats
         val dirs = ArrayDeque<File>().apply { add(root) }
@@ -93,7 +104,7 @@ object TermuxRelocation {
                     OsConstants.S_ISDIR(mode) -> dirs.add(f)
                     OsConstants.S_ISREG(mode) -> {
                         stats.files++
-                        if (patchFile(f, mode, old, new, pathsOnly, release)) stats.patchedFiles++
+                        if (patchFile(f, mode, old, new, pathsOnly, release, legacy)) stats.patchedFiles++
                         if (stats.files % 500 == 0) onProgress?.invoke(stats.files)
                     }
                 }
@@ -104,7 +115,8 @@ object TermuxRelocation {
 
     private fun relink(link: File, newPackage: String, pathsOnly: Boolean, releasePaths: Boolean): Boolean {
         val target = try { Os.readlink(link.absolutePath) } catch (_: Exception) { return false }
-        if (!target.contains(TERMUX_PACKAGE) && !(releasePaths && target.contains(RELEASE_PACKAGE))) return false
+        if (!target.contains(TERMUX_PACKAGE) && !(releasePaths && target.contains(RELEASE_PACKAGE)) &&
+            LEGACY_PACKAGES.none { target.contains(it) }) return false
         val newTarget = String(rewrite(target.toByteArray(Charsets.UTF_8), newPackage, pathsOnly, releasePaths), Charsets.UTF_8)
         if (newTarget == target) return false
         return try {
@@ -117,10 +129,12 @@ object TermuxRelocation {
         }
     }
 
-    private fun patchFile(file: File, mode: Int, old: ByteArray, new: ByteArray, pathsOnly: Boolean, release: ByteArray?): Boolean {
+    private fun patchFile(
+        file: File, mode: Int, old: ByteArray, new: ByteArray, pathsOnly: Boolean, release: ByteArray?, legacy: List<ByteArray>
+    ): Boolean {
         if (file.extension.lowercase() in SKIPPED_EXTENSIONS) return false
         return try {
-            val offsets = findAll(file, old, pathsOnly, release)
+            val offsets = findAll(file, old, pathsOnly, release, legacy)
             if (offsets.isEmpty()) return false
             val perms = mode and 0xFFF
             val ownerWritable = (perms and 0x80) != 0 // S_IWUSR
@@ -151,12 +165,16 @@ object TermuxRelocation {
         val old = TERMUX_PACKAGE.toByteArray(Charsets.US_ASCII)
         val new = newPackage.toByteArray(Charsets.US_ASCII)
         val release = if (releasePaths && newPackage != RELEASE_PACKAGE) RELEASE_PACKAGE.toByteArray(Charsets.US_ASCII) else null
+        val legacy = legacyFor(newPackage)
         val out = bytes.copyOf()
         var i = 0
         while (i <= out.size - old.size) {
+            val inPath = !pathsOnly || (i > 0 && out[i - 1] == SLASH)
             if (matchesAt(out, i, old)) {
-                val inPath = !pathsOnly || (i > 0 && out[i - 1] == SLASH)
                 if (inPath && !keptAt(out, i + old.size, out.size)) System.arraycopy(new, 0, out, i, new.size)
+                i += old.size
+            } else if (legacy.any { matchesAt(out, i, it) }) {
+                if (inPath) System.arraycopy(new, 0, out, i, new.size)
                 i += old.size
             } else if (release != null && matchesAt(out, i, release)) {
                 if (i > 0 && out[i - 1] == SLASH) System.arraycopy(new, 0, out, i, new.size)
@@ -178,13 +196,19 @@ object TermuxRelocation {
     /**
      * Offsets of every [pattern] in [file] that is to be rewritten (not followed by a [KEPT_SUFFIXES] entry), read in
      * chunks; "com.termux" cannot overlap itself, so matches never do. [pathPattern] (as long as [pattern], and not
-     * overlapping it either: "com.aishub"), when given, is found in the same pass, only right after a "/".
+     * overlapping it either: "com.aishub"), when given, is found in the same pass, only right after a "/". Every
+     * [legacy] name (as long) is found too, with the [pathsOnly] rule of [pattern] and no kept suffixes.
      */
-    internal fun findAll(file: File, pattern: ByteArray, pathsOnly: Boolean = false, pathPattern: ByteArray? = null): List<Long> {
+    internal fun findAll(
+        file: File, pattern: ByteArray, pathsOnly: Boolean = false, pathPattern: ByteArray? = null,
+        legacy: List<ByteArray> = emptyList()
+    ): List<Long> {
         val result = ArrayList<Long>()
         val n = pattern.size
         val first = pattern[0]
         require(pathPattern == null || pathPattern.size == n) { "the patterns must have the same length" }
+        require(legacy.all { it.size == n }) { "the patterns must have the same length" }
+        val legacyFirst = BooleanArray(256).also { t -> legacy.forEach { t[it[0].toInt() and 0xFF] = true } }
         val pathFirst: Byte = pathPattern?.get(0) ?: 0
         val buf = ByteArray(CHUNK + n - 1 + LOOKAHEAD)
         RandomAccessFile(file, "r").use { raf ->
@@ -202,6 +226,10 @@ object TermuxRelocation {
                     if (buf[i] == first && matchesAt(buf, i, pattern)) {
                         val inPath = !pathsOnly || (if (i > 0) buf[i - 1] else before) == SLASH
                         if (inPath && !keptAt(buf, i + n, len)) result.add(base + i)
+                        i += n
+                    } else if (legacyFirst[buf[i].toInt() and 0xFF] && legacy.any { matchesAt(buf, i, it) }) {
+                        // an earlier name of this app ([LEGACY_PACKAGES]): like [pattern], without kept suffixes
+                        if (!pathsOnly || (if (i > 0) buf[i - 1] else before) == SLASH) result.add(base + i)
                         i += n
                     } else if (pathPattern != null && buf[i] == pathFirst && matchesAt(buf, i, pathPattern)) {
                         if ((if (i > 0) buf[i - 1] else before) == SLASH) result.add(base + i)
@@ -241,6 +269,11 @@ object TermuxRelocation {
             LocalServerManager.ensureBridgeBinary(context)
         } catch (e: Exception) {
             Log.w(TAG, "bridge unpack failed (the shell relocator is used): ${e.message}")
+        }
+        // the hook of the app's earlier name (a rootfs or backup made by AntiGem): ours below replaces it, and both
+        // would rewrite every .deb
+        for (name in LEGACY_PACKAGES.map { it.substringAfterLast('.') }) {
+            runCatching { File(prefixDir, "etc/apt/apt.conf.d/99$name-relocate").delete() }
         }
         try {
             writeIfChanged(File(prefixDir, "libexec/aishub/relocate-debs"), relocateScript(prefix, pkg), executable = true)
