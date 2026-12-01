@@ -1,0 +1,74 @@
+# One-time: puts the large downloads the app needs into this repository's own releases.
+#   rootfs-v2  ← the Linux environment ZIPs (arm64 + x86_64), byte for byte (the app checks their SHA-256)
+#   render-v1  ← the "STEM & diagrams" bundle, built here by scripts/render_bundle/build_render_bundle.sh
+# Results are reported as annotations on the run.
+name: Mirror assets
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  rootfs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
+      - name: Copy rootfs-v2
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -e
+          mkdir -p r && cd r
+          for f in bootrapz_2026-11-19.zip bootrapz_x86_64_2026-11-20.zip; do
+            curl -fL --retry 5 -o "$f" "https://github.com/Santoshkurmi/antigem/releases/download/rootfs-v2/$f"
+            echo "::notice title=rootfs $f::$(sha256sum "$f" | cut -d' ' -f1) $(stat -c %s "$f") bytes"
+          done
+          notes="The Linux environment (rootfs) Ai'sHub installs in Settings → Linux environment → Full environment. The app downloads it itself and checks its SHA-256; to install by hand, download the ZIP for your phone's CPU (arm64 for almost every phone) and use \"From a ZIP file\"."
+          if gh release view rootfs-v2 -R "$REPO" >/dev/null 2>&1; then
+            gh release upload rootfs-v2 -R "$REPO" *.zip --clobber
+          else
+            gh release create rootfs-v2 -R "$REPO" *.zip --title "Ai'sHub Linux environment (rootfs-v2)" --notes "$notes" --latest=false
+          fi
+      - name: Look for visible branding inside
+        run: |
+          cd r && mkdir x && cd x && unzip -q ../bootrapz_2026-11-19.zip
+          total=$(grep -rIl -i 'antigem' . 2>/dev/null | wc -l)
+          echo "::notice title=text files mentioning antigem::$total"
+          # text files that mention AntiGem other than as the package path ai.antigem
+          grep -rIl -E 'AntiGem|Antigem|ANTIGEM' . 2>/dev/null | head -60 | tr '\n' ' ' > ../vis.txt || true
+          echo "::notice title=AntiGem (capitalised) files::$(cut -c1-3500 ../vis.txt)"
+          grep -rIoh -E '.{0,40}(AntiGem|Antigem|ANTIGEM).{0,40}' . 2>/dev/null | sort | uniq -c | sort -rn | head -40 | tr '\n' '|' | cut -c1-3800 > ../ctx.txt || true
+          echo "::notice title=AntiGem contexts::$(cat ../ctx.txt)"
+          grep -rIoh -E '[A-Za-z0-9_./-]*antigem[A-Za-z0-9_./-]*' . 2>/dev/null | sed 's#ai\.antigem#AI.ANTIGEM#g' | grep -v '^AI.ANTIGEM' | sort | uniq -c | sort -rn | head -40 | tr '\n' '|' | cut -c1-3800 > ../low.txt || true
+          echo "::notice title=other antigem names::$(cat ../low.txt)"
+          ls -la . | head -30 | tr '\n' '|' > ../ls.txt
+          echo "::notice title=top level::$(cut -c1-3000 ../ls.txt)"
+
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the render bundle
+        run: bash scripts/render_bundle/build_render_bundle.sh
+      - name: Compare with the old bundle and publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -e
+          Z=scripts/render_bundle/out/aishub-render-bundle-v1.zip
+          curl -fL --retry 5 -o old.zip https://github.com/Santoshkurmi/antigem/releases/download/render-v1/antigem-render-bundle-v1.zip
+          echo "::notice title=render bundle::built $(sha256sum $Z | cut -d' ' -f1) $(stat -c %s $Z) bytes; old $(sha256sum old.zip | cut -d' ' -f1) $(stat -c %s old.zip) bytes"
+          mkdir o n && (cd o && unzip -q ../old.zip) && (cd n && unzip -q ../$Z)
+          echo "::notice title=render bundle antigem mentions::built $(grep -rIl -i antigem n | wc -l), old $(grep -rIl -i antigem o | wc -l): $(grep -rIl -i antigem o | head -10 | tr '\n' ' ')"
+          echo "::notice title=render bundle diff::$(diff -rq o n | head -20 | tr '\n' '|' | cut -c1-3000)"
+          notes="Offline rendering bundle for Ai'sHub's Settings → STEM & diagrams (molecules, graphs, geometry, physics, TikZ, Mermaid). The app downloads it itself and checks its SHA-256; you don't need to install it by hand. Built by scripts/render_bundle/build_render_bundle.sh."
+          if gh release view render-v1 -R "$REPO" >/dev/null 2>&1; then
+            gh release upload render-v1 -R "$REPO" $Z --clobber
+          else
+            gh release create render-v1 -R "$REPO" $Z --title "Ai'sHub STEM & diagrams bundle (render-v1)" --notes "$notes" --latest=false
+          fi
