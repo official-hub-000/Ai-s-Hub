@@ -110,6 +110,18 @@ private val QUICK get() = listOf(
     Triple("anthropic", L.opencode.providers.anthropicApi, L.opencode.providers.claudeModelsKey)
 )
 
+/** Providers with a free tier: id → (name, what is free, page that makes a free key). Shown only when OpenCode knows the id. */
+private val FREE get() = listOf(
+    Triple("openrouter", "OpenRouter", L.opencode.providers.freeOpenrouter) to "https://openrouter.ai/settings/keys",
+    Triple("google", "Google Gemini", L.opencode.providers.freeGoogle) to "https://aistudio.google.com/apikey",
+    Triple("groq", "Groq", L.opencode.providers.freeGroq) to "https://console.groq.com/keys",
+    Triple("cerebras", "Cerebras", L.opencode.providers.freeCerebras) to "https://cloud.cerebras.ai/platform",
+    Triple("mistral", "Mistral", L.opencode.providers.freeMistral) to "https://console.mistral.ai/api-keys",
+    Triple("nvidia", "NVIDIA", L.opencode.providers.freeNvidia) to "https://build.nvidia.com/settings/api-keys",
+    Triple("github-models", "GitHub Models", L.opencode.providers.freeGithubModels) to "https://github.com/settings/personal-access-tokens/new",
+    Triple("huggingface", "Hugging Face", L.opencode.providers.freeHuggingface) to "https://huggingface.co/settings/tokens"
+)
+
 private fun toast(msg: String, ok: Boolean = true) = AppToastHelper.showToast(msg, if (ok) ChatToastType.SUCCESS else ChatToastType.ERROR)
 
 private fun methodIcon(m: OpenCodeAuth.Method): ImageVector = when {
@@ -216,6 +228,8 @@ fun OpenCodeProvidersPage(backend: OpenCodeChatBackend) {
             }
         }
     }
+
+    FreeProvidersCard(byId) { signingIn = it }
 
     ModelsCard(backend)
 
@@ -684,5 +698,51 @@ private fun AuthForm(form: List<OpenCodeAuth.Field>, answers: MutableMap<String,
             )
         }
         Spacer(Modifier.height(10.dp))
+    }
+}
+
+/**
+ * Free models: OpenCode's own free models need nothing; providers with a free tier are one free key away
+ * ("Get free key" opens the page that makes one, "Connect" asks for it).
+ */
+@Composable
+private fun FreeProvidersCard(byId: Map<String, OpenCodeAuth.Integration>, onConnect: (OpenCodeAuth.Integration) -> Unit) {
+    val context = LocalContext.current
+    val free = FREE.filter { byId.containsKey(it.first.first) }
+    ClaudeCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            com.aishub.ui.components.AnimatedIcon(Icons.Outlined.Key, null, tint = Color(0xFF22C55E), modifier = Modifier.size(20.dp), seed = "free-providers")
+            Spacer(Modifier.width(8.dp))
+            Text(L.opencode.providers.freeModelsTitle, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.weight(1f))
+            FreeBadge()
+        }
+        Text(
+            L.opencode.providers.freeModelsAbout, fontSize = 11.5.sp, lineHeight = 15.sp,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), modifier = Modifier.padding(top = 4.dp)
+        )
+        if (free.isEmpty()) return@ClaudeCard
+        free.forEach { (info, keyUrl) ->
+            val (id, name, hint) = info
+            val integ = byId.getValue(id)
+            HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(name, fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp)
+                        if (integ.connected) {
+                            Spacer(Modifier.width(6.dp))
+                            Icon(Icons.Outlined.CheckCircle, L.opencode.providers.connected, tint = OpenCodeAccent, modifier = Modifier.size(14.dp))
+                        }
+                    }
+                    Text(hint, fontSize = 11.sp, lineHeight = 14.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f))
+                }
+                TextButton(onClick = {
+                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(keyUrl)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                }) { Text(L.opencode.providers.getFreeKey, fontSize = 12.sp) }
+                TextButton(onClick = { onConnect(integ) }) {
+                    Text(if (integ.connected) L.opencode.providers.addAccount else L.common.connect, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
     }
 }

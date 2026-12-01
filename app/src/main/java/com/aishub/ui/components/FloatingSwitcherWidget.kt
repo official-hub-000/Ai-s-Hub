@@ -37,7 +37,15 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -513,11 +521,10 @@ fun FloatingSwitcherWidget(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.Center
                         ) {
-                            Icon(
-                                imageVector = handleIconOverride ?: floatingSwitcherHandleIcon(handleIcon),
+                            FloatingPillIcon(
+                                icon = handleIconOverride ?: floatingSwitcherHandleIcon(handleIcon),
                                 contentDescription = if (tapOpensOverview) L.components.floatingSwitcherWidget.openPageOverview else L.components.floatingSwitcherWidget.expandSwitcher,
-                                tint = ClaudeTerracotta,
-                                modifier = Modifier.size(20.dp)
+                                tint = ClaudeTerracotta
                             )
                         }
                     } else CompositionLocalProvider(LocalViewConfiguration provides orientationHoldViewConfiguration) {
@@ -603,12 +610,61 @@ private fun FloatingSwitcherItemButton(
             )
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Icon(
+            AnimatedIcon(
                 imageVector = icon,
                 contentDescription = contentDescription,
                 tint = if (isSelected) ClaudeTerracotta else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(20.dp),
+                seed = "switcher-$contentDescription"
             )
         }
+    }
+}
+
+/**
+ * The collapsed pill's icon, alive: the hub's nodes turn slowly, the icon breathes, and every few seconds a soft
+ * ring pings out of it like a signal going to every page. Plain icon while animated icons are off.
+ */
+@Composable
+private fun FloatingPillIcon(icon: ImageVector, contentDescription: String, tint: Color) {
+    val animate by IconMotionPrefs.enabled.collectAsState()
+    if (!animate) {
+        Icon(imageVector = icon, contentDescription = contentDescription, tint = tint, modifier = Modifier.size(20.dp))
+        return
+    }
+    val t = rememberInfiniteTransition(label = "pill")
+    // one full turn every 10 s
+    val turn = t.animateFloat(0f, 360f, infiniteRepeatable(tween(10_000, easing = LinearEasing)), label = "pill-turn")
+    // breathing and the ping share one 2.8 s loop
+    val beat = t.animateFloat(0f, 1f, infiniteRepeatable(tween(2_800, easing = LinearEasing)), label = "pill-beat")
+    val motion = motionFor(icon)
+    Box(
+        Modifier.size(20.dp).drawBehind {
+            val p = beat.value
+            // two rings, the second a little behind the first, fading as they grow
+            for (k in 0..1) {
+                val q = p * 1.4f - k * 0.22f
+                if (q in 0f..1f) {
+                    val r = size.minDimension * (0.35f + 0.55f * q)
+                    drawCircle(tint.copy(alpha = 0.45f * (1f - q)), radius = r, style = Stroke(width = 1.4.dp.toPx() * (1f - q * 0.5f)))
+                }
+            }
+            // soft glow behind the nodes
+            drawCircle(tint.copy(alpha = 0.10f + 0.08f * kotlin.math.sin(p * 2f * Math.PI.toFloat())), radius = size.minDimension * 0.55f)
+        },
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = tint,
+            modifier = Modifier.size(20.dp).graphicsLayer {
+                val p = beat.value
+                // the hub (and other round icons) turn; the rest do their own move
+                if (motion == IconMotion.SPIN) rotationZ = turn.value else applyIconMotion(motion, p)
+                val s = 1f + 0.09f * kotlin.math.sin(p * 2f * Math.PI.toFloat()).coerceAtLeast(0f)
+                scaleX *= s; scaleY *= s
+            }
+        )
     }
 }

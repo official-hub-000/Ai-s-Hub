@@ -185,7 +185,9 @@ data class AiModel(
     val baseName: String = "",
     val tier: String? = null,
     /** Whether the model reads images: false = text only (the chat warns about attached images), null = not known. */
-    val supportsImages: Boolean? = null
+    val supportsImages: Boolean? = null,
+    /** Costs nothing to use (OpenCode's free models, OpenRouter's ":free" ones, a free tier…). */
+    val isFree: Boolean = false
 ) {
     companion object {
         val DEFAULT_MODELS = emptyList<AiModel>()

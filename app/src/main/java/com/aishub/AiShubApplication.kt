@@ -80,6 +80,8 @@ class AiShubApplication : Application(), coil.ImageLoaderFactory {
         com.aishub.crash.CrashHandler.install(this)
         // the crash screen's own process needs none of the startup below
         if (com.aishub.crash.CrashHandler.isCrashProcess(this)) return
+        // Settings → Appearance → Animated icons
+        com.aishub.ui.components.IconMotionPrefs.init(this)
         // loads the saved server addresses, Remote mode and the SSH key into memory before anything connects
         com.aishub.data.preferences.AuthPreferences(this)
         // where chat pictures that arrive as data are kept as files (its trim runs in the background)

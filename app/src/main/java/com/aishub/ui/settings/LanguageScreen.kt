@@ -525,7 +525,7 @@ private fun SectionTitle(icon: ImageVector, title: String, about: String?, trail
             Box(
                 Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).background(primary.copy(alpha = 0.12f)),
                 contentAlignment = Alignment.Center
-            ) { Icon(icon, null, tint = primary, modifier = Modifier.size(18.dp)) }
+            ) { com.aishub.ui.components.AnimatedIcon(icon, null, tint = primary, modifier = Modifier.size(18.dp), seed = title) }
             Spacer(Modifier.width(10.dp))
             Text(title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).semantics { heading() })
             trailing()
