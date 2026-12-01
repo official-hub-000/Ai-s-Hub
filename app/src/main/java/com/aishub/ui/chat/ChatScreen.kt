@@ -3640,11 +3640,9 @@ fun ChatScreen(
         (isLocalToolsInstalled || com.aishub.data.local.LocalEnvironmentManager.isInstalled(context) || AuthPreferences.currentRemoteMode)
     val launcherStepPending = !hasSeenTerminalLauncherOnboarding && !isInFloatingWindow
     var setupSteps by remember { mutableStateOf(0) }
-    LaunchedEffect(agentStepPending, launcherStepPending) {
-        if (agentStepPending && launcherStepPending) setupSteps = 2
-    }
-    if (agentStepPending) {
-        com.aishub.ui.agents.AgentChoiceDialog(step = 1, total = if (launcherStepPending) 2 else 1) { viewModel.applyAgents(it) }
+    // OpenCode is the only agent now (AgentKind.AVAILABLE): nothing to choose, the first launch takes it at once
+    LaunchedEffect(agentStepPending) {
+        if (agentStepPending) viewModel.applyAgents(com.aishub.domain.model.AgentKind.AVAILABLE)
     }
     if (isApplyingAgents) {
         com.aishub.ui.agents.AgentsApplyingDialog()

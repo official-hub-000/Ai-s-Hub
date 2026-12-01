@@ -95,7 +95,7 @@ private val AGENT_OPTIONS get() = listOf(
 @Composable
 fun AgentSelector(selected: Set<AgentKind>, onSelect: (Set<AgentKind>) -> Unit, modifier: Modifier = Modifier, allowEmpty: Boolean = false) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        AGENT_OPTIONS.forEach { option ->
+        AGENT_OPTIONS.filter { it.agent in AgentKind.AVAILABLE }.forEach { option ->
             val isOn = option.agent in selected
             val accent = option.agent.accent()
             Surface(
@@ -159,7 +159,7 @@ fun AgentChoiceDialog(step: Int = 1, total: Int = 1, onConfirm: (Set<AgentKind>)
             // one mark per agent, two by two (fits the round icon)
             Box(Modifier.size(52.dp)) {
                 val corners = listOf(Alignment.TopStart, Alignment.TopEnd, Alignment.BottomStart, Alignment.BottomEnd)
-                AgentKind.entries.take(corners.size).forEachIndexed { i, agent ->
+                AgentKind.entries.filter { it in AgentKind.AVAILABLE }.take(corners.size).forEachIndexed { i, agent ->
                     AgentMark(agent, size = 28.dp, modifier = Modifier.align(corners[i]))
                 }
             }

@@ -21,8 +21,8 @@ class AgentPreferences(context: Context) {
     val hasChosen: StateFlow<Boolean> = _hasChosen.asStateFlow()
 
     /** Saves the agent selection (ignored when empty). */
-    fun setEnabled(agents: Set<AgentKind>) {
-        if (agents.isEmpty()) return
+    fun setEnabled(chosen: Set<AgentKind>) {
+        val agents = chosen.filter { it in AgentKind.AVAILABLE }.toSet().ifEmpty { AgentKind.AVAILABLE }
         prefs.edit().apply {
             AgentKind.entries.forEach { putBoolean(key(it), it in agents) }
             putBoolean(KEY_CHOSEN, true)
@@ -39,8 +39,10 @@ class AgentPreferences(context: Context) {
 
         private fun default(agent: AgentKind) = agent == AgentKind.AGY
 
+        // only the agents the app still offers ([AgentKind.AVAILABLE]): a removed one saved as on is off now
         private fun read(prefs: android.content.SharedPreferences): Set<AgentKind> =
-            AgentKind.entries.filter { prefs.getBoolean(key(it), default(it)) }.toSet().ifEmpty { setOf(AgentKind.AGY) }
+            AgentKind.entries.filter { it in AgentKind.AVAILABLE && prefs.getBoolean(key(it), default(it)) }.toSet()
+                .ifEmpty { AgentKind.AVAILABLE }
 
         /** The first-launch agent choice was made, read synchronously (the server does not start before it). */
         fun hasChosenSync(context: Context): Boolean =

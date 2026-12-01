@@ -168,7 +168,7 @@ fun AgentMemoryScreen(onOpenHistory: (() -> Unit)? = null) {
             Spacer(Modifier.height(10.dp))
             Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(horizontal = 14.dp, vertical = 4.dp)) {
-                    AgentKind.entries.forEach { agent ->
+                    AgentKind.entries.filter { it in AgentKind.AVAILABLE }.forEach { agent ->
                         val on = agent in agents
                         Row(
                             Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { AgentMemory.setAgent(agent, !on) }.semantics { role = Role.Switch; toggleableState = ToggleableState(on) }.padding(vertical = 2.dp),
