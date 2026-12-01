@@ -4,16 +4,12 @@ name: Offline AI probe
 # the app sets it up, and that the keyless free providers answer. Results are shown as notices on the run.
 on:
   workflow_dispatch:
-  push:
-    branches: [arena/2d943c37-ai-s-hub]
-    paths: [.github/workflows/offline-ai-probe.yml, scripts/offline_probe.py]
 
 permissions:
   contents: read
 
 jobs:
   free-endpoints:
-    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
