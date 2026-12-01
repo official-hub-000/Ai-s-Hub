@@ -55,6 +55,8 @@ object OfflineAi {
     const val BASE_URL = "http://127.0.0.1:$PORT/v1"
     const val PROVIDER_NAME = "Offline AI (this phone)"
     val CONTEXT_SIZES = listOf(4096, 8192, 16384, 32768)
+    /** Version of the server's start options; a server started with older ones is restarted (see detectRunning). */
+    private const val TUNING = 2
 
     // ------------------------------------------------------------------ catalog
 
@@ -192,6 +194,17 @@ object OfflineAi {
     private val _contextSize = MutableStateFlow(16384)
     val contextSize: StateFlow<Int> = _contextSize.asStateFlow()
 
+    private val _quick = MutableStateFlow(true)
+    /**
+     * Quick replies (on by default): in chats, the model only talks (no agent tools) and gets a short app context. A
+     * phone's CPU reads every word of the prompt before the first word of the answer, and OpenCode's tools alone are
+     * many thousands of words: with them a "hi" takes minutes, without them seconds.
+     */
+    val quickReplies: StateFlow<Boolean> = _quick.asStateFlow()
+    private val _thinking = MutableStateFlow(false)
+    /** The model thinks before it answers (models that can, like Gemma 4 and Qwen 3): better on hard questions, slower. */
+    val thinking: StateFlow<Boolean> = _thinking.asStateFlow()
+
     private val _toolsInstalled = MutableStateFlow(false)
     /** ffmpeg, ImageMagick, SoX, eSpeak and jq are installed, and the `offline-ai` command is written. */
     val toolsInstalled: StateFlow<Boolean> = _toolsInstalled.asStateFlow()
@@ -207,6 +220,8 @@ object OfflineAi {
         val p = a.getSharedPreferences("offline_ai", Context.MODE_PRIVATE)
         sp = p
         _contextSize.value = p.getInt("context", 16384)
+        _quick.value = p.getBoolean("quick", true)
+        _thinking.value = p.getBoolean("thinking", false)
         p.getString("catalog", null)?.let { runCatching { parseCatalog(it) } }
         scope.launch {
             rescanInstalled()
@@ -240,6 +255,54 @@ object OfflineAi {
         _contextSize.value = size
         sp?.edit()?.putInt("context", size)?.apply()
     }
+
+    /** Quick replies on/off: OpenCode is told again at once (no restart needed). */
+    fun setQuickReplies(on: Boolean) {
+        _quick.value = on
+        sp?.edit()?.putBoolean("quick", on)?.apply()
+        val m = runningModel() ?: return
+        scope.launch {
+            val note = connectOpenCode(m, _contextSize.value)
+            (_server.value as? Server.Running)?.takeIf { it.id == m.id }?.let { _server.value = it.copy(openCode = note) }
+        }
+    }
+
+    /** Thinking on/off: the running model restarts with it (llama-server takes it as a start option). */
+    fun setThinking(on: Boolean) {
+        _thinking.value = on
+        sp?.edit()?.putBoolean("thinking", on)?.apply()
+        runningModel()?.let { start(it) }
+    }
+
+    private fun runningModel(): Model? {
+        val s = _server.value as? Server.Running ?: return null
+        return _installed.value.firstOrNull { it.id == s.id }
+    }
+
+    /** [selectedModelId] (OpenCode's provider/model) is the model running on this phone, with Quick replies on. */
+    fun isQuickModel(selectedModelId: String?): Boolean {
+        if (app == null || !_quick.value || selectedModelId.isNullOrBlank()) return false
+        val s = _server.value as? Server.Running ?: return false
+        return selectedModelId.substringAfterLast('/') == s.id
+    }
+
+    /**
+     * Threads for llama.cpp: the phone's fast cores only. Its default (every core) makes the fast cores wait for the
+     * slow ones at each step, which on big.LITTLE phones is much slower than the fast cores alone.
+     */
+    private fun fastCores(): Int {
+        val all = Runtime.getRuntime().availableProcessors().coerceAtLeast(1)
+        val freqs = (0 until all).mapNotNull { i ->
+            runCatching { File("/sys/devices/system/cpu/cpu$i/cpufreq/cpuinfo_max_freq").readText().trim().toLong() }.getOrNull()
+        }
+        if (freqs.size < 2) return (all / 2).coerceIn(2, 4)
+        val top = freqs.max()
+        return freqs.count { it >= top * 0.75 }.coerceIn(2, 8).coerceAtMost(all)
+    }
+
+    /** What this phone's llama-server accepts (its --help), read once per start: options are only added when known. */
+    private suspend fun serverHelp(): String =
+        runCatching { sh("llama-server --help 2>&1 | head -c 300000", 30).output }.getOrDefault("")
 
     private fun appendLog(line: String) = _log.update { (it + line).takeLast(300) }
 
@@ -466,7 +529,10 @@ object OfflineAi {
     private fun detectRunning() {
         if (pidAlive() != null && healthy()) {
             val env = readEnv()
-            _server.value = Server.Running(env["OFFLINE_AI_MODEL"].orEmpty(), env["OFFLINE_AI_NAME"].orEmpty(), null)
+            val id = env["OFFLINE_AI_MODEL"].orEmpty()
+            _server.value = Server.Running(id, env["OFFLINE_AI_NAME"].orEmpty(), null)
+            // started by an older version, with slower options: start it again with the current ones
+            if (env["OFFLINE_AI_TUNING"] != TUNING.toString()) _installed.value.firstOrNull { it.id == id }?.let { start(it) }
         }
     }
 
@@ -496,11 +562,26 @@ object OfflineAi {
                     append("export OFFLINE_AI_CAPS=${q(caps)}\n")
                     append("export OFFLINE_AI_CONTEXT=$ctxSize\n")
                     append("export OFFLINE_AI_URL=${q(BASE_URL)}\n")
+                    append("export OFFLINE_AI_TUNING=$TUNING\n")
                 })
+                val help = serverHelp()
+                val threads = fastCores()
                 val args = buildString {
                     append("llama-server -m ${q(modelPath)}")
                     if (mmPath != null) append(" --mmproj ${q(mmPath)}")
                     append(" --host 127.0.0.1 --port $PORT -c $ctxSize --alias ${q(m.id)} --jinja")
+                    // the fast cores only, for answering and for reading the prompt
+                    append(" -t $threads")
+                    if ("--threads-batch" in help) append(" -tb $threads")
+                    // thinking off: the model answers at once instead of first writing (hidden) thoughts
+                    if (!_thinking.value) when {
+                        "--reasoning " in help || "--reasoning," in help || "-rea," in help -> append(" --reasoning off")
+                        "--reasoning-budget" in help -> append(" --reasoning-budget 0")
+                    }
+                    // reuse what was already read of a chat when only its end changed
+                    if ("--cache-reuse" in help) append(" --cache-reuse 256")
+                    // the saved prompts kept in RAM (default several GB, too much for a phone)
+                    if ("--cache-ram" in help) append(" --cache-ram 1024")
                 }
                 _server.value = Server.Starting(m.id, m.name, L.offlineAi.loadingModel)
                 appendLog("$ $args")
@@ -554,7 +635,8 @@ object OfflineAi {
         val client = OpenCodeBridgeClient()
         val model = OpenCodeCustomModel(
             id = m.id, name = "${m.name} (offline)", context_length = ctxSize.toLong(), max_output_tokens = 4096,
-            reasoning = "reasoning" in m.caps, no_tools = !m.agent, images = m.vision
+            // thinking on: its thoughts stream in the chat; Quick replies: no tools, so the prompt stays short
+            reasoning = _thinking.value, no_tools = !m.agent || _quick.value, images = m.vision
         )
         val existing = client.customProviders().getOrNull()?.firstOrNull { it.base_url.trimEnd('/') == BASE_URL || it.name == PROVIDER_NAME }
         val p = (existing ?: OpenCodeCustomProvider()).copy(

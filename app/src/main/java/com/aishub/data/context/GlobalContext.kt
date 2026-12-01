@@ -182,9 +182,20 @@ object GlobalContext {
         (if (e.title.isNotBlank()) "### ${e.title.trim()}\n" else "") + e.text.trim()
     }
 
-    /** The first-message context of a normal chat, or null when there is nothing to send. */
-    fun firstMessageBody(): String? {
+    /**
+     * The first-message context of a normal chat, or null when there is nothing to send. [compact]: a small model on
+     * this phone (Settings → Offline AI → Quick replies), which reads every word of it on the phone's CPU before it can
+     * answer: only a short note, the reply language and the user's own instructions.
+     */
+    fun firstMessageBody(compact: Boolean = false): String? {
         val parts = mutableListOf<String>()
+        if (compact) {
+            parts += COMPACT_NOTE
+            com.aishub.i18n.LanguageManager.aiReplyContext()?.let { parts += it }
+            val own = active().filter { !it.everyMessage }
+            if (own.isNotEmpty()) parts += "## The user's own instructions\n" + entriesBlock(own)
+            return parts.joinToString("\n\n")
+        }
         if (_builtInEnabled.value) parts += builtInText()
         // Settings → STEM & diagrams: the extra blocks this chat renders (normal chats only, not Jarvis)
         com.aishub.data.render.RenderBundle.promptSection(canReadFiles = canReadAppFiles)?.let { parts += it }
@@ -205,16 +216,19 @@ object GlobalContext {
     }
 
     /** Changes whenever the first-message context changes. */
-    fun fingerprint(): String = Integer.toHexString((firstMessageBody() ?: "").hashCode())
+    fun fingerprint(compact: Boolean = false): String = Integer.toHexString((firstMessageBody(compact) ?: "").hashCode())
+
+    private const val COMPACT_NOTE = "You are a helpful assistant running offline on the user's phone, inside the Ai'sHub app. " +
+        "Answer briefly and directly; use Markdown when it helps."
 
     /**
      * A normal chat message with the hidden context in front. [chatId]: the chat on screen (blank for a new one);
      * [hasEarlierMessages]: the chat already has messages. Returns the prompt and, when the first-message context was
      * included, its fingerprint (record it with [markSent] once the chat id is known).
      */
-    fun wrap(chatId: String?, hasEarlierMessages: Boolean, text: String): Pair<String, String?> {
-        val first = firstMessageBody()
-        val fp = fingerprint()
+    fun wrap(chatId: String?, hasEarlierMessages: Boolean, text: String, compact: Boolean = false): Pair<String, String?> {
+        val first = firstMessageBody(compact)
+        val fp = fingerprint(compact)
         val known = chatId?.takeIf { it.isNotBlank() }?.let { id -> synchronized(sent) { sent[id] } }
         // a chat whose first prompt was undone starts over, even while its old messages may still be listed
         val fresh = !hasEarlierMessages || known == RESTARTED

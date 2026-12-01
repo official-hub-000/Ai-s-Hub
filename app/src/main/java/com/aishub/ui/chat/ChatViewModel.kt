@@ -624,7 +624,9 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         val conv = currentConversation.value
         val hasEarlier = messages.value.any { m -> m.role == MessageRole.USER }
         // (not an Antigravity cloud chat: it runs in Google's cloud and cannot read the memory files)
-        if (!normal || conv == null || conv.cloudProjectId != null || !com.aishub.data.memory.AgentMemory.wants(conv.agent, chatId, hasEarlier)) {
+        if (!normal || conv == null || conv.cloudProjectId != null || !com.aishub.data.memory.AgentMemory.wants(conv.agent, chatId, hasEarlier) ||
+            // the phone's own small model (Offline AI, Quick replies): no memory text to read through first
+            (isOpenCodeActive && com.aishub.data.offline.OfflineAi.isQuickModel(openCodeBackend.selectedModelId.value))) {
             send(null)
             return
         }
@@ -685,7 +687,9 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     /** Settings → Agents → Global context, hidden in front of the message; a new chat is remembered once it has its id. */
     private fun withGlobalContext(chatId: String?, text: String): String {
         val hasEarlier = messages.value.any { m -> m.role == MessageRole.USER }
-        val (prompt, fingerprint) = com.aishub.data.context.GlobalContext.wrap(chatId, hasEarlier, text)
+        // the phone's own small model (Offline AI, Quick replies) gets a short context: it reads it all on the CPU first
+        val compact = isOpenCodeActive && com.aishub.data.offline.OfflineAi.isQuickModel(openCodeBackend.selectedModelId.value)
+        val (prompt, fingerprint) = com.aishub.data.context.GlobalContext.wrap(chatId, hasEarlier, text, compact)
         if (fingerprint != null && chatId.isNullOrBlank()) {
             viewModelScope.launch {
                 kotlinx.coroutines.withTimeoutOrNull(120_000) { currentConversation.first { !it?.id.isNullOrBlank() } }
