@@ -4639,6 +4639,8 @@
     "opencode.providers.noSignUpUpdate": "Update",
     "opencode.providers.noSignUpAdded": "{models} free models from {name} are in the model list now.",
     "opencode.providers.noSignUpFailed": "Could not add it: {message}",
+    "opencode.providers.failedModelsHidden": "{value} models that failed are hidden from the model list",
+    "opencode.providers.failedModelsShow": "Show again",
     "opencode.providers.getFreeKey": "Get free key",
     "opencode.providers.freeOpenrouter": "Dozens of free models (the ones ending in :free)",
     "opencode.providers.freeGoogle": "Gemini free tier with an AI Studio key",

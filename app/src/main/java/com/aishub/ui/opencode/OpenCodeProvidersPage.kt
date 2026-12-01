@@ -831,5 +831,19 @@ private fun NoSignUpFreeCard(backend: OpenCodeChatBackend) {
                 }
             }
         }
+        // models taken out of the picker after they failed (see OpenCodeChatBackend.onTurnFailed): can be tried again
+        val broken by backend.prefs.brokenModels.collectAsState()
+        if (broken.isNotEmpty()) {
+            HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    L.opencode.providers.failedModelsHidden(broken.size), fontSize = 11.sp, lineHeight = 14.sp,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f), modifier = Modifier.weight(1f)
+                )
+                TextButton(onClick = { backend.forgetFailedModels() }) {
+                    Text(L.opencode.providers.failedModelsShow, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
     }
 }

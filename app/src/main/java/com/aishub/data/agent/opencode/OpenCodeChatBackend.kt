@@ -516,6 +516,9 @@ class OpenCodeChatBackend(
         val cur = _selectedModelId.value
         if (cur.isBlank() || list.none { it.id == cur }) {
             val pick = prefs.model.value.takeIf { p -> list.any { it.id == p } }
+                // nothing picked yet: the free model known to work best (OpenCode's default is often a free model whose
+                // shared limit is used up)
+                ?: list.filter { it.isFree && rank(it.id) < FreeNoKeyProviders.BEST.size }.minByOrNull { rank(it.id) }?.id
                 ?: defaultModelId?.takeIf { d -> list.any { it.id == d } }
                 ?: list.firstOrNull()?.id.orEmpty()
             if (store.currentConversation.value?.agent != AgentKind.OPENCODE || store.currentConversation.value?.id !in createdSnapshot()) {
@@ -1314,7 +1317,14 @@ class OpenCodeChatBackend(
             resendLast(sid, null)
             return
         }
-        if (kind == Failure.BROKEN) prefs.addBrokenModel(failed) else resting[failed] = System.currentTimeMillis() + restMillis(err, kind)
+        val until = System.currentTimeMillis() + restMillis(err, kind)
+        when {
+            kind == Failure.BROKEN -> prefs.addBrokenModel(failed)
+            // OpenCode Zen's free limit (and a rejected account) counts every model of the provider together
+            err.str("type") == "provider.free-limit" || kind == Failure.ACCOUNT ->
+                _allModels.value.filter { providerOf(it.id) == providerOf(failed) }.forEach { resting[it.id] = until }
+            else -> resting[failed] = until
+        }
         val next = pickFallback(failed, otherProvider = kind == Failure.LIMIT || kind == Failure.ACCOUNT)
             ?: pickFallback(failed, otherProvider = false)
         if (next == null) {
