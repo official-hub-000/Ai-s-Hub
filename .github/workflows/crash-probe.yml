@@ -3,7 +3,7 @@ name: Crash probe
 on:
   push:
     branches: ['arena/2d943c37-ai-s-hub']
-    paths: ['.github/workflows/crash-probe.yml']
+    paths: ['.github/workflows/crash-probe.yml', 'probe.sh']
 jobs:
   probe:
     runs-on: ubuntu-latest
