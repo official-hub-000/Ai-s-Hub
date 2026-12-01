@@ -649,6 +649,8 @@ private fun FloatingPillIcon(icon: ImageVector, contentDescription: String, tint
                     drawCircle(tint.copy(alpha = 0.45f * (1f - q)), radius = r, style = Stroke(width = 1.4.dp.toPx() * (1f - q * 0.5f)))
                 }
             }
+            // a dot orbiting the hub with a fading tail (or the icon's own sparkle)
+            drawIconEffects(motion, if (motion == IconMotion.SPIN) turn.value / 360f else p, tint)
             // soft glow behind the nodes
             drawCircle(tint.copy(alpha = 0.10f + 0.08f * kotlin.math.sin(p * 2f * Math.PI.toFloat())), radius = size.minDimension * 0.55f)
         },

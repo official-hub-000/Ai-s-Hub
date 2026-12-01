@@ -8,6 +8,10 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
@@ -15,12 +19,23 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -120,137 +135,357 @@ fun motionForName(name: String): IconMotion = when (name) {
 
 /** Length of one loop (the move, then a rest) in ms. Steady moves (spin, float, glow, breathe) use the whole loop. */
 private fun periodOf(m: IconMotion): Int = when (m) {
-    IconMotion.SPIN -> 9000
-    IconMotion.FLOAT, IconMotion.GLOW -> 3200
-    IconMotion.BREATHE -> 3600
-    IconMotion.BLINK -> 2200
-    else -> 3400
+    IconMotion.SPIN -> 6000
+    IconMotion.FLOAT, IconMotion.GLOW -> 2600
+    IconMotion.BREATHE -> 2800
+    IconMotion.BLINK -> 1800
+    else -> 2700
 }
 
+/** Moves that run all the time (no rest in the loop). */
+private fun isSteady(m: IconMotion) = m == IconMotion.SPIN || m == IconMotion.FLOAT || m == IconMotion.GLOW || m == IconMotion.BREATHE
+
 /** Part of the loop the move takes (the rest of the loop the icon sits still). */
-private const val ACT = 0.38f
+private const val ACT = 0.5f
 
 private fun ease(x: Float): Float { val c = x.coerceIn(0f, 1f); return c * c * (3 - 2 * c) }
 
+/** Overshoots a little before settling: a springy 0 → 1. */
+private fun backOut(x: Float): Float {
+    val c = x.coerceIn(0f, 1f) - 1f
+    val s = 2.2f
+    return 1f + c * c * ((s + 1f) * c + s)
+}
+
 /** 0 → 1 → 0 inside the move, 0 while resting. */
-private fun bump(p: Float, a: Float = ACT): Float = if (p >= a) 0f else sin(PI.toFloat() * p / a)
+private fun bump(p: Float, a: Float = ACT): Float = if (p < 0f || p >= a) 0f else sin(PI.toFloat() * p / a)
 
 /** A swing that dies out: [cycles] back-and-forths inside the move, 0 while resting. */
 private fun wave(p: Float, cycles: Float, a: Float = ACT): Float {
-    if (p >= a) return 0f
+    if (p < 0f || p >= a) return 0f
     val q = p / a
     return sin(2f * PI.toFloat() * cycles * q) * (1f - q)
+}
+
+private val TAU = (2 * PI).toFloat()
+
+/** How "lit" the icon is at [p]: 0 at rest, up to 1 at the peak of its move (the tile glows with it). */
+fun iconEnergy(m: IconMotion, p: Float): Float = when {
+    m == IconMotion.NONE -> 0f
+    isSteady(m) -> 0.35f + 0.35f * (0.5f + 0.5f * sin(TAU * p))
+    else -> bump(p)
 }
 
 /** Sets the layer's transform for [m] at loop position [p] (0..1). */
 fun GraphicsLayerScope.applyIconMotion(m: IconMotion, p: Float) {
     val px = 1.dp.toPx()
     when (m) {
-        IconMotion.SPIN -> rotationZ = p * 360f
-        IconMotion.SPIN_STEP -> rotationZ = if (p < ACT) 360f * ease(p / ACT) else 0f
-        IconMotion.REWIND -> rotationZ = if (p < ACT) -360f * ease(p / ACT) else 0f
-        IconMotion.WOBBLE -> rotationZ = 16f * wave(p, 2f)
-        IconMotion.SWING -> { transformOrigin = TransformOrigin(0.5f, 0f); rotationZ = 22f * wave(p, 2.5f) }
+        IconMotion.SPIN -> { rotationZ = p * 360f; val s = 1f + 0.08f * sin(TAU * p * 2f); scaleX = s; scaleY = s }
+        IconMotion.SPIN_STEP -> { rotationZ = if (p < ACT) 360f * backOut(p / ACT) else 0f; val s = 1f + 0.22f * bump(p); scaleX = s; scaleY = s }
+        IconMotion.REWIND -> { rotationZ = if (p < ACT) -360f * backOut(p / ACT) else 0f; val s = 1f + 0.18f * bump(p); scaleX = s; scaleY = s }
+        IconMotion.WOBBLE -> { rotationZ = 26f * wave(p, 2.5f); val s = 1f + 0.18f * bump(p); scaleX = s; scaleY = s }
+        IconMotion.SWING -> { transformOrigin = TransformOrigin(0.5f, 0f); rotationZ = 34f * wave(p, 3f) }
         IconMotion.HAMMER -> {
             transformOrigin = TransformOrigin(0.15f, 0.9f)
-            // lift, strike, small rebound
+            // lift, strike, rebound, strike again
             rotationZ = if (p < ACT) {
                 val q = p / ACT
                 when {
-                    q < 0.45f -> -28f * ease(q / 0.45f)
-                    q < 0.6f -> -28f + 34f * ease((q - 0.45f) / 0.15f)
-                    else -> 6f * (1f - ease((q - 0.6f) / 0.4f))
+                    q < 0.3f -> -40f * ease(q / 0.3f)
+                    q < 0.4f -> -40f + 50f * ease((q - 0.3f) / 0.1f)
+                    q < 0.6f -> 10f - 35f * ease((q - 0.4f) / 0.2f)
+                    q < 0.7f -> -25f + 33f * ease((q - 0.6f) / 0.1f)
+                    else -> 8f * (1f - ease((q - 0.7f) / 0.3f))
                 }
             } else 0f
         }
         IconMotion.BOUNCE -> {
-            val hop = if (p < ACT) abs(sin(2f * PI.toFloat() * p / ACT)) * (1f - 0.4f * p / ACT) else 0f
-            translationY = -4.5f * px * hop
+            val q = p / ACT
+            val hop = if (p < ACT) abs(sin(TAU * q * 1.5f)) * (1f - 0.5f * q) else 0f
+            translationY = -8f * px * hop
             transformOrigin = TransformOrigin(0.5f, 1f)
-            scaleY = 1f - 0.08f * (1f - hop) * (if (p < ACT) 1f else 0f) * bump(p)
+            // squash on landing, stretch in the air
+            val squash = if (p < ACT && hop < 0.25f) (0.25f - hop) * 1.2f else 0f
+            scaleY = 1f + 0.12f * hop - squash
+            scaleX = 1f - 0.06f * hop + squash
         }
-        IconMotion.PULSE -> { val s = 1f + 0.16f * bump(p); scaleX = s; scaleY = s }
+        IconMotion.PULSE -> { val s = 1f + 0.32f * bump(p) * (1f + 0.3f * sin(TAU * 3f * p / ACT)); scaleX = s; scaleY = s }
         IconMotion.HEARTBEAT -> {
-            val s = 1f + 0.18f * (bump(p, 0.12f) + if (p in 0.16f..0.3f) bump(p - 0.16f, 0.14f) * 0.8f else 0f)
+            val s = 1f + 0.34f * (bump(p, 0.12f) + bump(p - 0.17f, 0.14f) * 0.85f)
             scaleX = s; scaleY = s
         }
-        IconMotion.FLOAT -> { translationY = 2.2f * px * sin(2f * PI.toFloat() * p); translationX = 0.8f * px * cos(2f * PI.toFloat() * p) }
+        IconMotion.FLOAT -> { translationY = 3.6f * px * sin(TAU * p); translationX = 1.4f * px * cos(TAU * p); rotationZ = 6f * sin(TAU * p) }
         IconMotion.RISE, IconMotion.DROP -> {
             val dir = if (m == IconMotion.RISE) -1f else 1f
-            val h = ACT / 2f
+            val h = ACT * 0.45f
             when {
-                p < h -> { val q = ease(p / h); translationY = dir * 7f * px * q; alpha = 1f - q }
-                p < ACT -> { val q = ease((p - h) / h); translationY = -dir * 7f * px * (1f - q); alpha = q }
-                else -> { translationY = 0f; alpha = 1f }
+                p < h -> { val q = ease(p / h); translationY = dir * 12f * px * q; alpha = 1f - q; scaleY = 1f + 0.2f * q }
+                p < ACT -> {
+                    val q = (p - h) / (ACT - h)
+                    translationY = -dir * 12f * px * (1f - backOut(q)); alpha = ease(q * 1.5f)
+                }
+                else -> {}
             }
         }
         IconMotion.SHAKE -> {
             val on = if (p < ACT * 0.8f) (1f - p / (ACT * 0.8f)) else 0f
-            translationX = 1.6f * px * sin(2f * PI.toFloat() * 9f * p / ACT) * on
-            rotationZ = 6f * sin(2f * PI.toFloat() * 9f * p / ACT + 1.2f) * on
+            translationX = 2.8f * px * sin(TAU * 11f * p / ACT) * on
+            rotationZ = 12f * sin(TAU * 11f * p / ACT + 1.2f) * on
+            val s = 1f + 0.1f * on; scaleX = s; scaleY = s
         }
-        IconMotion.BLINK -> alpha = if (p < 0.5f && ((p / 0.125f).toInt() % 2 == 1)) 0.3f else 1f
-        IconMotion.TYPE -> { scaleX = 1f + 0.18f * abs(wave(p, 2f)); translationX = 0.6f * px * wave(p, 4f) }
-        IconMotion.FLIP -> { cameraDistance = 12f * density; rotationY = if (p < ACT) 360f * ease(p / ACT) else 0f }
-        IconMotion.TILT -> { transformOrigin = TransformOrigin(0.5f, 0.9f); rotationZ = 14f * wave(p, 1.5f) }
+        IconMotion.BLINK -> {
+            val off = p < 0.6f && ((p / 0.1f).toInt() % 2 == 1)
+            alpha = if (off) 0.2f else 1f
+            val s = if (off) 0.92f else 1f + 0.08f * bump(p, 0.6f); scaleX = s; scaleY = s
+        }
+        IconMotion.TYPE -> { scaleX = 1f + 0.32f * abs(wave(p, 2.5f)); translationX = 1.2f * px * wave(p, 5f); scaleY = 1f + 0.1f * bump(p) }
+        IconMotion.FLIP -> { cameraDistance = 10f * density; rotationY = if (p < ACT) 360f * backOut(p / ACT) else 0f; val s = 1f + 0.15f * bump(p); scaleX = s; scaleY = s }
+        IconMotion.TILT -> {
+            transformOrigin = TransformOrigin(0.5f, 0.9f); rotationZ = 22f * wave(p, 2f)
+            translationY = -2.5f * px * bump(p); val s = 1f + 0.12f * bump(p); scaleX = s; scaleY = s
+        }
         IconMotion.ROCKET -> {
             val h = ACT * 0.55f
             when {
                 p < h -> {
                     val q = p / h
-                    val lift = q * q
-                    translationX = 8f * px * lift + 0.7f * px * sin(60f * q)
-                    translationY = -8f * px * lift
+                    // rumble on the pad, then blast off up and to the right
+                    val lift = if (q < 0.3f) 0f else ((q - 0.3f) / 0.7f).let { it * it }
+                    translationX = 14f * px * lift + 1.2f * px * sin(80f * q) * (1f - lift)
+                    translationY = -14f * px * lift + 0.6f * px * cos(70f * q) * (1f - lift)
                     alpha = 1f - lift
+                    val s = 1f + 0.15f * (1f - lift) * ease(q / 0.3f); scaleX = s; scaleY = s
                 }
                 p < ACT -> {
-                    val q = ease((p - h) / (ACT - h))
-                    translationX = -7f * px * (1f - q); translationY = 7f * px * (1f - q); alpha = q
+                    val q = (p - h) / (ACT - h)
+                    val e = backOut(q)
+                    translationX = -10f * px * (1f - e); translationY = 10f * px * (1f - e); alpha = ease(q * 1.6f)
                 }
-                else -> { translationX = 0f; translationY = 0f; alpha = 1f }
-            }
-        }
-        IconMotion.TWINKLE -> { val b = bump(p); scaleX = 1f + 0.22f * b; scaleY = 1f + 0.22f * b; rotationZ = 18f * wave(p, 1f) }
-        IconMotion.FLASH -> {
-            alpha = if (p < ACT) (if (((p / ACT) * 6f).toInt() % 2 == 1) 0.35f else 1f) else 1f
-            val s = 1f + 0.14f * bump(p); scaleX = s; scaleY = s
-        }
-        IconMotion.CRAWL -> {
-            val on = if (p < ACT) 1f else 0f
-            translationX = 2.4f * px * sin(2f * PI.toFloat() * 2f * p / ACT) * on
-            rotationZ = 10f * sin(2f * PI.toFloat() * 4f * p / ACT) * on
-        }
-        IconMotion.SLIDE -> translationX = 3f * px * wave(p, 2f)
-        IconMotion.NOD -> { transformOrigin = TransformOrigin(0.5f, 1f); scaleY = 1f - 0.18f * bump(p); scaleX = 1f + 0.06f * bump(p) }
-        IconMotion.REV -> { rotationZ = 20f * wave(p, 2.5f) }
-        IconMotion.TAP -> {
-            val b = bump(p, 0.14f) + if (p in 0.2f..0.34f) bump(p - 0.2f, 0.14f) else 0f
-            val s = 1f - 0.16f * b; scaleX = s; scaleY = s; translationY = 1.2f * px * b
-        }
-        IconMotion.GLOW -> alpha = 0.62f + 0.38f * (0.5f + 0.5f * cos(2f * PI.toFloat() * p))
-        IconMotion.BREATHE -> { val s = 1f + 0.06f * sin(2f * PI.toFloat() * p); scaleX = s; scaleY = s }
-        IconMotion.PUZZLE -> {
-            val h = ACT / 2f
-            when {
-                p < h -> { val q = ease(p / h); translationX = -5f * px * q; rotationZ = -14f * q }
-                p < ACT -> { val q = ease((p - h) / h); translationX = -5f * px * (1f - q); rotationZ = -14f * (1f - q); val s = 1f + 0.12f * bump(p - h, h); scaleX = s; scaleY = s }
                 else -> {}
             }
         }
-        IconMotion.TALK -> { val s = 1f + 0.12f * (if (p < ACT) abs(sin(2f * PI.toFloat() * 2f * p / ACT)) else 0f); scaleX = s; scaleY = s }
-        IconMotion.KEY -> rotationZ = if (p < ACT) -40f * sin(PI.toFloat() * ease(p / ACT)) else 0f
-        IconMotion.SHINE -> { cameraDistance = 12f * density; rotationY = 32f * wave(p, 1.5f); val s = 1f + 0.08f * bump(p); scaleX = s; scaleY = s }
-        IconMotion.JIGGLE -> { rotationZ = 9f * wave(p, 3f); val s = 1f - 0.1f * bump(p); scaleX = s; scaleY = s }
-        IconMotion.SWIRL -> { transformOrigin = TransformOrigin(0.5f, 0.95f); rotationZ = 13f * wave(p, 2.5f) }
-        IconMotion.ENTER -> {
+        IconMotion.TWINKLE -> { val b = bump(p); scaleX = 1f + 0.4f * b; scaleY = 1f + 0.4f * b; rotationZ = if (p < ACT) 180f * ease(p / ACT) else 0f }
+        IconMotion.FLASH -> {
+            val flick = p < ACT && (((p / ACT) * 8f).toInt() % 2 == 1)
+            alpha = if (flick) 0.25f else 1f
+            val s = 1f + 0.3f * bump(p); scaleX = s; scaleY = s
+            translationX = if (flick) 1f * px else 0f
+        }
+        IconMotion.CRAWL -> {
+            val on = if (p < ACT) 1f else 0f
+            translationX = 4.5f * px * sin(TAU * 2f * p / ACT) * on
+            translationY = -1.2f * px * abs(sin(TAU * 6f * p / ACT)) * on
+            rotationZ = 16f * sin(TAU * 4f * p / ACT) * on
+        }
+        IconMotion.SLIDE -> { translationX = 5f * px * wave(p, 2.5f); scaleX = 1f + 0.15f * abs(wave(p, 2.5f)) }
+        IconMotion.NOD -> {
+            transformOrigin = TransformOrigin(0.5f, 1f)
+            val b = bump(p, ACT / 2f) + bump(p - ACT / 2f, ACT / 2f)
+            scaleY = 1f - 0.28f * b; scaleX = 1f + 0.14f * b
+        }
+        IconMotion.REV -> {
+            // revs up to the right, wobbles back
+            rotationZ = if (p < ACT) { val q = p / ACT; 45f * sin(PI.toFloat() * ease(q)) + 8f * sin(TAU * 6f * q) * (1f - q) } else 0f
+            val s = 1f + 0.12f * bump(p); scaleX = s; scaleY = s
+        }
+        IconMotion.TAP -> {
+            val b = bump(p, 0.12f) + bump(p - 0.18f, 0.12f)
+            val s = 1f - 0.26f * b; scaleX = s; scaleY = s; translationY = 2.5f * px * b
+            rotationZ = -10f * b
+        }
+        IconMotion.GLOW -> {
+            alpha = 0.5f + 0.5f * (0.5f + 0.5f * cos(TAU * p))
+            val s = 1f + 0.1f * (0.5f + 0.5f * cos(TAU * p)); scaleX = s; scaleY = s
+        }
+        IconMotion.BREATHE -> { val s = 1f + 0.12f * sin(TAU * p); scaleX = s; scaleY = s; rotationZ = 5f * sin(TAU * p * 0.5f) }
+        IconMotion.PUZZLE -> {
             val h = ACT / 2f
             when {
-                p < h -> { val q = ease(p / h); translationX = 6f * px * q; alpha = 1f - q }
-                p < ACT -> { val q = ease((p - h) / h); translationX = -6f * px * (1f - q); alpha = q }
-                else -> { translationX = 0f; alpha = 1f }
+                p < h -> { val q = ease(p / h); translationX = -8f * px * q; translationY = -3f * px * q; rotationZ = -25f * q }
+                p < ACT -> {
+                    val q = backOut((p - h) / h)
+                    translationX = -8f * px * (1f - q); translationY = -3f * px * (1f - q); rotationZ = -25f * (1f - q)
+                    val s = 1f + 0.25f * bump(p - h, h); scaleX = s; scaleY = s
+                }
+                else -> {}
             }
         }
-        IconMotion.EYE -> { scaleY = if (p < 0.1f) 1f - 0.9f * sin(PI.toFloat() * p / 0.1f) else 1f }
+        IconMotion.TALK -> {
+            val s = 1f + 0.22f * (if (p < ACT) abs(sin(TAU * 2.5f * p / ACT)) else 0f); scaleX = s; scaleY = s
+            rotationZ = 8f * wave(p, 2.5f)
+        }
+        IconMotion.KEY -> {
+            rotationZ = if (p < ACT) -70f * sin(PI.toFloat() * ease(p / ACT)) else 0f
+            translationX = 2f * px * bump(p); val s = 1f + 0.15f * bump(p); scaleX = s; scaleY = s
+        }
+        IconMotion.SHINE -> { cameraDistance = 10f * density; rotationY = 50f * wave(p, 1.5f); val s = 1f + 0.2f * bump(p); scaleX = s; scaleY = s }
+        IconMotion.JIGGLE -> { rotationZ = 16f * wave(p, 3.5f); val s = 1f - 0.2f * bump(p, ACT / 2f) + 0.2f * bump(p - ACT / 2f, ACT / 2f); scaleX = s; scaleY = s }
+        IconMotion.SWIRL -> { transformOrigin = TransformOrigin(0.5f, 0.95f); rotationZ = 22f * wave(p, 3f); val s = 1f + 0.1f * bump(p); scaleX = s; scaleY = s }
+        IconMotion.ENTER -> {
+            val h = ACT * 0.45f
+            when {
+                p < h -> { val q = ease(p / h); translationX = 11f * px * q; alpha = 1f - q; scaleX = 1f + 0.25f * q }
+                p < ACT -> { val q = (p - h) / (ACT - h); translationX = -11f * px * (1f - backOut(q)); alpha = ease(q * 1.5f) }
+                else -> {}
+            }
+        }
+        IconMotion.EYE -> {
+            val blink = bump(p, 0.1f) + bump(p - 0.16f, 0.1f)
+            scaleY = 1f - 0.92f * blink
+            translationX = 2f * px * (if (p in 0.3f..0.45f) sin(TAU * (p - 0.3f) / 0.15f) else 0f)
+        }
+        IconMotion.NONE -> {}
+    }
+}
+
+/**
+ * The extra sparkle drawn around a moving icon (not turned with it): rings, sparks, sound waves, rocket smoke,
+ * a dot orbiting a turning icon, speed lines, impact bursts… [r] is the icon's half size.
+ */
+fun DrawScope.drawIconEffects(m: IconMotion, p: Float, tint: Color) {
+    val c = center
+    val r = size.minDimension / 2f
+    val stroke = 1.6.dp.toPx()
+    val q = (p / ACT).coerceIn(0f, 1f)
+    val acting = p < ACT
+    fun ring(t: Float, from: Float = 0.8f, to: Float = 1.9f, a: Float = 0.55f) {
+        if (t <= 0f || t >= 1f) return
+        drawCircle(tint.copy(alpha = a * (1f - t)), radius = r * (from + (to - from) * t), center = c, style = Stroke(stroke * (1.4f - t)))
+    }
+    fun spark(x: Float, y: Float, s: Float) {
+        if (s <= 0f) return
+        val len = r * 0.42f * s
+        val col = tint.copy(alpha = (0.95f * s).coerceIn(0f, 1f))
+        val o = Offset(c.x + x * r, c.y + y * r)
+        drawLine(col, Offset(o.x - len, o.y), Offset(o.x + len, o.y), stroke, StrokeCap.Round)
+        drawLine(col, Offset(o.x, o.y - len), Offset(o.x, o.y + len), stroke, StrokeCap.Round)
+        drawCircle(col, radius = stroke * 0.9f * s, center = o)
+    }
+    fun burst(t: Float, rays: Int = 8, a: Float = 0.8f) {
+        if (t <= 0f || t >= 1f) return
+        val col = tint.copy(alpha = a * (1f - t))
+        for (i in 0 until rays) {
+            val ang = TAU * i / rays + 0.3f
+            val d0 = r * (1.05f + 0.6f * t)
+            val d1 = d0 + r * 0.35f * (1f - t)
+            drawLine(col, Offset(c.x + cos(ang) * d0, c.y + sin(ang) * d0), Offset(c.x + cos(ang) * d1, c.y + sin(ang) * d1), stroke, StrokeCap.Round)
+        }
+    }
+    when (m) {
+        IconMotion.PULSE, IconMotion.FLIP, IconMotion.SHINE -> { if (acting) { ring(q * 1.3f); ring(q * 1.3f - 0.3f) } }
+        IconMotion.HEARTBEAT -> { ring(p / 0.35f, a = 0.7f); ring((p - 0.17f) / 0.35f, a = 0.6f) }
+        IconMotion.GLOW, IconMotion.BREATHE -> ring((p * 1.25f) % 1f, from = 0.9f, to = 1.7f, a = 0.35f)
+        IconMotion.TALK -> if (acting) {
+            // sound waves out of both sides
+            for (k in 0..2) {
+                val t = (q * 1.6f - k * 0.25f)
+                if (t in 0f..1f) {
+                    val rr = r * (1.0f + 0.35f * k + 0.25f * t)
+                    val col = tint.copy(alpha = 0.75f * (1f - t))
+                    drawArc(col, -40f, 80f, false, Offset(c.x - rr, c.y - rr), Size(rr * 2, rr * 2), style = Stroke(stroke, cap = StrokeCap.Round))
+                    drawArc(col, 140f, 80f, false, Offset(c.x - rr, c.y - rr), Size(rr * 2, rr * 2), style = Stroke(stroke, cap = StrokeCap.Round))
+                }
+            }
+        }
+        IconMotion.TWINKLE, IconMotion.FLASH, IconMotion.KEY -> if (acting) {
+            spark(-1.05f, -0.85f, bump(q, 0.6f))
+            spark(1.05f, -0.55f, bump(q - 0.2f, 0.6f))
+            spark(0.8f, 1.0f, bump(q - 0.4f, 0.6f))
+        }
+        IconMotion.SPIN, IconMotion.SPIN_STEP, IconMotion.REWIND, IconMotion.REV -> {
+            // a dot (and its fading tail) orbiting the icon
+            val dir = if (m == IconMotion.REWIND) -1f else 1f
+            val base = when (m) {
+                IconMotion.SPIN -> p * TAU * 2f
+                else -> if (acting) dir * TAU * ease(q) else 0f
+            } - PI.toFloat() / 2f
+            val a = if (m == IconMotion.SPIN) 0.85f else bump(p) * 0.95f
+            if (a > 0.02f) for (k in 0..4) {
+                val ang = base - dir * k * 0.22f
+                val rr = r * 1.32f
+                drawCircle(tint.copy(alpha = a * (1f - k / 5f)), radius = stroke * (1.3f - k * 0.18f), center = Offset(c.x + cos(ang) * rr, c.y + sin(ang) * rr))
+            }
+        }
+        IconMotion.ROCKET -> if (acting) {
+            // smoke puffs left behind at the launch spot
+            for (k in 0..3) {
+                val t = (q * 1.8f - k * 0.18f)
+                if (t in 0f..1f) {
+                    val d = r * (0.6f + 0.9f * t)
+                    drawCircle(tint.copy(alpha = 0.55f * (1f - t)), radius = r * (0.12f + 0.2f * t), center = Offset(c.x - d * 0.7f + k * 2f, c.y + d * 0.7f))
+                }
+            }
+        }
+        IconMotion.RISE, IconMotion.DROP -> if (acting) {
+            val dir = if (m == IconMotion.RISE) -1f else 1f
+            for (k in 0..2) {
+                val t = (q * 1.5f - k * 0.2f)
+                if (t in 0f..1f) {
+                    val x = c.x + (k - 1) * r * 0.9f
+                    val y0 = c.y - dir * r * 0.9f + dir * r * 2.0f * t
+                    drawLine(tint.copy(alpha = 0.7f * (1f - t)), Offset(x, y0), Offset(x, y0 + dir * r * 0.4f), stroke, StrokeCap.Round)
+                }
+            }
+        }
+        IconMotion.BOUNCE, IconMotion.TAP, IconMotion.NOD, IconMotion.PUZZLE, IconMotion.JIGGLE -> {
+            if (acting) burst((q - 0.45f) / 0.5f, a = 0.75f)
+        }
+        IconMotion.HAMMER -> if (acting) { burst((q - 0.4f) / 0.3f, 6); burst((q - 0.7f) / 0.3f, 6, 0.6f) }
+        IconMotion.SHAKE, IconMotion.CRAWL -> if (acting) {
+            // little vibration marks on both sides
+            val a = 0.7f * bump(q, 1f)
+            for (side in listOf(-1f, 1f)) for (k in 0..1) {
+                val x = c.x + side * r * (1.25f + 0.3f * k)
+                val on = ((q * 12f).toInt() + k) % 2 == 0
+                if (on) drawLine(tint.copy(alpha = a), Offset(x, c.y - r * 0.35f), Offset(x, c.y + r * 0.35f), stroke, StrokeCap.Round)
+            }
+        }
+        IconMotion.BLINK -> {
+            // a cursor bar under the icon
+            if (p < 0.6f && ((p / 0.1f).toInt() % 2 == 0)) {
+                drawLine(tint.copy(alpha = 0.85f), Offset(c.x + r * 0.95f, c.y + r * 0.2f), Offset(c.x + r * 0.95f, c.y + r * 1.0f), stroke * 1.2f, StrokeCap.Round)
+            }
+        }
+        IconMotion.TYPE -> if (acting) {
+            // typing dots
+            for (k in 0..2) {
+                val s = bump(q - k * 0.18f, 0.5f)
+                if (s > 0f) drawCircle(tint.copy(alpha = 0.9f * s), radius = stroke * 1.1f * s, center = Offset(c.x - r * 0.5f + k * r * 0.5f, c.y + r * 1.3f))
+            }
+        }
+        IconMotion.SLIDE, IconMotion.ENTER -> if (acting) {
+            // speed lines trailing on the left
+            val a = 0.7f * bump(q, 1f)
+            for (k in 0..2) {
+                val y = c.y + (k - 1) * r * 0.5f
+                val len = r * (0.35f + 0.25f * ((k + 1) % 2))
+                drawLine(tint.copy(alpha = a), Offset(c.x - r * 1.5f, y), Offset(c.x - r * 1.5f + len, y), stroke, StrokeCap.Round)
+            }
+        }
+        IconMotion.SWIRL -> if (acting) {
+            // bubbles rising out of the flask
+            for (k in 0..2) {
+                val t = q * 1.4f - k * 0.22f
+                if (t in 0f..1f) drawCircle(
+                    tint.copy(alpha = 0.75f * (1f - t)), radius = stroke * (0.8f + 0.6f * t),
+                    center = Offset(c.x + (k - 1) * r * 0.35f + sin(t * 9f) * r * 0.12f, c.y - r * (0.6f + 1.0f * t))
+                )
+            }
+        }
+        IconMotion.WOBBLE, IconMotion.SWING, IconMotion.TILT -> if (acting) {
+            // two swoosh arcs following the swing
+            val a = 0.6f * bump(q, 1f)
+            val rr = r * 1.35f
+            val sweep = 40f
+            drawArc(tint.copy(alpha = a), -90f - sweep - 20f, sweep, false, Offset(c.x - rr, c.y - rr), Size(rr * 2, rr * 2), style = Stroke(stroke, cap = StrokeCap.Round))
+            drawArc(tint.copy(alpha = a), -90f + 20f, sweep, false, Offset(c.x - rr, c.y - rr), Size(rr * 2, rr * 2), style = Stroke(stroke, cap = StrokeCap.Round))
+        }
+        IconMotion.FLOAT -> {
+            // a soft shadow under the floating icon that shrinks as it rises
+            val up = 0.5f + 0.5f * sin(TAU * p)
+            drawOval(tint.copy(alpha = 0.25f - 0.12f * up), topLeft = Offset(c.x - r * (0.7f - 0.2f * up), c.y + r * 1.15f), size = Size(r * 2f * (0.7f - 0.2f * up), r * 0.28f))
+        }
+        IconMotion.EYE -> ring((p - 0.3f) / 0.4f, a = 0.45f)
         IconMotion.NONE -> {}
     }
 }
@@ -273,14 +508,16 @@ fun rememberIconMotionPhase(motion: IconMotion, seed: String, enabled: Boolean =
 
 /** Modifier that animates any icon/content with [motion] (no-op while animated icons are off). */
 @Composable
-fun Modifier.iconMotion(motion: IconMotion, seed: String, enabled: Boolean = true): Modifier {
+fun Modifier.iconMotion(motion: IconMotion, seed: String, enabled: Boolean = true, effects: Color? = null): Modifier {
     val phase = rememberIconMotionPhase(motion, seed, enabled) ?: return this
-    // the phase is read inside the layer block: only the layer redraws each frame, nothing recomposes
-    return this.graphicsLayer { applyIconMotion(motion, phase.value) }
+    // the phase is read inside the draw/layer blocks: only those redraw each frame, nothing recomposes
+    return this
+        .then(if (effects != null) Modifier.drawBehind { drawIconEffects(motion, phase.value, effects) } else Modifier)
+        .graphicsLayer { applyIconMotion(motion, phase.value) }
 }
 
 /**
- * Drop-in for [Icon] that moves the way the icon's meaning works (see [motionFor]).
+ * Drop-in for [Icon] that moves the way the icon's meaning works (see [motionFor]), with its sparkle around it.
  * [motion] overrides the automatic pick; [seed] (default: the icon name) spreads the start times.
  */
 @Composable
@@ -291,7 +528,81 @@ fun AnimatedIcon(
     tint: Color = LocalContentColor.current,
     motion: IconMotion = motionFor(imageVector),
     seed: String = imageVector.name,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    effects: Boolean = true
 ) {
-    Icon(imageVector, contentDescription, modifier.iconMotion(motion, seed, enabled), tint = tint)
+    Icon(imageVector, contentDescription, modifier.iconMotion(motion, seed, enabled, if (effects) tint else null), tint = tint)
+}
+
+/**
+ * An icon in its soft colored tile (the settings rows' look), fully alive: the icon does its move with its sparkle,
+ * the tile lights up and glows around its edge at the peak of the move, and a streak of light sweeps across it.
+ */
+@Composable
+fun AnimatedIconTile(
+    icon: ImageVector,
+    tint: Color,
+    modifier: Modifier = Modifier,
+    tileSize: Dp = 32.dp,
+    iconSize: Dp = 19.dp,
+    corner: Dp = 9.dp,
+    baseAlpha: Float = 0.14f,
+    seed: String = icon.name,
+    contentDescription: String? = null,
+    motion: IconMotion = motionFor(icon)
+) {
+    val shape = RoundedCornerShape(corner)
+    val phase = rememberIconMotionPhase(motion, seed)
+    if (phase == null) {
+        Box(modifier.size(tileSize).clip(shape).background(tint.copy(alpha = baseAlpha)), contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription, Modifier.size(iconSize), tint = tint)
+        }
+        return
+    }
+    Box(
+        modifier
+            .size(tileSize)
+            // glow just outside the tile at the peak of the move
+            .drawBehind {
+                val e = iconEnergy(motion, phase.value)
+                if (e > 0.02f) {
+                    val cr = corner.toPx()
+                    for (k in 1..3) {
+                        val g = k * 1.4.dp.toPx()
+                        drawRoundRect(
+                            tint.copy(alpha = 0.16f * e / k), topLeft = Offset(-g, -g), size = Size(size.width + 2 * g, size.height + 2 * g),
+                            cornerRadius = CornerRadius(cr + g, cr + g)
+                        )
+                    }
+                }
+            }
+            .clip(shape)
+            .drawBehind {
+                val p = phase.value
+                val e = iconEnergy(motion, p)
+                // the tile lights up with the move
+                drawRect(tint.copy(alpha = (baseAlpha + 0.2f * e).coerceAtMost(0.5f)))
+                // a diagonal streak of light sweeping across once per loop
+                val sweep = ((p + 0.85f) % 1f) / 0.3f
+                if (sweep in 0f..1f) {
+                    val w = size.width
+                    val x = -w * 0.6f + sweep * w * 2.2f
+                    drawRect(
+                        Brush.linearGradient(
+                            listOf(Color.Transparent, Color.White.copy(alpha = 0.28f), Color.Transparent),
+                            start = Offset(x - w * 0.35f, 0f), end = Offset(x + w * 0.35f, size.height * 0.6f)
+                        )
+                    )
+                }
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            icon, contentDescription,
+            Modifier.size(iconSize)
+                .drawBehind { drawIconEffects(motion, phase.value, tint) }
+                .graphicsLayer { applyIconMotion(motion, phase.value) },
+            tint = tint
+        )
+    }
 }

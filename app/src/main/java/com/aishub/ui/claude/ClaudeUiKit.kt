@@ -61,10 +61,7 @@ fun ClaudeNavCard(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
     ) {
         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(tint.copy(alpha = 0.12f)),
-                contentAlignment = Alignment.Center
-            ) { com.aishub.ui.components.AnimatedIcon(icon, null, tint = tint, modifier = Modifier.size(22.dp), seed = title) }
+            com.aishub.ui.components.AnimatedIconTile(icon, tint, tileSize = 40.dp, iconSize = 22.dp, corner = 10.dp, baseAlpha = 0.12f, seed = title)
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text(title, fontSize = 14.5.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
