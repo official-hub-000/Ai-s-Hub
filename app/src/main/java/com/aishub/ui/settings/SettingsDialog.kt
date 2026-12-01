@@ -1022,10 +1022,17 @@ private fun MainSettingsMenu(
     val petJson by petPrefs.petSettingsJson.collectAsState(initial = "")
     val petValue = if (!petOn) L.common.off else com.aishub.ui.components.pet.PetSettings.fromJson(petJson).let { it.look().name(it.kind) }
 
+    // Android 13+ blocks some permissions for apps installed from a file: a red row on top until it is unblocked
+    val restrictedBlocked = rememberRestrictedSettingsBlocked()
     SettingsRowList(
         scrollState = scrollState,
         cardBg = cardBg,
         groups = listOf(
+            if (restrictedBlocked) listOf(
+                SettingsRowItem(Icons.Outlined.GppMaybe, c.danger, L.settings.restricted.rowTitle, L.settings.restricted.rowValue, c.danger) {
+                    onNavigate(SettingsSection.ANDROID_AUTOMATION)
+                }
+            ) else emptyList(),
             listOf(
                 row(SettingsSection.THEMES, Icons.Outlined.Palette, c.accentPink, com.aishub.theme.ThemeManager.current.name),
                 row(SettingsSection.LANGUAGE, Icons.Outlined.Translate, c.accentTeal,
@@ -6801,6 +6808,9 @@ private fun DataProtectionSubScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        // the uninstall protection is a device admin, which Android blocks the same way for apps installed from a file
+        RestrictedSettingsCard()
+
         // Banner info
         Surface(
             shape = RoundedCornerShape(14.dp),

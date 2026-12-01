@@ -8456,6 +8456,25 @@
     "settings.languageTexts.filterMissing": "Filter chip: texts not translated yet",
     "settings.language.use": "Button: show the app in this language",
     "settings.language.getMore": "Section title: community translations to download",
-    "settings.language.sendGit": "Keep languages/{code}/<id>.json as it is: it is a file path"
+    "settings.language.sendGit": "Keep languages/{code}/<id>.json as it is: it is a file path",
+    "settings.restricted.title": "Android is blocking some of Ai'sHub's permissions",
+    "settings.restricted.about": "Ai'sHub was installed from a file, so Android 13 and newer block its \"restricted settings\" until you allow them: the Accessibility service (Android Automation, Jarvis taps and screen reading), the uninstall protection in Data Loss Protection, and a few other special permissions. Their switches are grey or say \"Restricted setting\", and the features that need them don't work. Allow it once and it stays allowed.",
+    "settings.restricted.quickFix": "Quick fix (one tap)",
+    "settings.restricted.quickFixAbout": "Uses the access picked in Settings → ADB Connect. ADB works on the phone itself with Wireless debugging (no PC needed), or use Shizuku or root.",
+    "settings.restricted.unblockWith": "Unblock with {label}",
+    "settings.restricted.unblocking": "Unblocking…",
+    "settings.restricted.unblocked": "Restricted settings are allowed now. Turn on the permissions again.",
+    "settings.restricted.setUpAdb": "Set up ADB Connect",
+    "settings.restricted.byHand": "Or by hand",
+    "settings.restricted.step1": "Tap Try the switch, then tap Ai'sHub's switch. Android shows \"Restricted setting\": tap OK. This makes Android add the option used in step 2.",
+    "settings.restricted.step1Done": "Done: Android now shows the option in App info.",
+    "settings.restricted.tryTheSwitch": "Try the switch",
+    "settings.restricted.step2": "Open App info, tap ⋮ at the top right, then Allow restricted settings, and confirm with your PIN or fingerprint.",
+    "settings.restricted.openAppInfo": "Open App info",
+    "settings.restricted.openAndroidAppInfo": "Android's App info",
+    "settings.restricted.step3": "Come back here. This card goes away when it worked; then turn on Android Automation and the other permissions again.",
+    "settings.restricted.xiaomiNote": "Xiaomi, Redmi and POCO: the phone's own App info page often has no ⋮ option. Use Android's App info instead, or the quick fix above.",
+    "settings.restricted.rowTitle": "Unblock restricted settings",
+    "settings.restricted.rowValue": "Fix"
   }
 }
