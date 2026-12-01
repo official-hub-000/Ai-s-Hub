@@ -62,10 +62,7 @@ internal fun ChrootSection(
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (icon != null) {
-                    Box(
-                        Modifier.size(32.dp).clip(RoundedCornerShape(9.dp)).background(tint.copy(alpha = 0.13f)),
-                        contentAlignment = Alignment.Center
-                    ) { com.aishub.ui.components.AnimatedIcon(icon, null, tint = tint, modifier = Modifier.size(18.dp)) }
+                    com.aishub.ui.components.AnimatedIconTile(icon, tint, iconSize = 18.dp, baseAlpha = 0.13f)
                     Spacer(Modifier.width(10.dp))
                 }
                 Column(Modifier.weight(1f)) {

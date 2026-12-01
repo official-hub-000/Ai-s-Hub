@@ -95,12 +95,7 @@ private fun SettingsRow(item: SettingsRowItem) {
             .padding(start = 14.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            Modifier.size(32.dp).clip(RoundedCornerShape(9.dp)).background(item.tint.copy(alpha = 0.14f)),
-            contentAlignment = Alignment.Center
-        ) {
-            com.aishub.ui.components.AnimatedIcon(item.icon, null, tint = item.tint, modifier = Modifier.size(19.dp), seed = item.title)
-        }
+        com.aishub.ui.components.AnimatedIconTile(item.icon, item.tint, seed = item.title)
         Spacer(Modifier.width(14.dp))
         Text(
             item.title, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = onSurface,

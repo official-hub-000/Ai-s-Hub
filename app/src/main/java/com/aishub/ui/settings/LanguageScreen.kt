@@ -522,10 +522,7 @@ private fun SectionTitle(icon: ImageVector, title: String, about: String?, trail
     val primary = MaterialTheme.colorScheme.primary
     Column(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 48.dp)) {
-            Box(
-                Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).background(primary.copy(alpha = 0.12f)),
-                contentAlignment = Alignment.Center
-            ) { com.aishub.ui.components.AnimatedIcon(icon, null, tint = primary, modifier = Modifier.size(18.dp), seed = title) }
+            com.aishub.ui.components.AnimatedIconTile(icon, primary, iconSize = 18.dp, corner = 10.dp, baseAlpha = 0.12f, seed = title)
             Spacer(Modifier.width(10.dp))
             Text(title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).semantics { heading() })
             trailing()

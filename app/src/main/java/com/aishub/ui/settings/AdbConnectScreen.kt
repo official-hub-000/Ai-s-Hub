@@ -450,9 +450,7 @@ private fun HeaderCard(
 ) {
     Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = cardBg), border = cardBorder) {
         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).background(tint.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
-                com.aishub.ui.components.AnimatedIcon(icon, null, tint = tint, modifier = Modifier.size(26.dp))
-            }
+            com.aishub.ui.components.AnimatedIconTile(icon, tint, tileSize = 48.dp, iconSize = 26.dp, corner = 12.dp, baseAlpha = 0.12f)
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold)
@@ -477,9 +475,7 @@ private fun StatusCard(state: AdbConnectManager.State, cardBg: Color, cardBorder
     }
     Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = cardBg), border = cardBorder) {
         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).background(tint.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
-                com.aishub.ui.components.AnimatedIcon(icon, null, tint = tint, modifier = Modifier.size(26.dp))
-            }
+            com.aishub.ui.components.AnimatedIconTile(icon, tint, tileSize = 48.dp, iconSize = 26.dp, corner = 12.dp, baseAlpha = 0.12f)
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold)
