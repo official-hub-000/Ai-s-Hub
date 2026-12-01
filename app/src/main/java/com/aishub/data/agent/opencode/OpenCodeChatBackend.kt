@@ -458,12 +458,17 @@ class OpenCodeChatBackend(
      */
     private fun addFreeNoKeyOnce() {
         if (prefs.freeNoKeyVersion >= FreeNoKeyProviders.VERSION) return
+        // the first version added every gateway by itself, the slow ones too: those come out once
+        val firstVersionAdded = prefs.freeNoKeyAutoAdded && prefs.freeNoKeyVersion == 0
         prefs.freeNoKeyVersion = FreeNoKeyProviders.VERSION
         backendScope.launch {
             val saved = client.customProviders().getOrNull()
             if (saved == null) { prefs.freeNoKeyVersion = 0; return@launch }
             var changed = 0
-            saved.filter { FreeNoKeyProviders.isRetired(it) }.forEach { p ->
+            saved.filter { c ->
+                FreeNoKeyProviders.isRetired(c) ||
+                    (firstVersionAdded && FreeNoKeyProviders.ALL.any { !it.autoAdd && FreeNoKeyProviders.saved(listOf(c), it) != null })
+            }.forEach { p ->
                 client.deleteCustomProvider(p.id).onSuccess { changed++ }
             }
             FreeNoKeyProviders.ALL.filter { it.autoAdd }.forEach { p ->

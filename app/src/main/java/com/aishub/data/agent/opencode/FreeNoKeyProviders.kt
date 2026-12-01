@@ -3,8 +3,8 @@ package com.aishub.data.agent.opencode
 /**
  * Free AI that works without an account or key: OpenAI-compatible gateways whose free models answer anonymous
  * requests in a real OpenCode chat (checked by `.github/workflows/offline-ai-probe.yml`, `agentfree`: Kilo answers with
- * tools and no Authorization header at all, and refuses a made-up key; OVHcloud's anonymous sandbox answers with its open
- * models at 2 requests a minute). Added as custom providers without a key (the bridge then sends no Authorization
+ * tools and no Authorization header at all, and refuses a made-up key: its 12 free models each finished a chat with tools
+ * in 3-15 s; OVHcloud's anonymous sandbox answers with its open models too, but at 2 requests a minute). Added as custom providers without a key (the bridge then sends no Authorization
  * header): by themselves ([autoAdd], [VERSION]), and with one tap in Settings > OpenCode > Providers.
  */
 object FreeNoKeyProviders {
@@ -78,7 +78,10 @@ object FreeNoKeyProviders {
             OpenCodeCustomModel("Olala-v1.0-mini-7A1B", "Olala mini (free)", context_length = 32_768)
         ),
         isFree = { !OVH_NOT_CHAT.containsMatchIn(it) },
-        preferred = "DeepSeek-V4.1-Flash-1017"
+        preferred = "DeepSeek-V4.1-Flash-1017",
+        // 2 requests a minute: an OpenCode turn with tools (several requests) took over 100 s with every model in the
+        // CI probe, so it is offered, not added by itself
+        autoAdd = false
     )
 
     val ALL = listOf(KILO, OVH)
@@ -100,12 +103,19 @@ object FreeNoKeyProviders {
      * switch after a failure tries these first ("model" part of the id, without the provider).
      */
     val BEST = listOf(
+        // Kilo, all with tools, seconds per turn (probe run 46742384754)
         "nvidia/nemotron-3.5-super-vl:free",
-        "DeepSeek-V4.1-Flash-1017",
-        "gpt-oss-120b",
+        "kilo-auto/free",
+        "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "reflection/beam-free",
+        "openrouter/free",
         "nvidia/nemotron-3.5-lightning:free",
-        "Qwen3.5-397B-A17B",
-        "reflection/beam-free"
+        "baidu/ernie-5.5-flash-preview:free",
+        "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        "stealth/glyph-cluster",
+        "recursive/flint-v1.0:free",
+        "particle-ai/particle-1:free",
+        "liquid/lfm-3-1.7b:free"
     )
 
     fun saved(list: List<OpenCodeCustomProvider>, p: Preset): OpenCodeCustomProvider? =
