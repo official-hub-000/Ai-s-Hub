@@ -1,0 +1,1216 @@
+{
+  "manifest_version": 3,
+  "id": "facebook-automation",
+  "name": "Facebook Automation & SEO Studio",
+  "version": "1.8.5",
+  "description": "Pre-Trained Phone (Desktop-on-Phone www.facebook.com & Mobile Touch m.facebook.com) and Desktop Facebook Automation Engine (v1.8.5): Dedicated Feed Posts (Text/Photo/Carousel/Video), Anti-Comment Firewall (strictly never posts into comments), Reels (/reels/create + automatic mobile fallback + video event dispatch), Stories (/stories/create Photo/Video with overlay story_text & Text Story), Real Video/Reel Thumbnail & Cover Uploader, Multiline Formatted Caption Engine (Title + Description + Bullets + CTA + 3-6 #Hashtags), and Zero-Overthinking 1-Call Dispatch, and built-in DeepX Google Flow engine for AI thumbnails, Reel covers and post designs (login check → Agent/Standard question, reliable Agent <-> Standard switching → autopilot, automatic Agent fallback on unusual-activity blocks).",
+  "author": "Dipesh Kr Yadav",
+  "icon": "icon.png",
+  "icons": {
+    "16": "icon.png",
+    "32": "icon.png",
+    "48": "icon.png",
+    "128": "icon.png"
+  },
+  "permissions": [
+    "tabs",
+    "scripting",
+    "debugger",
+    "cookies",
+    "storage",
+    "alarms",
+    "downloads",
+    "aishubFiles"
+  ],
+  "host_permissions": [
+    "*://*.facebook.com/*",
+    "*://*.fb.com/*",
+    "*://*.instagram.com/*",
+    "*://*.messenger.com/*",
+    "*://facebook.com/*",
+    "https://*.google.com/*",
+    "https://aisandbox-pa.googleapis.com/*",
+    "https://flow.google.com/*",
+    "https://labs.google.com/*",
+    "https://labs.google/*"
+  ],
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "worker": "worker.js",
+  "mcp_tools": [
+    {
+      "name": "fb_status",
+      "description": "Check Facebook Automation status, automatically open Facebook in the Ai'sHub browser if not open, and verify one-time login state. NOTE: Do NOT call fb_status before fb_publish—call fb_publish directly in 1 step! If logged_in is false (action_required='ONE_TIME_LOGIN_REQUIRED'), tell the user once to sign in to Facebook in the open Ai'sHub browser tab and STOP immediately.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "open_browser": {
+            "type": "boolean",
+            "description": "Automatically open Facebook in the Ai'sHub browser if no Facebook tab is currently open (default: true)."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "fb_login_status",
+      "description": "Open Facebook (https://www.facebook.com/) in the Ai'sHub browser if not open, verify active login session (cookies + DOM), and persist one-time login state. IMPORTANT: If logged_in is false, Facebook is already open on the login screen in the Ai'sHub browser—ask the user once for their one-time login and STOP immediately (do not loop).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "open_browser": {
+            "type": "boolean",
+            "description": "Open and focus Facebook in the Ai'sHub browser if not already open (default: true)."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "fb_open_browser",
+      "description": "Explicitly open and focus Facebook inside the Ai'sHub browser (feed, reels composer, story creator, or specific page/group) and check one-time login readiness.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "view": {
+            "type": "string",
+            "enum": [
+              "feed",
+              "reels",
+              "stories",
+              "profile",
+              "page",
+              "business_suite"
+            ],
+            "description": "Target Facebook section to open in the Ai'sHub browser (default: 'feed')."
+          },
+          "target_id": {
+            "type": "string",
+            "description": "Optional Page ID, Group ID, or custom Facebook URL."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "fb_publish",
+      "description": "1-STEP FEED PUBLISHER (Text, Photo, Carousel, Feed Video — also routes Reel/Story if post_type specifies). NOTE: Prefer `fb_publish_reel` for Facebook Reels and `fb_publish_story` for Facebook Stories! ALWAYS include `title`, formatted multiline `caption` (Title -> blank line -> Description/Quote -> Bullets -> CTA, keeping \\n\\n line breaks), and 3-6 `hashtags`. For Feed Videos (`post_type=\"video\"`), pass `thumbnail_path` and it will be uploaded inside Edit Video -> Thumbnail (NEVER attached as a second feed photo). For Photos (`post_type=\"photo\"`), combine `media_paths` + deep `caption` + `title` + 3-6 `hashtags` in ONE call.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Scroll-stopping viral Title / Headline for the post, photo, video, or reel (auto-crafted if omitted)."
+          },
+          "caption": {
+            "type": "string",
+            "description": "Senior Social Media Manager caption combining a deep quote, 2-3 punchy micro-insights, and an engaging question CTA (auto-crafted if omitted or short)."
+          },
+          "hashtags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "List of 3-6 targeted hashtags (e.g. ['#Mindset', '#Growth']). Automatically appended to the caption."
+          },
+          "media_paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "List of file paths to photos or videos (supports /sdcard/..., ~/..., absolute paths, or ['latest'] to automatically attach the newest photo/video on the device)."
+          },
+          "thumbnail_path": {
+            "type": "string",
+            "description": "Optional path (local or file:// URI) to custom JPG/PNG/WebP thumbnail for Feed Video (`post_type=\"video\"`) or Reel. Uploaded via Edit Video -> Thumbnail / Reel Cover panel (never attached as extra feed photo). If missing for video/reel, ask user to provide one or generate via AI Image Model (`fb_thumbnail_prompt`)."
+          },
+          "post_type": {
+            "type": "string",
+            "enum": [
+              "text",
+              "photo",
+              "carousel",
+              "video",
+              "reel",
+              "story"
+            ],
+            "description": "Format of the Facebook upload: 'photo', 'carousel', 'video', 'reel', 'story', or 'text'. Always set 'photo' when uploading a photo!"
+          },
+          "target_type": {
+            "type": "string",
+            "enum": [
+              "profile",
+              "page",
+              "group"
+            ],
+            "description": "Where to publish: 'profile' (personal feed), 'page' (managed page), or 'group'."
+          },
+          "target_id": {
+            "type": "string",
+            "description": "Optional Page ID/slug or Group ID."
+          },
+          "first_comment": {
+            "type": "string",
+            "description": "Optional first comment (e.g. external resource link) to post immediately after publishing."
+          },
+          "story_text": {
+            "type": "string",
+            "description": "Short overlay text (<=120 chars) used ONLY when post_type='story' (Stories have no caption/hashtag field)."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "fb_publish_reel",
+      "description": "DEDICATED FACEBOOK REELS PUBLISHER (`https://www.facebook.com/reels/create` + automatic mobile Feed fallback). Use THIS tool whenever the user asks to post/upload a Facebook Reel! Supports `video_path` (local/file:///'latest'), custom cover `thumbnail_path` (applied in the Reel Cover/Thumbnail panel before Publish), `title`, formatted multiline `caption` description (`\\n\\n` spacing preserved), and 3-6 `hashtags`.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "video_path": {
+            "type": "string",
+            "description": "Path to the vertical MP4/MOV video file (supports /sdcard/..., ~/..., absolute paths, or 'latest')."
+          },
+          "title": {
+            "type": "string",
+            "description": "Viral Reel title / hook headline."
+          },
+          "caption": {
+            "type": "string",
+            "description": "Reel caption body with hook, quote, and CTA."
+          },
+          "hashtags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "List of 3-6 targeted hashtags (auto-appended if not already in caption)."
+          },
+          "thumbnail_path": {
+            "type": "string",
+            "description": "Custom JPG/PNG/WebP cover image uploaded in the Reel Edit/Cover panel. If not provided, ask the user whether to supply one or generate via AI Image Model (`fb_thumbnail_prompt`)."
+          },
+          "target_type": {
+            "type": "string",
+            "enum": [
+              "profile",
+              "page"
+            ],
+            "description": "Target profile or managed page (default: 'profile')."
+          },
+          "target_id": {
+            "type": "string",
+            "description": "Optional Page ID if publishing to a page."
+          }
+        },
+        "required": [
+          "video_path"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "fb_publish_story",
+      "description": "DEDICATED FACEBOOK STORIES PUBLISHER (`https://www.facebook.com/stories/create`). Use THIS tool whenever the user asks to upload a Photo Story, Video Story, or Text Story! Supports `media_path` (image/video or 'latest'; omit for a Text Story) and optional short `story_text` overlay (clicked into 'Add text' -> 'Done', <=120 chars). Note: Stories do NOT have feed captions or hashtags.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "media_path": {
+            "type": "string",
+            "description": "Local or file:// path (or 'latest') to photo/video for Photo/Video Story. Omit to publish a Text Story."
+          },
+          "story_text": {
+            "type": "string",
+            "description": "Short overlay text (Photo/Video Story 'Add text') or full message for Text Story. Max 120 chars for media overlay."
+          },
+          "caption": {
+            "type": "string",
+            "description": "Legacy fallback text if `story_text` is omitted (first line used; Stories do not support feed captions or hashtags)."
+          },
+          "target_type": {
+            "type": "string",
+            "enum": [
+              "profile",
+              "page"
+            ],
+            "default": "profile"
+          },
+          "target_id": {
+            "type": "string",
+            "description": "Optional profile or page ID."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "fb_thumbnail_prompt",
+      "description": "Craft an ultra-detailed, creative Master Art Direction prompt for generating a high-CTR clickbait thumbnail using an AI Image Model (Nano Banana Pro / Google Flow / image-generator subagent). STRICT MANDATE: NEVER use Python (PIL/Pillow/OpenCV) to generate thumbnails! Always pass this tool's prompt to the AI Image Model to render the thumbnail. Then generate the image with deepx_generate in THIS plugin (Google login check → ask Agent Mode or Standard → download:true) and pass files[0].path as thumbnail_path.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string",
+            "description": "Core topic or subject of the video/reel/post."
+          },
+          "title_hook": {
+            "type": "string",
+            "description": "Dominant 2-4 word bold hook text to render in the thumbnail (e.g. 'STOP DOING THIS', 'SECRET REVEALED')."
+          },
+          "subtitle": {
+            "type": "string",
+            "description": "Short 3-6 word subtitle badge text explaining what it is about."
+          },
+          "archetype": {
+            "type": "string",
+            "enum": [
+              "surreal_metaphor",
+              "tactile_workspace",
+              "classical_fusion",
+              "kinetic_blueprint",
+              "retro_modern",
+              "macro_texture",
+              "minimalist_monolith"
+            ],
+            "description": "Creative visual archetype for the AI Image Model (default: 'surreal_metaphor')."
+          },
+          "aspect_ratio": {
+            "type": "string",
+            "enum": [
+              "16:9",
+              "9:16",
+              "4:5",
+              "1:1"
+            ],
+            "description": "Thumbnail aspect ratio: '9:16' for Reels/Stories, '16:9' for landscape video, '4:5' for feed portrait."
+          }
+        },
+        "required": [
+          "topic"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "fb_resume_pending",
+      "description": "Resume and execute any pending Facebook upload task (post, reel, story, edit, delete, comment) after the user has completed their one-time login in the Ai'sHub browser.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "fb_schedule",
+      "description": "Schedule a Facebook post, carousel, video, reel, or story for future publication. Enforces Title + formatted multiline Description + 3-6 #Hashtags for feed/video/reel posts, or clean `story_text` for Stories.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Viral post/video/reel title."
+          },
+          "caption": {
+            "type": "string",
+            "description": "Post caption."
+          },
+          "hashtags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "List of 3-6 targeted hashtags."
+          },
+          "run_at_timestamp": {
+            "type": "number",
+            "description": "Unix epoch timestamp (seconds) or ISO time when the post should publish."
+          },
+          "media_paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "List of file paths to media (or ['latest'])."
+          },
+          "thumbnail_path": {
+            "type": "string",
+            "description": "Optional path to AI-Image-Model-generated or custom thumbnail."
+          },
+          "post_type": {
+            "type": "string",
+            "enum": [
+              "text",
+              "photo",
+              "carousel",
+              "video",
+              "reel",
+              "story"
+            ],
+            "description": "Post format."
+          },
+          "target_type": {
+            "type": "string",
+            "enum": [
+              "profile",
+              "page",
+              "group"
+            ],
+            "description": "Target destination."
+          },
+          "target_id": {
+            "type": "string",
+            "description": "Optional target Page or Group ID."
+          },
+          "story_text": {
+            "type": "string",
+            "description": "Short overlay text if post_type='story'."
+          }
+        },
+        "required": [
+          "run_at_timestamp"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "fb_edit_post",
+      "description": "Re-edit an existing Facebook post caption via 3-dots DOM menu automation in the Ai'sHub browser.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "post_url_or_id": {
+            "type": "string",
+            "description": "URL or identifier of the post to edit (or 'latest' for the most recent post on profile)."
+          },
+          "new_caption": {
+            "type": "string",
+            "description": "New caption text to replace the existing post content."
+          }
+        },
+        "required": [
+          "post_url_or_id",
+          "new_caption"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "fb_delete_post",
+      "description": "Delete a Facebook post or move it to trash via 3-dots menu automation in the Ai'sHub browser.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "post_url_or_id": {
+            "type": "string",
+            "description": "URL or identifier of the post to delete (or 'latest' for the most recent post)."
+          }
+        },
+        "required": [
+          "post_url_or_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "fb_list_posts",
+      "description": "List published, scheduled, awaiting-login, or failed posts from local storage and database.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "description": "Number of records to return (default 15)."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "published",
+              "scheduled",
+              "awaiting_login",
+              "failed",
+              "pending"
+            ],
+            "description": "Filter by post status."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "fb_seo_generate",
+      "description": "Generate a complete algorithm-optimized viral Facebook package: Title, 1-line Hook, Deep Quote, 3-4 punchy Micro-Bullets, Engagement CTA, 3-6 targeted Hashtags, Alt-Text, First-Comment Link, AND a detailed AI Image Model Thumbnail Prompt.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string",
+            "description": "Core subject or idea of the post."
+          },
+          "key_takeaways": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Optional bullet points to highlight."
+          },
+          "link_url": {
+            "type": "string",
+            "description": "Optional outbound link to place in first comment."
+          },
+          "aspect_ratio": {
+            "type": "string",
+            "enum": [
+              "16:9",
+              "9:16",
+              "4:5",
+              "1:1"
+            ],
+            "description": "Aspect ratio for the AI Image Model thumbnail prompt (default: '9:16' for Reels, '16:9' for Video)."
+          }
+        },
+        "required": [
+          "topic"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "fb_audit_caption",
+      "description": "Audit a post caption for Facebook algorithmic penalties (missing title/hook, missing hashtags, outbound links in body, hashtag stuffing, wall-of-text density).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "caption": {
+            "type": "string",
+            "description": "Caption text to audit."
+          }
+        },
+        "required": [
+          "caption"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "fb_comments",
+      "description": "Post a comment (e.g. first comment with external link) or reply on a Facebook post in the Ai'sHub browser.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "post_url_or_id": {
+            "type": "string",
+            "description": "URL or identifier of the target post (or 'latest' for active post)."
+          },
+          "comment_text": {
+            "type": "string",
+            "description": "Comment text to submit."
+          }
+        },
+        "required": [
+          "post_url_or_id",
+          "comment_text"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "fb_doctor",
+      "description": "Self-diagnose Facebook automation environment, Ai'sHub browser tab state, one-time login persistence, debugger readiness, and anti-duplicate guardrails.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "deepx_generate",
+      "description": "AI images/videos for Facebook (thumbnails, Reel covers, post designs, short clips) through the built-in DeepX Google Flow engine. Checks the Google Flow login first (LOGIN_REQUIRED → tell the user to sign in, stop). If generation_mode is missing it returns ASK_GENERATION_MODE: ask 'Agent Mode or Standard mode (without Agent)?' and call again. Pass download:true and use files[0].path from deepx_job_status as thumbnail_path/media_paths. Standard mode auto-switches to Agent Mode on Google 'unusual activity' blocks; Agent Mode sends ≤24 prompts per part back-to-back. Never ask the user to generate in Google Flow manually.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "generation_mode": {
+            "type": "string",
+            "description": "REQUIRED answer from the user: 'agent' (Google Flow Agent Mode) or 'standard' (without Agent). Never guess: if the user has not chosen for this request, omit it and the tool returns ASK_GENERATION_MODE so you can ask.",
+            "enum": [
+              "agent",
+              "standard"
+            ]
+          },
+          "media_type": {
+            "type": "string",
+            "description": "'image' or 'video'. Pass it explicitly when known.",
+            "enum": [
+              "image",
+              "video"
+            ]
+          },
+          "prompt": {
+            "type": "string",
+            "description": "One prompt, or a bulk request like '100 images of vintage cars' / '1 to 500 number designs' (auto-expanded)."
+          },
+          "prompts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "List of prompts, one output item each (any length; Agent Mode splits into parts of ≤24, Standard mode accepts ≤500)."
+          },
+          "script_text": {
+            "type": "string",
+            "description": "Storyboard/script; scenes separated by blank lines (or numbered lines). Use auto_breakdown for raw stories."
+          },
+          "auto_breakdown": {
+            "type": "boolean",
+            "description": "Analyze a raw story into scenes with @handles before generating."
+          },
+          "aspect_ratio": {
+            "type": "string",
+            "description": "Aspect ratio. Video supports 16:9 / 9:16.",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1",
+              "4:3",
+              "3:4"
+            ]
+          },
+          "model": {
+            "type": "string",
+            "description": "Model shortcut for the media type (e.g. 'Nano Banana 2.1', 'Nano Banana Pro', 'Omni Flash 1.2', 'Veo 3.1 - Quality')."
+          },
+          "image_model": {
+            "type": "string",
+            "description": "Image model (Agent: Nano Banana 2.1/Pro/2 Lite/Imagen 3; Standard: Nano Banana 2.1/Pro/2 Lite)."
+          },
+          "video_model": {
+            "type": "string",
+            "description": "Video model (Agent: Omni Flash 1.2/Omni 1.1 Flash/Veo 3.1 Quality/Fast/Lite; Standard: Omni 1.1 Flash/Veo 3.1 Lite/Fast/Quality)."
+          },
+          "duration": {
+            "type": "integer",
+            "description": "Video seconds (Omni 4/6/8/10, Veo 8)."
+          },
+          "count": {
+            "type": "integer",
+            "description": "Standard mode: outputs per prompt (1–4).",
+            "minimum": 1,
+            "maximum": 4
+          },
+          "quality": {
+            "type": "string",
+            "description": "Agent settings quality hint: 720p, 1080p, 2k, 4k."
+          },
+          "references": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Standard mode: reference media IDs, @handles or local image paths."
+          },
+          "no_references": {
+            "type": "boolean",
+            "description": "Do not attach reference images."
+          },
+          "max_per_part": {
+            "type": "integer",
+            "description": "Agent Mode items per pasted part (max 24, default 24).",
+            "minimum": 1,
+            "maximum": 24
+          },
+          "total_count": {
+            "type": "integer",
+            "description": "Explicit total for a single subject prompt (e.g. 100)."
+          },
+          "range_start": {
+            "type": "integer",
+            "description": "Range start for numbered sets (default 1)."
+          },
+          "range_end": {
+            "type": "integer",
+            "description": "Range end for numbered sets (e.g. 1000)."
+          },
+          "custom_instructions": {
+            "type": "string",
+            "description": "Agent Mode: persistent custom instructions to sync before pasting (defaults to DeepX Master Autopilot Director)."
+          },
+          "style_lock": {
+            "type": "string",
+            "description": "Shared style sentence appended to every Agent part for consistency."
+          },
+          "auto_fallback": {
+            "type": "boolean",
+            "description": "Standard mode: switch to Agent Mode automatically when Google shows an unusual-activity / extension / captcha block (default true)."
+          },
+          "autopilot": {
+            "type": "boolean",
+            "description": "Agent Mode: auto-approve credit cards and answer Flow Agent questions (default true)."
+          },
+          "download": {
+            "type": "boolean",
+            "description": "Agent Mode: download new media to ~/flow-media when finished."
+          },
+          "project_id": {
+            "type": "string",
+            "description": "Target Flow project (default: current)."
+          },
+          "new_project": {
+            "type": "boolean",
+            "description": "Standard mode: create a new project first."
+          },
+          "title": {
+            "type": "string",
+            "description": "Title for new_project."
+          },
+          "part_timeout_sec": {
+            "type": "integer",
+            "description": "Agent Mode: max seconds to wait for one part before sending the next (default 480 image / 900 video)."
+          },
+          "wait_seconds": {
+            "type": "integer",
+            "description": "Seconds to wait before returning (0–45). Poll deepx_job_status afterwards.",
+            "minimum": 0,
+            "maximum": 45
+          },
+          "dry_run": {
+            "type": "boolean",
+            "description": "Standard mode: prepare and guard-block the request without spending credits."
+          },
+          "download_concurrency": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12,
+            "description": "Parallel downloads per part (default 8). Each part downloads while the next part generates."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "deepx_job_status",
+      "description": "Poll any DeepX job (Agent Mode queue, standard batch, auto-fallback) by job_id. Waits up to wait_seconds (default 30, max 50) for completion. Shows parts done, stage, media_ids and fallback_job when standard mode was switched to Agent Mode.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "description": "Job id from deepx_generate or another tool."
+          },
+          "job_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Several job ids."
+          },
+          "wait_seconds": {
+            "type": "integer",
+            "description": "0–50 seconds to wait.",
+            "minimum": 0,
+            "maximum": 50
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "deepx_check_login",
+      "description": "Check that a Google account is signed in to Google Flow in the Ai'sHub browser (opens Flow if needed). If not signed in it returns LOGIN_REQUIRED with one message to tell the user; otherwise continue with the task.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "deepx_status",
+      "description": "One-call readiness check: Google Flow tab, sign-in, project, Agent pill state, running jobs and whether standard mode was recently blocked. Opens Flow in the Ai'sHub browser if needed. Call at most once per session; never before deepx_generate.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "deepx_cancel_job",
+      "description": "Cancel a DeepX job (Agent Mode queue or standard batch) and its children. Omit job_id to cancel everything running.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "description": "Job id."
+          },
+          "batch_id": {
+            "type": "string",
+            "description": "Legacy alias of job_id."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "deepx_get_options",
+      "description": "DeepX knowledge: all Flow models, modes, ratios, durations, @handle referencing, prompt cinematography and the Agent vs Standard mode table.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "deepx_flow_agent_status",
+      "description": "Check whether Google Flow Agent Mode is active, which UI control is used (spark switch, Agent pill, or expanded Agent side panel), standard_trigger readiness, sub_editor state, and the latest quick answer.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "deepx_flow_agent_toggle",
+      "description": "Turn Google Flow Agent on or off cleanly (omit active to toggle). Works reliably with the spark switch inside the prompt box, the older Agent pill, and expanded Agent side panels — waits for Standard composer and Settings trigger when turning off.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "active": {
+            "type": "boolean",
+            "description": "true = on, false = off."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "deepx_flow_agent_configure",
+      "description": "Configure Flow Agent settings: 100% autopilot ('Confirm before generating: Never'), default video/image model, aspect ratio, quality.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "autopilot": {
+            "type": "boolean",
+            "description": "Set Confirm before generating: Never (default true)."
+          },
+          "media_type": {
+            "type": "string",
+            "description": "'image' or 'video'. Pass it explicitly when known.",
+            "enum": [
+              "image",
+              "video"
+            ]
+          },
+          "video_model": {
+            "type": "string",
+            "description": "Default agent video model."
+          },
+          "image_model": {
+            "type": "string",
+            "description": "Default agent image model."
+          },
+          "aspect_ratio": {
+            "type": "string",
+            "description": "16:9, 9:16 or 1:1.",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1"
+            ]
+          },
+          "quality": {
+            "type": "string",
+            "description": "720p, 1080p, 2k or 4k."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "deepx_flow_agent_set_instructions",
+      "description": "Write persistent custom instructions into Flow Agent (article_spark panel) for style/character consistency.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "instructions_text": {
+            "type": "string",
+            "description": "Instructions text (default: DeepX Master Autopilot Director)."
+          },
+          "title": {
+            "type": "string",
+            "description": "Entry title."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "deepx_flow_agent_approve_all",
+      "description": "Approve any pending Flow Agent credit card ('Always approve in project' / 'Approve') and answer a pending Agent question.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "keywords": {
+            "type": "string",
+            "description": "Topic words to pick the matching choice."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "deepx_flow_agent_batch_queue",
+      "description": "Agent Mode bulk queue for 1–5000 items (ranges like 1 to 1000, '100 images of X', or long prompt lists): ≤24 items per part, back-to-back, autopilot approvals. Returns a job.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "prompt_or_storyboard": {
+            "type": "string",
+            "description": "Bulk request ('100 images of cyber cars', '1 to 1000 numbers') or multi-item storyboard text (blank-line separated)."
+          },
+          "storyboard_text": {
+            "type": "string",
+            "description": "Alias of prompt_or_storyboard."
+          },
+          "prompts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Explicit prompt list (split into parts of ≤24)."
+          },
+          "media_type": {
+            "type": "string",
+            "description": "'image' or 'video'. Pass it explicitly when known.",
+            "enum": [
+              "image",
+              "video"
+            ]
+          },
+          "aspect_ratio": {
+            "type": "string",
+            "description": "Aspect ratio. Video supports 16:9 / 9:16.",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1",
+              "4:3",
+              "3:4"
+            ]
+          },
+          "image_model": {
+            "type": "string",
+            "description": "Agent image model."
+          },
+          "video_model": {
+            "type": "string",
+            "description": "Agent video model."
+          },
+          "duration": {
+            "type": "integer",
+            "description": "Video seconds per clip."
+          },
+          "quality": {
+            "type": "string",
+            "description": "720p, 1080p, 2k or 4k."
+          },
+          "total_count": {
+            "type": "integer",
+            "description": "Explicit total item count."
+          },
+          "range_start": {
+            "type": "integer",
+            "description": "Range start (default 1)."
+          },
+          "range_end": {
+            "type": "integer",
+            "description": "Range end."
+          },
+          "max_per_batch": {
+            "type": "integer",
+            "description": "Items per part (max 24).",
+            "minimum": 1,
+            "maximum": 24
+          },
+          "custom_instructions": {
+            "type": "string",
+            "description": "Instructions to sync into Flow Agent first."
+          },
+          "character_names": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Character @handles to keep in every item."
+          },
+          "autopilot": {
+            "type": "boolean",
+            "description": "Auto-approve + auto-answer (default true)."
+          },
+          "download": {
+            "type": "boolean",
+            "description": "Download new media when done."
+          },
+          "project_id": {
+            "type": "string",
+            "description": "Target project."
+          },
+          "wait_seconds": {
+            "type": "integer",
+            "description": "Seconds to wait before returning (0–45).",
+            "minimum": 0,
+            "maximum": 45
+          },
+          "download_concurrency": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12,
+            "description": "Parallel downloads per part (default 8). Each part downloads while the next part generates."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "deepx_upscale_media",
+      "description": "Upscale a Flow image (2K/4K) or video (1080p/4K). Omit media_id to upscale the latest media.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "media_id": {
+            "type": "string",
+            "description": "Media id (default latest)."
+          },
+          "type": {
+            "type": "string",
+            "description": "image or video.",
+            "enum": [
+              "image",
+              "video"
+            ]
+          },
+          "quality": {
+            "type": "string",
+            "description": "1080p, 2k or 4k."
+          },
+          "wait_seconds": {
+            "type": "integer",
+            "description": "0–45.",
+            "minimum": 0,
+            "maximum": 45
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "deepx_download_media",
+      "description": "Chrome Flow MCP compatibility alias for flow_download_media. Download media by ID, a list of IDs (media_ids — parallel, ordered names) or URL into local terminal storage, with an optional filename and folder.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "filename": {
+            "description": "Target filename e.g. 'hero_scene_01.mp4'.",
+            "type": "string"
+          },
+          "folder": {
+            "default": "deepx_renders",
+            "description": "Subfolder under Chrome Downloads.",
+            "type": "string"
+          },
+          "url": {
+            "description": "Direct FifeURL or download redirect URL of the media.",
+            "type": "string"
+          },
+          "project_id": {
+            "type": "string"
+          },
+          "dry_run": {
+            "type": "boolean"
+          },
+          "wait_seconds": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 50
+          },
+          "wait_for_completion": {
+            "type": "boolean"
+          },
+          "max_credits": {
+            "type": "number",
+            "minimum": 0
+          },
+          "media_id": {
+            "type": "string"
+          },
+          "media_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Bulk download (v1.2.4): many media IDs at once, downloaded in parallel (8 at a time) and saved with ordered names 001_, 002_ … in this exact order. Use this instead of one call per image."
+          },
+          "start_index": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Number offset for ordered names (e.g. 24 -> first file is 025_)."
+          },
+          "prefix": {
+            "type": "string",
+            "description": "Optional name part after the number, e.g. 'quote' -> 001_quote_<id>.jpg."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "image",
+              "video"
+            ],
+            "description": "Media type hint; skips a lookup per file."
+          },
+          "concurrency": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12,
+            "description": "Parallel downloads (default 8)."
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "name": "deepx_upload_asset",
+      "description": "Chrome Flow MCP compatibility alias for flow_upload_media. Upload local image/video files into a Flow project (through Flow's own upload, so they appear in the project). Returns their new media ids, usable as references or frames. Not needed before flow_generate_*: those accept local paths directly.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "properties": {
+          "file_name": {
+            "description": "Optional display filename.",
+            "type": "string"
+          },
+          "file_path": {
+            "description": "Absolute local path to the image or video file.",
+            "type": "string"
+          },
+          "project_id": {
+            "type": "string"
+          },
+          "dry_run": {
+            "type": "boolean"
+          },
+          "wait_seconds": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 50
+          },
+          "wait_for_completion": {
+            "type": "boolean"
+          },
+          "max_credits": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "file_path"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "flow_get_last_media",
+      "description": "Get the newest images or videos (\"the last image\", \"the previous 2 videos\"): first the results of this session's tools, then the newest items of the project. Use the returned media_id with other flow_* tools.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "image",
+              "video"
+            ],
+            "description": "Only images or only videos"
+          },
+          "count": {
+            "type": "integer",
+            "description": "How many (default 1)"
+          },
+          "project_id": {
+            "type": "string",
+            "description": "Project to look in (default: the open project)"
+          }
+        }
+      }
+    },
+    {
+      "name": "flow_get_media",
+      "description": "Get a Flow image or video as a local file (saved once in ~/flow-media; later calls reuse the same file, never copy it). Set view=true to also receive an image inline so you can look at it. To show it in chat, write ![caption](<path>) on its own line.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "media_id": {
+            "type": "string",
+            "description": "media_id from flow_list_media or flow_generate_image/flow_generate_video"
+          },
+          "view": {
+            "type": "boolean",
+            "description": "Also return the image inline for viewing (images only, default false)"
+          }
+        },
+        "required": [
+          "media_id"
+        ]
+      }
+    },
+    {
+      "name": "flow_list_media",
+      "description": "List images and videos in a Flow project (mediaId, type, title, prompt, size, pending). Optional query filters by title/prompt (like Flow's search box); pending_only lists videos still generating. cached_path is set when the file is already saved locally; use flow_get_media to fetch one.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "description": "Project ID (default: the project open in the Flow tab)"
+          },
+          "query": {
+            "type": "string",
+            "description": "Optional case-insensitive text to search in titles and prompts"
+          },
+          "pending_only": {
+            "type": "boolean",
+            "description": "Only media still generating (default false)"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "image",
+              "video"
+            ],
+            "description": "Only images or only videos"
+          },
+          "include_trashed": {
+            "type": "boolean",
+            "description": "Also list media in Flow's trash (default false)"
+          }
+        }
+      }
+    }
+  ],
+  "entrypoint": "mcp_server/server.py",
+  "skills": "skills",
+  "keywords": [
+    "facebook",
+    "automation",
+    "social-media",
+    "senior-social-media-manager",
+    "reels",
+    "stories",
+    "thumbnails",
+    "seo",
+    "anti-duplicate",
+    "aishub-browser",
+    "kiwi-browser",
+    "mobile",
+    "termux",
+    "mcp"
+  ]
+}

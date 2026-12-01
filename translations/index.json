@@ -1,0 +1,168 @@
+{
+  "format": "aishub-language-index",
+  "format_version": 1,
+  "repository": "official-hub-000/Ai-s-Hub",
+  "english": {
+    "texts": 8324,
+    "sha256": "293b3f7dc81527c97afeb7c30537ddf5c7d12b50ccb876200ca8d2a5ae2ac271"
+  },
+  "languages": [
+    {
+      "id": "ar",
+      "code": "ar",
+      "name": "Arabic",
+      "native_name": "العربية",
+      "variant": "",
+      "rtl": true,
+      "description": "Complete Arabic (العربية) translation for Ai'sHub, covering all UI texts with unified terminology, RTL punctuation («» & ←), and disambiguation diacritics. Translated with AI assistance and reviewed by AbdulAziz-Hatem.",
+      "authors": [
+        {
+          "name": "AbdulAziz-Hatem",
+          "github": "AbdulAziz-Hatem",
+          "role": "Translation & Review"
+        }
+      ],
+      "based_on": "",
+      "app_version": "2.0.6-beta.2",
+      "translated": 8160,
+      "outdated": 16,
+      "total": 8324,
+      "path": "languages/ar/ar.json",
+      "commit": "a37b943ce6caf6236d3e80c9de78adfdb2790148",
+      "updated": "2026-12-01",
+      "size": 1506459,
+      "sha256": "65ee49ab0c7d0073dbdaa6f8c106e3e63e8fdb97147e70c5bf951198deb2b0f7"
+    },
+    {
+      "id": "zh-hans",
+      "code": "zh-Hans",
+      "name": "Chinese (Simplified)",
+      "native_name": "简体中文",
+      "variant": "",
+      "rtl": false,
+      "description": "Complete Simplified Chinese (简体中文) translation for Ai'sHub, covering all UI texts. Translated with AI assistance and reviewed by Zmin.",
+      "authors": [
+        {
+          "name": "Zmin",
+          "github": "Zmin2003",
+          "role": "Translation"
+        }
+      ],
+      "based_on": "",
+      "app_version": "2.0.6-beta.2",
+      "translated": 8181,
+      "outdated": 17,
+      "total": 8324,
+      "path": "languages/zh-Hans/zh-hans.json",
+      "commit": "a37b943ce6caf6236d3e80c9de78adfdb2790148",
+      "updated": "2026-12-01",
+      "size": 1278261,
+      "sha256": "b05cee8df6a949e99923c5e13a07aee5035381831da9cfc592251c1cf0573efe"
+    },
+    {
+      "id": "en-pirate-test",
+      "code": "en",
+      "name": "Pirate English (TEST)",
+      "native_name": "Pirate Speak",
+      "variant": "Test only, not for use",
+      "rtl": false,
+      "description": "TEST PACK, not a real translation. It's here to try downloading, updating and removing languages, so please don't use it for real. Every text is silly pirate speak made by swapping words. Arr!",
+      "authors": [
+        {
+          "name": "Ai'sHub",
+          "role": "Test pack"
+        }
+      ],
+      "based_on": "",
+      "app_version": "2.0.5-beta.5",
+      "translated": 4829,
+      "outdated": 7,
+      "total": 8324,
+      "path": "languages/en/en-pirate-test.json",
+      "commit": "a37b943ce6caf6236d3e80c9de78adfdb2790148",
+      "updated": "2026-12-01",
+      "size": 778065,
+      "sha256": "e575b36cfbccbc07d84e3b44e848dca820c35766c07634e8cafd90f0c3c39081"
+    },
+    {
+      "id": "ru",
+      "code": "ru",
+      "name": "Russian",
+      "native_name": "Русский",
+      "variant": "",
+      "rtl": false,
+      "description": "Complete Russian (Русский) translation for Ai'sHub, covering all UI texts. Translated by kuprizzz.",
+      "authors": [
+        {
+          "name": "kuprizzz",
+          "github": "Selyrith",
+          "role": "Translation"
+        }
+      ],
+      "based_on": "",
+      "app_version": "2.0.5-beta.5",
+      "translated": 7241,
+      "outdated": 12,
+      "total": 8324,
+      "path": "languages/ru/ru.json",
+      "commit": "a37b943ce6caf6236d3e80c9de78adfdb2790148",
+      "updated": "2026-12-01",
+      "size": 1274394,
+      "sha256": "e9858430b993f12637ea8d457d685ce73d92a39439d1009509de3fb05abff777"
+    },
+    {
+      "id": "turkish",
+      "code": "tr",
+      "name": "Turkish",
+      "native_name": "Türkçe",
+      "variant": "",
+      "rtl": false,
+      "description": "Ai'sHub arayüzünün Türkçe çevirisi (7567/7567). AI ile çevrildi; henüz anadili konuşan biri tarafından gözden geçirilmedi.",
+      "authors": [
+        {
+          "name": "muazzezwq",
+          "github": "muazzezwq",
+          "role": "Translation"
+        }
+      ],
+      "based_on": "",
+      "app_version": "2.0.5-beta.5",
+      "translated": 7416,
+      "outdated": 17,
+      "total": 8324,
+      "path": "languages/tr/turkish.json",
+      "commit": "a37b943ce6caf6236d3e80c9de78adfdb2790148",
+      "updated": "2026-12-01",
+      "size": 1125340,
+      "sha256": "f5ffac91c8c59b900cbbfb84501191fc67f24bdd15687cbec700aa91d46fb345"
+    },
+    {
+      "id": "vi",
+      "code": "vi",
+      "name": "Vietnamese",
+      "native_name": "Tiếng Việt",
+      "variant": "",
+      "rtl": false,
+      "description": "Bản dịch tiếng Việt cho Ai'sHub",
+      "authors": [
+        {
+          "name": "Ai'sHub AI"
+        },
+        {
+          "name": "anhthao121",
+          "github": "anhthao121"
+        }
+      ],
+      "based_on": "",
+      "app_version": "2.0.5-beta.7",
+      "translated": 7442,
+      "outdated": 0,
+      "total": 8324,
+      "path": "languages/vi/vi.json",
+      "commit": "a37b943ce6caf6236d3e80c9de78adfdb2790148",
+      "updated": "2026-12-01",
+      "size": 757603,
+      "sha256": "f2e60f4c32fe7bcac443ec8f302788d0adc58829ebd199d2777914f72675d035"
+    }
+  ]
+}

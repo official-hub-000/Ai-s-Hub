@@ -1,0 +1,46 @@
+# Rebuilds translations/index.json (the list Settings → Language → Get more languages reads) and the table in
+# translations/README.md, against the app's current English texts (app/src/main/assets/i18n/en.json).
+name: Translations
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'translations/languages/**'
+      - 'translations/tools/**'
+      - 'app/src/main/assets/i18n/en.json'
+      - '.github/workflows/translations.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: translations
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Use the app's English texts
+        run: cp app/src/main/assets/i18n/en.json translations/en.json
+
+      - name: Build index.json and the README table
+        run: python3 translations/tools/build_index.py
+
+      - name: Commit what changed
+        run: |
+          git add translations/en.json translations/index.json translations/README.md translations/.github/pack-owners.json
+          if git diff --cached --quiet; then
+            echo "Nothing changed"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update the language list"
+          git push
