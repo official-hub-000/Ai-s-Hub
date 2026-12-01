@@ -3718,7 +3718,7 @@
     "jarvis.settings.neutral": "Trung tính",
     "jarvis.settings.theGrammaticalGenderJarvisUsesFor": "Giới tính ngữ pháp mà Jarvis dùng để tự xưng. Điều này quan trọng với các ngôn ngữ như tiếng Hindi (“main kar rahi hoon” / “main kar raha hoon”). Hãy chọn giọng phù hợp trong mục Giọng nói đầu ra.",
     "jarvis.settings.aboutYouAndExtraInstructions": "Về bạn và hướng dẫn thêm",
-    "jarvis.settings.eGCallMeSantoshReply": "vd. Gọi tôi là Santosh. Trả lời bằng tiếng Hinglish. Tôi chủ yếu làm việc với dự án aishub.",
+    "jarvis.settings.eGCallMeSamReply": "vd. Gọi tôi là Sam. Trả lời bằng tiếng Hinglish. Tôi chủ yếu làm việc với dự án aishub.",
     "jarvis.settings.sentWithTheFirstMessageOf": "Được gửi kèm tin nhắn đầu tiên của mỗi cuộc trò chuyện Jarvis mới. Khi bạn thay đổi mục này (hoặc tính cách), cuộc trò chuyện đang mở sẽ được cập nhật ở tin nhắn tiếp theo. Ghi chú bộ nhớ riêng của Jarvis (Cài đặt → Jarvis → Trò chuyện Jarvis) tách biệt: Jarvis tự chỉnh sửa phần đó.",
     "jarvis.settings.turnOnJarvisFirstSettingsJarvis": "Hãy bật Jarvis trước (Cài đặt → Jarvis).",
     "jarvis.settings.pickTheAgentJarvisTalksTo2": "Hãy chọn agent để Jarvis trò chuyện trước (Cài đặt → Jarvis → Agent).",

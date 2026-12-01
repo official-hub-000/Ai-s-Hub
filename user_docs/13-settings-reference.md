@@ -84,7 +84,7 @@ The root settings menu. Displays clean, rounded groups of rows for quick navigat
 - **Group Chats by Workspace**: Groups the chat list in the drawer under workspace folders.
 - **Chat Header Icons**: Shortcut buttons in the chat's top bar.
 - **Floating App Switcher**: Layout (vertical or horizontal), auto-collapse timeout, which items it shows and their order, and **Reset Screen Position to Right-Center**.
-- **Separate Terminal App Icon**: A dedicated terminal icon on the home screen, in the **AntiTerm** or **Termux** style.
+- **Separate Terminal App Icon**: A dedicated terminal icon on the home screen, in the **AiTerm** or **Termux** style.
 
 ---
 

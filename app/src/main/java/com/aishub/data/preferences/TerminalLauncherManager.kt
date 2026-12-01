@@ -6,12 +6,13 @@ import android.content.pm.PackageManager
 import android.util.Log
 
 object TerminalLauncherManager {
-    const val STYLE_ANTITERM = "ANTITERM"
+    // the stored value is still "ANTITERM", as older versions saved it
+    const val STYLE_AITERM = "ANTITERM"
     const val STYLE_TERMUX = "TERMUX"
 
     private const val TAG = "TerminalLauncherMgr"
 
-    fun getAntiTermComponent(context: Context): ComponentName =
+    fun getAiTermComponent(context: Context): ComponentName =
         ComponentName(context.packageName, "com.aishub.AntiTermAlias")
 
     fun getClassicTermComponent(context: Context): ComponentName =
@@ -26,15 +27,15 @@ object TerminalLauncherManager {
     fun isLauncherEnabled(context: Context): Boolean {
         return try {
             val pm = context.packageManager
-            val antiTermState = pm.getComponentEnabledSetting(getAntiTermComponent(context))
+            val aiTermState = pm.getComponentEnabledSetting(getAiTermComponent(context))
             val classicState = pm.getComponentEnabledSetting(getClassicTermComponent(context))
 
             // both aliases are disabled in the manifest, so only an explicit "enabled" from Settings shows an icon
             // (TerminalActivity itself has no launcher entry, so it never adds one)
-            val isAntiTermActive = antiTermState == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+            val isAiTermActive = aiTermState == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
             val isClassicActive = classicState == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
 
-            isAntiTermActive || isClassicActive
+            isAiTermActive || isClassicActive
         } catch (_: Exception) {
             false
         }
@@ -50,10 +51,10 @@ object TerminalLauncherManager {
             if (classicState == PackageManager.COMPONENT_ENABLED_STATE_ENABLED) {
                 STYLE_TERMUX
             } else {
-                STYLE_ANTITERM
+                STYLE_AITERM
             }
         } catch (_: Exception) {
-            STYLE_ANTITERM
+            STYLE_AITERM
         }
     }
 
@@ -62,11 +63,11 @@ object TerminalLauncherManager {
      *
      * @param context Application context
      * @param enabled Whether the standalone terminal icon should appear in launcher / app drawer
-     * @param style Either [STYLE_ANTITERM] or [STYLE_TERMUX]
+     * @param style Either [STYLE_AITERM] or [STYLE_TERMUX]
      */
     fun applyLauncherSetting(context: Context, enabled: Boolean, style: String) {
         val pm = context.packageManager
-        val antiTerm = getAntiTermComponent(context)
+        val aiTerm = getAiTermComponent(context)
         val classic = getClassicTermComponent(context)
         val direct = getDirectActivityComponent(context)
 
@@ -85,18 +86,18 @@ object TerminalLauncherManager {
 
             if (!enabled) {
                 // Disable both aliases
-                setComponentSafe(pm, antiTerm, PackageManager.COMPONENT_ENABLED_STATE_DISABLED)
+                setComponentSafe(pm, aiTerm, PackageManager.COMPONENT_ENABLED_STATE_DISABLED)
                 setComponentSafe(pm, classic, PackageManager.COMPONENT_ENABLED_STATE_DISABLED)
                 Log.d(TAG, "Standalone Terminal Launcher icon disabled")
             } else {
                 if (style == STYLE_TERMUX) {
-                    setComponentSafe(pm, antiTerm, PackageManager.COMPONENT_ENABLED_STATE_DISABLED)
+                    setComponentSafe(pm, aiTerm, PackageManager.COMPONENT_ENABLED_STATE_DISABLED)
                     setComponentSafe(pm, classic, PackageManager.COMPONENT_ENABLED_STATE_ENABLED)
                     Log.d(TAG, "Enabled Termux Classic launcher alias (Termux)")
                 } else {
                     setComponentSafe(pm, classic, PackageManager.COMPONENT_ENABLED_STATE_DISABLED)
-                    setComponentSafe(pm, antiTerm, PackageManager.COMPONENT_ENABLED_STATE_ENABLED)
-                    Log.d(TAG, "Enabled AntiTerm launcher alias (AntiTerm)")
+                    setComponentSafe(pm, aiTerm, PackageManager.COMPONENT_ENABLED_STATE_ENABLED)
+                    Log.d(TAG, "Enabled AiTerm launcher alias (AiTerm)")
                 }
             }
         } catch (e: Exception) {

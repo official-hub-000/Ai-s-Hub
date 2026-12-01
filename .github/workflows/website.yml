@@ -1,14 +1,18 @@
-# Builds the Ai'sHub website (its own repository, santoshkurmi/antigem_website) and publishes it to this repository's
-# GitHub Pages: https://santoshkurmi.github.io/antigem/
+# Builds the Ai'sHub website (the website/ folder of this repository) and publishes it to this repository's
+# GitHub Pages: https://official-hub-000.github.io/Ai-s-Hub/
 #
-# The website's source is not in this repository: this workflow checks it out, builds it and deploys the result.
-# Runs when you press "Run workflow" (Actions → Website → Run workflow), after pushing changes to the website.
+# Runs on every push to main that changes website/, or when you press "Run workflow" (Actions → Website → Run workflow).
 #
 # One-time setup in this repository: Settings → Pages → Build and deployment → Source: GitHub Actions.
 name: Website
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "website/**"
+      - ".github/workflows/website.yml"
 
 permissions:
   contents: read
@@ -24,12 +28,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out the website
+      - name: Check out
         uses: actions/checkout@v4
-        with:
-          repository: santoshkurmi/antigem_website
-          ref: main
-          path: website
 
       - name: Set up pnpm
         uses: pnpm/action-setup@v4
@@ -47,16 +47,19 @@ jobs:
         working-directory: website
         run: pnpm install --frozen-lockfile
 
-      # The site's base path (/aishub/) and address (website/.env) already match this repository's Pages.
+      # The site's base path (/Ai-s-Hub/) and address (website/.env) match this repository's Pages.
       - name: Build
         working-directory: website
         env:
-          SITE_BASE: /aishub/
-          VITE_SITE_URL: https://santoshkurmi.github.io/antigem
+          SITE_BASE: /Ai-s-Hub/
+          VITE_SITE_URL: https://official-hub-000.github.io/Ai-s-Hub
         run: pnpm build
 
       - name: Configure Pages
         uses: actions/configure-pages@v5
+        with:
+          # turns Pages on (source: GitHub Actions) the first time, if the token is allowed to
+          enablement: true
 
       - name: Upload the site
         uses: actions/upload-pages-artifact@v3

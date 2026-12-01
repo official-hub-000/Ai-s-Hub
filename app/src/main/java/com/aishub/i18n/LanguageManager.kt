@@ -18,7 +18,7 @@ import java.io.File
 /**
  * The app's languages ([Origin]): English (the texts in the code, keys in assets/i18n/en.json), languages shipped in
  * the APK (assets/i18n/<id>.json; none today: English is the only one), community languages downloaded from the
- * antigem_languages repository ([LanguageRepo], files/i18n/repo/<pack id>.json, id "repo.<pack id>") and the user's
+ * translations folder of AiShub's repository ([LanguageRepo], files/i18n/repo/<pack id>.json, id "repo.<pack id>") and the user's
  * own (files/i18n/languages/<id>.json, made in Settings → Language or by a model through language_mcp). All use the
  * same file format, so a user's file can be sent to the repository as it is. Only the user's own can be edited: the
  * others are duplicated first, so an update of a downloaded language never overwrites anyone's changes.

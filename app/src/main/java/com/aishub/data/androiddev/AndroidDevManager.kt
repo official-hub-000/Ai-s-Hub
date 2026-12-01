@@ -39,8 +39,8 @@ import com.aishub.i18n.L
  * Kotlin / Java / Jetpack Compose with Gradle, Flutter and React Native, in the proot-distro Ubuntu container of the
  * terminal. It is the same container REA uses, so Java 21 and Node.js are shared.
  *
- * Nothing ships in the APK: the setup scripts live in the antigem_plugins repository
- * (android-dev/skills/android-dev/scripts) and are downloaded into $PREFIX/share/aishub-android when needed. Every
+ * Nothing ships in the APK: the setup scripts live in the plugins folder of AiShub's repository
+ * (plugins/android-dev/skills/android-dev/scripts) and are downloaded into $PREFIX/share/aishub-android when needed. Every
  * install step runs `android-setup.sh <step>`, the same script the Android Development skill tells agents to run.
  * Agents build with the `adev` command (a command in the container with the tools on PATH) and create projects
  * with `adev-new`.
@@ -54,7 +54,7 @@ object AndroidDevManager {
 
     /** Where the setup files and the skill plugin come from (owner/repo@branch). */
     const val DEFAULT_SOURCE = ReaManager.DEFAULT_SOURCE
-    private const val SCRIPTS_PATH = "android-dev/skills/android-dev/scripts"
+    private const val SCRIPTS_PATH = "plugins/android-dev/skills/android-dev/scripts"
     const val PLUGIN_ID = "android-dev"
     const val CONTAINER = ReaManager.CONTAINER
     /** Where the test builds (and, by default, agents' new projects) go, under the Termux home. */
@@ -194,7 +194,7 @@ object AndroidDevManager {
     fun init(context: Context) {
         if (::appContext.isInitialized) return
         appContext = context.applicationContext
-        _state.update { it.copy(source = prefs.getString("source", null) ?: DEFAULT_SOURCE) }
+        _state.update { it.copy(source = ReaManager.savedSource(prefs.getString("source", null)) ?: DEFAULT_SOURCE) }
     }
 
     fun clearMessage() = _state.update { it.copy(message = null, isError = false) }

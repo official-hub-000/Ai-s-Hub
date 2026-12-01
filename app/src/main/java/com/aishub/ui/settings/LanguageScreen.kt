@@ -114,7 +114,7 @@ internal fun shortDate(day: String): String = runCatching {
 
 /**
  * Settings → Language: which language the app shows; community languages to download (and their updates) from the
- * antigem_languages repository; the user's own languages (new, edit, import, export, share, send to the community);
+ * translations folder of AiShub's repository; the user's own languages (new, edit, import, export, share, send to the community);
  * the language agents reply in, and how to have an agent translate the app through language_mcp.
  * Downloaded and built-in languages are read-only: duplicate one to change it, so an update never overwrites edits.
  *

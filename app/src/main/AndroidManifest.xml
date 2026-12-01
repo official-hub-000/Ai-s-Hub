@@ -160,7 +160,7 @@
         <activity
             android:name=".TerminalActivity"
             android:exported="true"
-            android:label="@string/anti_term_name"
+            android:label="@string/ai_term_name"
             android:icon="@mipmap/ic_launcher"
             android:roundIcon="@mipmap/ic_launcher_round"
             android:launchMode="singleTask"
@@ -169,13 +169,13 @@
             android:configChanges="uiMode|orientation|screenSize|screenLayout|smallestScreenSize"
             android:windowSoftInputMode="stateHidden|adjustResize" />
 
-        <!-- AntiTerm Style Launcher Alias (off by default: turn it on in Settings > Appearance) -->
+        <!-- AiTerm launcher alias (the class name stays .AntiTermAlias so phones keep their icon) (off by default: turn it on in Settings > Appearance) -->
         <activity-alias
             android:name=".AntiTermAlias"
             android:targetActivity=".TerminalActivity"
             android:icon="@mipmap/ic_launcher"
             android:roundIcon="@mipmap/ic_launcher_round"
-            android:label="@string/anti_term_name"
+            android:label="@string/ai_term_name"
             android:theme="@style/Theme.Gemini"
             android:enabled="false"
             android:exported="true">

@@ -4,7 +4,7 @@
 
 # Ai'sHub
 
-*A gem that defies gravity. A full coding environment, light enough to carry in your pocket.*
+*Your AI hub. A full coding environment, light enough to carry in your pocket.*
 
 **An AI coding workspace for Android: Antigravity, Claude Code, OpenCode and Codex agents, a real Linux terminal, a code editor and a browser the agent can control, all in one app.**
 
@@ -13,7 +13,7 @@
 [![License](https://img.shields.io/badge/License-GPLv3-blue?style=flat-square)](LICENSE)
 [![Releases](https://img.shields.io/github/v/release/official-hub-000/Ai-s-Hub?style=flat-square&label=Download)](https://github.com/official-hub-000/Ai-s-Hub/releases)
 
-[Download](https://github.com/official-hub-000/Ai-s-Hub/releases) · [Website](https://santoshkurmi.github.io/antigem/) · [Docs & guides](https://santoshkurmi.github.io/antigem/docs/) · [VS Code extension](https://github.com/Santoshkurmi/antigem_vscode_extension) · [Plugin SDK](extension_docs/README.md) · [User Guide](user_docs/README.md) · [Discord](https://discord.gg/pJvvTDTc6G) · [WhatsApp community](https://chat.whatsapp.com/IGQX8q9zSVV0RarG70sclV?s=cl&p=a&mlu=4&ilr=4)
+[Download](https://github.com/official-hub-000/Ai-s-Hub/releases) · [Website](https://official-hub-000.github.io/Ai-s-Hub/) · [Docs & guides](https://official-hub-000.github.io/Ai-s-Hub/docs/) · [VS Code extension](https://github.com/official-hub-000/Ai-s-Hub/tree/main/vscode-extension) · [Plugin SDK](extension_docs/README.md) · [User Guide](user_docs/README.md) · [Discord](https://discord.gg/pJvvTDTc6G) · [WhatsApp community](https://chat.whatsapp.com/IGQX8q9zSVV0RarG70sclV?s=cl&p=a&mlu=4&ilr=4)
 
 <br>
 
@@ -233,7 +233,7 @@ On a rooted phone (Magisk, KernelSU or APatch), the agents and the terminal can 
 - Desktop and mobile modes, a steady browser identity that keeps Google sign-in working, and built-in Eruda DevTools.
 
 ### Connect to PC (with Ai'sHub for VS Code)
-Use the agents running on your PC from your phone. [Ai'sHub for VS Code](https://github.com/Santoshkurmi/antigem_vscode_extension) runs them on the PC, and the app becomes a second screen for the same chats.
+Use the agents running on your PC from your phone. [Ai'sHub for VS Code](https://github.com/official-hub-000/Ai-s-Hub/tree/main/vscode-extension) runs them on the PC, and the app becomes a second screen for the same chats.
 - **Same chats on both:** start a chat in VS Code and continue it on the phone, or the other way round. Replies stream live on both, and every agent (Antigravity, Claude Code, Codex, OpenCode) works, with its subagents, images and files.
 - **Pair once, no typing of addresses:** in VS Code open **Settings → Connect phone → Start pairing**. On the phone, turn on **Settings → Connect to PC**, tap **Add a PC**, pick the PC from **Nearby PCs** and type the 6-digit code it shows. If the PC is not listed (guest Wi-Fi), type the address shown on the PC.
 - **Switch in one tap:** the PC button in the side bar lists your paired PCs; pick one, or go back to **Use this phone**. Several PCs can be paired.
@@ -247,7 +247,7 @@ Use the agents running on your PC from your phone. [Ai'sHub for VS Code](https:/
 - Agents can read and update them through the Notes MCP.
 
 ### App languages
-- Every text in the app can be translated. The app ships only English: other languages are made by the community and downloaded in **Settings → Language → Get more languages** from the [Ai'sHub Languages](https://github.com/Santoshkurmi/antigem_languages) repository.
+- Every text in the app can be translated. The app ships only English: other languages are made by the community and downloaded in **Settings → Language → Get more languages** from the [Ai'sHub Languages](https://github.com/official-hub-000/Ai-s-Hub/tree/main/translations) repository.
 - Downloaded languages show who made them and get an **Update** button when their translation improves. They're read-only: duplicate one to change it, and updates never touch your copy.
 - Make your own language in the app, or let an agent translate the app through the Language MCP while you watch it change. Then send it to the community so everyone can use it.
 - Right-to-left languages, plural rules per language, and a setting for the language agents reply in.
@@ -305,14 +305,14 @@ Ai'sHub has the common Termux:API commands built in. It installs Termux's `termu
 
 For advanced hardware APIs (such as `termux-location`, `termux-camera-photo`, `termux-sensor`, `termux-sms-*`, `termux-wifi-*`), install the matching signed companion app:
 
-👉 **[Download Ai'sHub Termux:API Companion App](https://github.com/Santoshkurmi/termux-api/releases)**
+👉 **[Download Ai'sHub Termux:API Companion App](https://github.com/official-hub-000/Ai-s-Hub/releases/tag/termux-api)**
 
 > [!IMPORTANT]
 > The companion app must be Ai'sHub's build for `com.aishub`: it shares Ai'sHub's Linux user (`sharedUserId com.aishub`) to talk to it over UNIX sockets. Companion apps made for the old `com.termux` build, or the official Termux:API, don't work with it.
 >
-> **Moving from the old `com.termux` app?** Download the Termux:API companion again from the [releases page](https://github.com/Santoshkurmi/termux-api/releases) and install it for `com.aishub`. Don't keep using the companion you installed for the old app: it only works with the old app.
+> **Moving from the old `com.termux` app?** Download the Termux:API companion again from the [releases page](https://github.com/official-hub-000/Ai-s-Hub/releases/tag/termux-api) and install it for `com.aishub`. Don't keep using the companion you installed for the old app: it only works with the old app.
 
-**How to enable:** install the companion APK from the [releases page](https://github.com/Santoshkurmi/termux-api/releases), then choose **Ai'sHub's Termux:API app** in **Settings → Termux Support → Termux:API**. One handler is used at a time: *Built-in* (the default) or the app, which then handles every `termux-*` command. Ai'sHub's dispatcher and the package's own binary sit side by side (`dpkg-divert`), so switching needs no reinstall, and installing or updating `termux-api` never breaks either of them.
+**How to enable:** install the companion APK from the [releases page](https://github.com/official-hub-000/Ai-s-Hub/releases/tag/termux-api), then choose **Ai'sHub's Termux:API app** in **Settings → Termux Support → Termux:API**. One handler is used at a time: *Built-in* (the default) or the app, which then handles every `termux-*` command. Ai'sHub's dispatcher and the package's own binary sit side by side (`dpkg-divert`), so switching needs no reinstall, and installing or updating `termux-api` never breaks either of them.
 
 #### X11 desktop
 
@@ -320,7 +320,7 @@ Ai'sHub can run a Linux desktop (XFCE or LXQt) with [Termux:X11](https://github.
 
 Go to **Settings → Termux Support → X11 Desktop** and follow the steps: install the Termux:X11 app, the `termux-x11` command and a desktop, then tap **Start**.
 
-To set it up by hand instead, get `aishub-termux-x11-sharedUid.apk` and `aishub-termux-x11-*-all.deb` from the [Ai'sHub Termux:X11 releases](https://github.com/Santoshkurmi/termux-x11/releases/latest), install the APK, and run:
+To set it up by hand instead, get `aishub-termux-x11-sharedUid.apk` and `aishub-termux-x11-*-all.deb` from the [Ai'sHub Termux:X11 releases](https://github.com/official-hub-000/Ai-s-Hub/releases/tag/termux-x11), install the APK, and run:
 
 ```bash
 pkg install x11-repo
@@ -332,7 +332,7 @@ termux-x11 :0 -xstartup "dbus-launch --exit-with-session xfce4-session"
 Then open Termux:X11. Don't install `termux-x11-nightly` from x11-repo: it only works with the official Termux:X11 app.
 
 > [!IMPORTANT]
-> **Moving from the old `com.termux` app?** Download Ai'sHub's Termux:X11 app and `.deb` again from the [Ai'sHub Termux:X11 releases](https://github.com/Santoshkurmi/termux-x11/releases/latest) and install them for `com.aishub`. Don't keep using the Termux:X11 app you installed for the old app: it only works with the old app.
+> **Moving from the old `com.termux` app?** Download Ai'sHub's Termux:X11 app and `.deb` again from the [Ai'sHub Termux:X11 releases](https://github.com/official-hub-000/Ai-s-Hub/releases/tag/termux-x11) and install them for `com.aishub`. Don't keep using the Termux:X11 app you installed for the old app: it only works with the old app.
 
 ---
 
@@ -469,10 +469,10 @@ Ai'sHub comes in parts that link to each other:
 | Project | What it is | Repository |
 |---|---|---|
 | **Ai'sHub** (Android app) | The coding agents, a Linux terminal, an editor and a browser on your phone. With **Connect to PC** it also uses the agents of a PC that runs Ai'sHub for VS Code. | [official-hub-000/Ai-s-Hub](https://github.com/official-hub-000/Ai-s-Hub) |
-| **Ai'sHub for VS Code** | The same agents and chat in a VS Code sidebar. Its **Connect phone** lets the app on your phone use them. | [Santoshkurmi/antigem_vscode_extension](https://github.com/Santoshkurmi/antigem_vscode_extension) · install: [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=santoshkurmi.antigem-vscode-extension), [Open VSX](https://open-vsx.org/extension/santoshkurmi/antigem-vscode-extension) |
-| **Ai'sHub Browser Bridge** (Chrome extension) | Lets agents in Ai'sHub for VS Code use your real Chrome. Not needed by the Android app, which has its own browser. | [official-hub-000/Ai-s-Hub-browser-extension](https://github.com/official-hub-000/Ai-s-Hub-browser-extension) · not in the Chrome Web Store yet: installed with *Load unpacked* from Ai'sHub for VS Code |
-| **Ai'sHub Languages** | The app's translations, made by the people who use it and downloaded from **Settings → Language → Get more languages** (the app ships only English). Also the step-by-step guide to adding or improving a language, the file format and the check every translation passes. | [Santoshkurmi/antigem_languages](https://github.com/Santoshkurmi/antigem_languages) |
-| **Ai'sHub mini apps** | The official mini apps (Habits, Pocket Notes, Sky, Gallery, Focus, Dev Toolbox, Explorer, Showcase), installed from **Mini Apps → Get apps**. Also the guide to building and publishing your own: real app sources using every SDK feature, signed `.agapp` packages, the catalog format and the `agapp.mjs publish` tool. | [Santoshkurmi/antigem_mini_apps](https://github.com/Santoshkurmi/antigem_mini_apps) |
+| **Ai'sHub for VS Code** | The same agents and chat in a VS Code sidebar. Its **Connect phone** lets the app on your phone use them. | [vscode-extension/](https://github.com/official-hub-000/Ai-s-Hub/tree/main/vscode-extension) · install: [download the VSIX](https://github.com/official-hub-000/Ai-s-Hub/releases/tag/vscode-extension) (VS Code → Extensions → ⋯ → Install from VSIX) |
+| **Ai'sHub Browser Bridge** (Chrome extension) | Lets agents in Ai'sHub for VS Code use your real Chrome. Not needed by the Android app, which has its own browser. | [browser-extension/](https://github.com/official-hub-000/Ai-s-Hub/tree/main/browser-extension) · not in the Chrome Web Store yet: installed with *Load unpacked* from Ai'sHub for VS Code |
+| **Ai'sHub Languages** | The app's translations, made by the people who use it and downloaded from **Settings → Language → Get more languages** (the app ships only English). Also the step-by-step guide to adding or improving a language, the file format and the check every translation passes. | [official-hub-000/Ai-s-Hub](https://github.com/official-hub-000/Ai-s-Hub/tree/main/translations) |
+| **Ai'sHub mini apps** | The official mini apps (Habits, Pocket Notes, Sky, Gallery, Focus, Dev Toolbox, Explorer, Showcase), installed from **Mini Apps → Get apps**. Also the guide to building and publishing your own: real app sources using every SDK feature, signed `.agapp` packages, the catalog format and the `agapp.mjs publish` tool. | [official-hub-000/Ai-s-Hub](https://github.com/official-hub-000/Ai-s-Hub/tree/main/mini-apps) |
 This is not polished app they are only for showcase only not for use and will be removed in future.
 
 ---
@@ -486,9 +486,9 @@ Ai'sHub not the right fit? These apps do similar things and might suit you bette
 
 ## Contributing
 
-Issues, ideas and pull requests are welcome. **Translations** go to [Ai'sHub Languages](https://github.com/Santoshkurmi/antigem_languages): its README shows how to add or update a language, with or without git. For help, join the [Discord server](https://discord.gg/pJvvTDTc6G) or the [WhatsApp community](https://chat.whatsapp.com/IGQX8q9zSVV0RarG70sclV?s=cl&p=a&mlu=4&ilr=4).
+Issues, ideas and pull requests are welcome. **Translations** go to [Ai'sHub Languages](https://github.com/official-hub-000/Ai-s-Hub/tree/main/translations): its README shows how to add or update a language, with or without git. For help, join the [Discord server](https://discord.gg/pJvvTDTc6G) or the [WhatsApp community](https://chat.whatsapp.com/IGQX8q9zSVV0RarG70sclV?s=cl&p=a&mlu=4&ilr=4).
 
-**Docs and guides:** the user guide lives on the [website](https://santoshkurmi.github.io/aishub/docs/): how to install and set up Ai'sHub, every screen and setting, the agents, MCP, plugins, mini apps, how-to guides and troubleshooting. Its source is a separate repository, [santoshkurmi/antigem_website](https://github.com/santoshkurmi/antigem_website). The docs are new and need improvement: if you figured something out, found a page that's wrong or unclear, or want to add a guide or screenshots, please contribute there (every docs page has an **Edit this page on GitHub** link).
+**Docs and guides:** the user guide lives on the [website](https://official-hub-000.github.io/Ai-s-Hub/docs/): how to install and set up Ai'sHub, every screen and setting, the agents, MCP, plugins, mini apps, how-to guides and troubleshooting. Its source is the [website/](https://github.com/official-hub-000/Ai-s-Hub/tree/main/website) folder of this repository (published by the Website workflow). The docs are new and need improvement: if you figured something out, found a page that's wrong or unclear, or want to add a guide or screenshots, please contribute there (every docs page has an **Edit this page on GitHub** link).
 
 ## Analytics
 
@@ -504,4 +504,4 @@ Ai'sHub is free software, provided as is, without warranty, as described in the 
 
 ## License
 
-Copyright (C) 2026 Santosh Kurmi. Licensed under the [GNU General Public License v3.0](LICENSE) or any later version.
+Copyright (C) 2026 Ai'sHub (official-hub-000). Includes code copyright (C) 2026 its original authors, kept under the same license. Licensed under the [GNU General Public License v3.0](LICENSE) or any later version.

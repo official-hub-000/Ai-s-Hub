@@ -19,13 +19,15 @@ import com.aishub.i18n.L
  * doesn't match is refused before the install screen. The packages themselves are installed like any other .agapp.
  */
 object MiniAppStore {
-    const val REPO = "Santoshkurmi/antigem_mini_apps"
+    const val REPO = "official-hub-000/Ai-s-Hub"
+    /** The mini apps live in this folder of [REPO]. */
+    const val DIR = "mini-apps"
     const val INDEX = "aishub-mini-apps.json"
     /** HEAD = the repository's default branch, whatever it is called. */
-    const val CATALOG = "https://raw.githubusercontent.com/$REPO/HEAD/$INDEX"
-    const val PAGE = "https://github.com/$REPO"
+    const val CATALOG = "https://raw.githubusercontent.com/$REPO/HEAD/$DIR/$INDEX"
+    const val PAGE = "https://github.com/$REPO/tree/main/$DIR"
     /** SHA-256 of the key that signs this repository's apps (the official ones). */
-    const val SIGNER = "57b8a7a0466f5dda67b1082e15305d5e3f3156e10ee9e9d0f7af6a505af53bed"
+    const val SIGNER = "66d00eaec4b00aa6b30777b0d72e732feec26a5648dc58eb6676dc0695a890ad"
 
     /** Installed from a package signed with the official key, and its files still match the signature. */
     fun isOfficial(app: MiniApp) = app.signed && !app.tampered && app.signer.equals(SIGNER, ignoreCase = true)
@@ -50,7 +52,7 @@ object MiniAppStore {
     suspend fun load(url: String = CATALOG): Catalog = withContext(Dispatchers.IO) {
         val u = url.toHttpUrlOrNull()?.takeIf(::allowed) ?: throw MiniAppError("TypeError", "Not a catalog URL: $url")
         client.newCall(Request.Builder().url(u).header("Cache-Control", "no-cache").build()).execute().use { r ->
-            if (r.code == 404) throw MiniAppError("NotFoundError", "The catalog isn't published yet (no $INDEX in $REPO)")
+            if (r.code == 404) throw MiniAppError("NotFoundError", "The catalog isn't published yet (no $DIR/$INDEX in $REPO)")
             if (!r.isSuccessful) throw MiniAppError("NetworkError", "The catalog answered ${r.code}")
             val body = r.body?.string() ?: throw MiniAppError("NetworkError", "Empty catalog")
             val o = runCatching { JSONObject(body) }.getOrElse { throw MiniAppError("DataError", "The catalog isn't valid JSON") }

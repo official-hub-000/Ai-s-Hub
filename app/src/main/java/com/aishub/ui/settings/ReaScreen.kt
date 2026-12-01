@@ -555,7 +555,7 @@ private fun SwitchRow(title: String, text: String, checked: Boolean, enabled: Bo
 private fun ManualSetupCard(state: ReaManager.State, cardBg: Color, cardBorder: BorderStroke) {
     var open by remember { mutableStateOf(false) }
     val repo = runCatching { com.aishub.ui.browser.PluginRepositories.parse(state.source) }.getOrNull()
-    val raw = "https://raw.githubusercontent.com/${repo?.slug ?: "Santoshkurmi/antigem_plugins"}/${repo?.ref?.ifBlank { "main" } ?: "main"}/rea/skills/rea/scripts"
+    val raw = "https://raw.githubusercontent.com/${repo?.slug ?: "official-hub-000/Ai-s-Hub"}/${repo?.ref?.ifBlank { "main" } ?: "main"}/plugins/rea/skills/rea/scripts"
     // In the Ubuntu chroot the scripts run inside it, as root (AiShub copies the files to /opt/aishub/share/aishub-rea)
     val chrootSetup = "sudo env AISHUB_RUNTIME=chroot bash /opt/aishub/share/aishub-rea/rea-setup.sh"
     val steps = if (state.chroot) listOf(

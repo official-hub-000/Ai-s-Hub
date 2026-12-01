@@ -23,7 +23,7 @@ enum class HomeAction(
     NEW_OPENCODE("new_opencode", { L.homescreen.homeAction.opencodeChat }, { L.homescreen.homeAction.aNewOpencodeChat }, 0xFF10B981, R.drawable.ic_home_add_chat, AgentKind.OPENCODE),
     NEW_CODEX("new_codex", { L.homescreen.homeAction.codexChat }, { L.homescreen.homeAction.aNewCodexChat }, 0xFF8B5CF6, R.drawable.ic_home_add_chat, AgentKind.CODEX),
     TERMINAL("terminal", { L.homescreen.homeAction.terminal }, { L.homescreen.homeAction.theTerminalPage }, 0xFF861235, R.drawable.ic_home_terminal),
-    TERMINAL_WINDOW("terminal_window", { "AntiTerm" }, { L.homescreen.homeAction.theTerminalInAWindowOf }, 0xFF250A0F, R.drawable.ic_home_window),
+    TERMINAL_WINDOW("terminal_window", { "AiTerm" }, { L.homescreen.homeAction.theTerminalInAWindowOf }, 0xFF250A0F, R.drawable.ic_home_window),
     BROWSER("browser", { L.homescreen.homeAction.browser }, { L.homescreen.homeAction.aishubsWebBrowser }, 0xFFFB7184, R.drawable.ic_home_browser),
     IDE("ide", { L.homescreen.homeAction.code }, { L.homescreen.homeAction.theCodeEditor }, 0xFFA50F2F, R.drawable.ic_home_code),
     FILES("files", { L.homescreen.homeAction.files }, { L.homescreen.homeAction.theFileManager }, 0xFFF59E0B, R.drawable.ic_home_folder),
