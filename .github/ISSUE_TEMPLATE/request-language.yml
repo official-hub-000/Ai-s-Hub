@@ -1,0 +1,22 @@
+name: Request a language
+description: Ask for Ai'sHub in a language that isn't in Settings → Language → Get more languages yet.
+title: "Language request: "
+labels: ["translation"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The languages that already exist are listed [here](https://github.com/official-hub-000/Ai-s-Hub/tree/main/translations#languages).
+        You can also make the translation yourself in the app (Settings → Language → New language) and share it.
+  - type: input
+    id: language
+    attributes:
+      label: Language
+      description: Its name, and its code if you know it (like `bn`, `pt-BR`).
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else?
+      description: Can you help translate or review it?

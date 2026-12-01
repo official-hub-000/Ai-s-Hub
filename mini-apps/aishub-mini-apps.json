@@ -1,0 +1,273 @@
+{
+  "name": "Ai'sHub mini apps",
+  "format": 1,
+  "generated": "2026-12-01T06:58:46.927Z",
+  "apps": [
+    {
+      "path": "apps/agy-accounts",
+      "id": "com.aishub.agyaccounts",
+      "name": "Agy Accounts",
+      "version": "1.0.0",
+      "version_code": 1000000,
+      "description": "Save your Antigravity (agy) logins and switch between them.",
+      "icon": "apps/agy-accounts/icon.png",
+      "package": "dist/com.aishub.agyaccounts-1.0.0.agapp",
+      "sha256": "9be02608ea7189103d4fa6b20bf78a14c1e3a3e7fb2c70686a5ec8af606b3007",
+      "size": 10150,
+      "developer": "Ai'sHub",
+      "fingerprint": "66d00eaec4b00aa6b30777b0d72e732feec26a5648dc58eb6676dc0695a890ad",
+      "permissions": {
+        "storage": {
+          "folders": [
+            {
+              "path": "~/.gemini",
+              "access": "readwrite"
+            }
+          ]
+        }
+      },
+      "updated": "2026-12-01T06:58:46.864Z"
+    },
+    {
+      "path": "apps/devtools",
+      "id": "com.aishub.devtools",
+      "name": "Dev Toolbox",
+      "version": "1.0.0",
+      "version_code": 1000000,
+      "description": "HTTP client, WebSocket tester, encoders and hashes, and Ai'sHub MCP tools in one place.",
+      "icon": "apps/devtools/icon.png",
+      "package": "dist/com.aishub.devtools-1.0.0.agapp",
+      "sha256": "9892a43fa1e5788fe8a6655fb7553bfdc82b5f854d6a5d227869d42f0f6c398f",
+      "size": 15234,
+      "developer": "Ai'sHub",
+      "fingerprint": "66d00eaec4b00aa6b30777b0d72e732feec26a5648dc58eb6676dc0695a890ad",
+      "permissions": {
+        "network": {
+          "hosts": [
+            "*"
+          ]
+        },
+        "localhost": {
+          "ports": [
+            3000,
+            5173,
+            8000,
+            8080
+          ]
+        },
+        "clipboard": true,
+        "mcp": {
+          "notes_mcp": {
+            "tools": "*",
+            "ask": true
+          }
+        }
+      },
+      "updated": "2026-12-01T06:58:46.886Z"
+    },
+    {
+      "path": "apps/explorer",
+      "id": "com.aishub.explorer",
+      "name": "Explorer",
+      "version": "1.0.0",
+      "version_code": 1000000,
+      "description": "Wikipedia, dictionary, currency rates, countries and Hacker News: free APIs, no keys, through Ai'sHub's native network.",
+      "icon": "apps/explorer/icon.png",
+      "package": "dist/com.aishub.explorer-1.0.0.agapp",
+      "sha256": "c5282ab8276ecf211cd17d2435a0ac14f16aa8e40097d49b9c4f1e078956e41e",
+      "size": 21327,
+      "developer": "Ai'sHub",
+      "fingerprint": "66d00eaec4b00aa6b30777b0d72e732feec26a5648dc58eb6676dc0695a890ad",
+      "permissions": {
+        "network": {
+          "hosts": [
+            "en.wikipedia.org",
+            "upload.wikimedia.org",
+            "api.dictionaryapi.dev",
+            "ssl.gstatic.com",
+            "open.er-api.com",
+            "countriesnow.space",
+            "flagcdn.com",
+            "hacker-news.firebaseio.com",
+            "thumb.wikimedia.org"
+          ]
+        },
+        "notifications": true,
+        "background": true
+      },
+      "updated": "2026-12-01T06:58:46.898Z"
+    },
+    {
+      "path": "apps/focus",
+      "id": "com.aishub.focus",
+      "name": "Focus",
+      "version": "1.0.0",
+      "version_code": 1000000,
+      "description": "Pomodoro focus timer: a live countdown notification with Pause and Skip, tasks, history, streaks and reminders that fire even when the app is closed.",
+      "icon": "apps/focus/icon.png",
+      "package": "dist/com.aishub.focus-1.0.0.agapp",
+      "sha256": "89ca3fa5fe01b99f5081e1ba828955e81e31083309cbfff44031ea6bfe500a58",
+      "size": 21935,
+      "developer": "Ai'sHub",
+      "fingerprint": "66d00eaec4b00aa6b30777b0d72e732feec26a5648dc58eb6676dc0695a890ad",
+      "permissions": {
+        "notifications": true,
+        "background": true
+      },
+      "updated": "2026-12-01T06:58:46.907Z"
+    },
+    {
+      "path": "apps/gallery",
+      "id": "com.aishub.gallery",
+      "name": "Gallery",
+      "version": "1.0.0",
+      "version_code": 1000000,
+      "description": "Browse photos and videos on your phone. Native file access per folder, thumbnails streamed natively.",
+      "icon": "apps/gallery/icon.png",
+      "package": "dist/com.aishub.gallery-1.0.0.agapp",
+      "sha256": "09bb49b5cc6ddefa9f044dea3cc8ca71cb28b362e6ab355f3a7de1125cfee672",
+      "size": 12867,
+      "developer": "Ai'sHub",
+      "fingerprint": "66d00eaec4b00aa6b30777b0d72e732feec26a5648dc58eb6676dc0695a890ad",
+      "permissions": {
+        "storage": {
+          "folders": [
+            {
+              "path": "/sdcard/DCIM",
+              "access": "read"
+            },
+            {
+              "path": "/sdcard/Pictures",
+              "access": "readwrite"
+            }
+          ],
+          "pick": "read"
+        },
+        "camera": true
+      },
+      "updated": "2026-12-01T06:58:46.913Z"
+    },
+    {
+      "path": "apps/habits",
+      "id": "com.aishub.habits",
+      "name": "Habits",
+      "version": "1.0.0",
+      "version_code": 1000000,
+      "description": "Daily habit tracker with streaks, a 4-week history and a daily reminder.",
+      "icon": "apps/habits/icon.png",
+      "package": "dist/com.aishub.habits-1.0.0.agapp",
+      "sha256": "cc5dbcf3260d61375bce29c51eb3fa9a4df7cb0061b75597d62262eb08eaee7f",
+      "size": 15838,
+      "developer": "Ai'sHub",
+      "fingerprint": "66d00eaec4b00aa6b30777b0d72e732feec26a5648dc58eb6676dc0695a890ad",
+      "permissions": {
+        "notifications": true
+      },
+      "updated": "2026-12-01T06:58:46.916Z"
+    },
+    {
+      "path": "apps/notes",
+      "id": "com.aishub.notes",
+      "name": "Pocket Notes",
+      "version": "1.0.0",
+      "version_code": 1000000,
+      "description": "Quick markdown notes with pins, reminders, search, sharing and export to your Documents folder.",
+      "icon": "apps/notes/icon.png",
+      "package": "dist/com.aishub.notes-1.0.0.agapp",
+      "sha256": "f8f36be2e1dc47763132ac57fbf2c6d594440d62883f8911707867f01332de83",
+      "size": 16321,
+      "developer": "Ai'sHub",
+      "fingerprint": "66d00eaec4b00aa6b30777b0d72e732feec26a5648dc58eb6676dc0695a890ad",
+      "permissions": {
+        "notifications": true,
+        "clipboard": true,
+        "storage": {
+          "folders": [
+            {
+              "path": "/sdcard/Documents/PocketNotes",
+              "access": "readwrite"
+            }
+          ]
+        }
+      },
+      "updated": "2026-12-01T06:58:46.919Z"
+    },
+    {
+      "path": "apps/showcase",
+      "id": "com.aishub.showcase",
+      "name": "Showcase",
+      "version": "1.0.0",
+      "version_code": 1000000,
+      "description": "Tries every Mini Apps feature: native storage, IndexedDB, files, network, cookies, native UI, notifications, reminders, background tasks, threads, permissions, theme and console.",
+      "icon": "apps/showcase/icon.png",
+      "package": "dist/com.aishub.showcase-1.0.0.agapp",
+      "sha256": "7ed11ef9a267b6bc966217ac647e1f1f4630d18cba08b47fe1de817787cdd328",
+      "size": 25930,
+      "developer": "Ai'sHub",
+      "fingerprint": "66d00eaec4b00aa6b30777b0d72e732feec26a5648dc58eb6676dc0695a890ad",
+      "permissions": {
+        "network": {
+          "hosts": [
+            "api.github.com",
+            "httpbin.org",
+            "ws.postman-echo.com",
+            "picsum.photos",
+            "*.picsum.photos",
+            "fastly.picsum.photos"
+          ]
+        },
+        "localhost": {
+          "ports": [
+            8080
+          ]
+        },
+        "storage": {
+          "folders": [
+            {
+              "path": "/sdcard/Download",
+              "access": "read"
+            },
+            {
+              "path": "/sdcard/Documents/Showcase",
+              "access": "readwrite"
+            }
+          ],
+          "pick": "read"
+        },
+        "notifications": true,
+        "background": true,
+        "clipboard": true,
+        "camera": true,
+        "mcp": {
+          "notes_mcp": "read"
+        }
+      },
+      "updated": "2026-12-01T06:58:46.923Z"
+    },
+    {
+      "path": "apps/weather",
+      "id": "com.aishub.weather",
+      "name": "Sky",
+      "version": "1.0.0",
+      "version_code": 1000000,
+      "description": "Weather forecast with hourly chart, 7 days, rain alerts in the background and a morning reminder.",
+      "icon": "apps/weather/icon.png",
+      "package": "dist/com.aishub.weather-1.0.0.agapp",
+      "sha256": "7db1bdf370ffe115e7567131df8d6750ed3126fae5be25e3d0f4a6fb268037b0",
+      "size": 13646,
+      "developer": "Ai'sHub",
+      "fingerprint": "66d00eaec4b00aa6b30777b0d72e732feec26a5648dc58eb6676dc0695a890ad",
+      "permissions": {
+        "network": {
+          "hosts": [
+            "api.open-meteo.com",
+            "geocoding-api.open-meteo.com"
+          ]
+        },
+        "notifications": true,
+        "background": true
+      },
+      "updated": "2026-12-01T06:58:46.927Z"
+    }
+  ]
+}
