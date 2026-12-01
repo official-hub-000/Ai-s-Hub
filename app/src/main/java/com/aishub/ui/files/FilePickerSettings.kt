@@ -148,7 +148,7 @@ private fun Section(icon: ImageVector, title: String, content: @Composable () ->
     Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                com.aishub.ui.components.AnimatedIcon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp), seed = title)
                 Spacer(Modifier.width(10.dp))
                 Text(title, fontWeight = FontWeight.Bold, fontSize = 14.sp)
             }

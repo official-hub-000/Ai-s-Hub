@@ -99,7 +99,7 @@ private fun SettingsRow(item: SettingsRowItem) {
             Modifier.size(32.dp).clip(RoundedCornerShape(9.dp)).background(item.tint.copy(alpha = 0.14f)),
             contentAlignment = Alignment.Center
         ) {
-            Icon(item.icon, null, tint = item.tint, modifier = Modifier.size(19.dp))
+            com.aishub.ui.components.AnimatedIcon(item.icon, null, tint = item.tint, modifier = Modifier.size(19.dp), seed = item.title)
         }
         Spacer(Modifier.width(14.dp))
         Text(

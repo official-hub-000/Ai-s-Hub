@@ -3,12 +3,17 @@
   "discover": [
     {
       "author": "unsloth",
-      "match": "^(Qwen3|Qwen3\\.5|Qwen4|gemma-4|gemma-5|Llama-4|Phi-4|Phi-5|Ministral|Mistral-Small|Devstral|Magistral|granite-4|SmolLM3|SmolLM4|DeepSeek-R1|DeepSeek-V4|gpt-oss|LFM2|LFM3|GLM-4|Hunyuan|EXAONE|Kimi|NVIDIA-Nemotron|SmolVLM|Voxtral)",
+      "match": "^(Qwen3|Qwen3\\.5|Qwen4|gemma-4|gemma-5|Llama-4|Phi-4|Phi-5|Ministral|Mistral-Small|Devstral|Magistral|granite-4|SmolLM3|SmolLM4|DeepSeek-R1|DeepSeek-V4|gpt-oss|LFM2|LFM3|GLM-4|Hunyuan|EXAONE|Kimi|NVIDIA-Nemotron|SmolVLM|Voxtral|ERNIE|Falcon-H1|OLMo|medgemma|Seed-Coder|Qwen3-VL|Qwen3-Omni|LFM2\\.5)",
       "exclude": "(Embedding|Reranker|Guard|Base|base|Instruct-GGUF-old|Abliterated|abliterated|uncensored|-FP8|-AWQ|MLX|mlx|Thinking-.*-old|-MTP|-mtp|qat-mobile|for-testing)"
     },
     {
       "author": "ggml-org",
-      "match": "^(Qwen3|Qwen3\\.5|Qwen4|gemma-4|gemma-5|Llama-4|Phi-4|Phi-5|Ministral|Mistral-Small|Devstral|Magistral|granite-4|SmolLM3|SmolLM4|DeepSeek-R1|DeepSeek-V4|gpt-oss|LFM2|LFM3|GLM-4|Hunyuan|EXAONE|Kimi|NVIDIA-Nemotron|SmolVLM|Voxtral)",
+      "match": "^(Qwen3|Qwen3\\.5|Qwen4|gemma-4|gemma-5|Llama-4|Phi-4|Phi-5|Ministral|Mistral-Small|Devstral|Magistral|granite-4|SmolLM3|SmolLM4|DeepSeek-R1|DeepSeek-V4|gpt-oss|LFM2|LFM3|GLM-4|Hunyuan|EXAONE|Kimi|NVIDIA-Nemotron|SmolVLM|Voxtral|ERNIE|Falcon-H1|OLMo|medgemma|Seed-Coder|Qwen3-VL|Qwen3-Omni|LFM2\\.5)",
+      "exclude": "(Embedding|Reranker|Guard|Base|base|Instruct-GGUF-old|Abliterated|abliterated|uncensored|-FP8|-AWQ|MLX|mlx|Thinking-.*-old|-MTP|-mtp|qat-mobile|for-testing)"
+    },
+    {
+      "author": "LiquidAI",
+      "match": "^(LFM2|LFM3)",
       "exclude": "(Embedding|Reranker|Guard|Base|base|Instruct-GGUF-old|Abliterated|abliterated|uncensored|-FP8|-AWQ|MLX|mlx|Thinking-.*-old|-MTP|-mtp|qat-mobile|for-testing)"
     }
   ],
@@ -1781,6 +1786,375 @@
       ],
       "context": 8192,
       "license": "MIT"
+    },
+    {
+      "id": "glm-4-9b",
+      "name": "GLM-4 9B",
+      "family": "GLM",
+      "params": "9B",
+      "summary": "Zhipu's strong all-rounder: chat, code and agent tools.",
+      "repos": [
+        "unsloth/GLM-4-9B-0414-GGUF",
+        "bartowski/THUDM_GLM-4-9B-0414-GGUF"
+      ],
+      "quants": [
+        "Q4_K_M",
+        "Q5_K_M",
+        "Q8_0"
+      ],
+      "mmproj": false,
+      "caps": [
+        "chat",
+        "tools"
+      ],
+      "context": 16384,
+      "license": "MIT"
+    },
+    {
+      "id": "glm-z1-9b",
+      "name": "GLM-Z1 9B",
+      "family": "GLM",
+      "params": "9B",
+      "summary": "GLM that thinks before it answers: math, logic and code.",
+      "repos": [
+        "unsloth/GLM-Z1-9B-0414-GGUF",
+        "bartowski/THUDM_GLM-Z1-9B-0414-GGUF"
+      ],
+      "quants": [
+        "Q4_K_M",
+        "Q5_K_M",
+        "Q8_0"
+      ],
+      "mmproj": false,
+      "caps": [
+        "chat",
+        "tools",
+        "reasoning"
+      ],
+      "context": 16384,
+      "license": "MIT"
+    },
+    {
+      "id": "exaone-4.0-1.2b",
+      "name": "EXAONE 4.0 1.2B",
+      "family": "EXAONE",
+      "params": "1.2B",
+      "summary": "LG's small model with a thinking mode, made for phones.",
+      "repos": [
+        "LGAI-EXAONE/EXAONE-4.0-1.2B-GGUF"
+      ],
+      "quants": [
+        "Q4_K_M",
+        "Q8_0"
+      ],
+      "mmproj": false,
+      "caps": [
+        "chat",
+        "tools",
+        "reasoning"
+      ],
+      "context": 16384,
+      "license": "EXAONE (non-commercial)"
+    },
+    {
+      "id": "ernie-4.5-0.3b",
+      "name": "ERNIE 4.5 0.3B",
+      "family": "ERNIE",
+      "params": "0.3B",
+      "summary": "Baidu's tiny model: very fast on any phone.",
+      "repos": [
+        "unsloth/ERNIE-4.5-0.3B-PT-GGUF",
+        "bartowski/baidu_ERNIE-4.5-0.3B-PT-GGUF"
+      ],
+      "quants": [
+        "Q4_K_M",
+        "Q8_0"
+      ],
+      "mmproj": false,
+      "caps": [
+        "chat"
+      ],
+      "context": 16384,
+      "license": "Apache 2.0"
+    },
+    {
+      "id": "ernie-4.5-21b-a3b",
+      "name": "ERNIE 4.5 21B A3B",
+      "family": "ERNIE",
+      "params": "21B (3B active)",
+      "summary": "Baidu's mixture-of-experts model: big-model quality at small-model speed.",
+      "repos": [
+        "unsloth/ERNIE-4.5-21B-A3B-PT-GGUF",
+        "bartowski/baidu_ERNIE-4.5-21B-A3B-PT-GGUF"
+      ],
+      "quants": [
+        "Q4_K_M",
+        "Q5_K_M"
+      ],
+      "mmproj": false,
+      "caps": [
+        "chat"
+      ],
+      "context": 16384,
+      "license": "Apache 2.0"
+    },
+    {
+      "id": "medgemma-4b",
+      "name": "MedGemma 4B",
+      "family": "Gemma",
+      "params": "4B",
+      "summary": "Gemma trained on medical text and images (for learning, not diagnosis).",
+      "repos": [
+        "unsloth/medgemma-4b-it-GGUF",
+        "bartowski/google_medgemma-4b-it-GGUF"
+      ],
+      "quants": [
+        "Q4_K_M",
+        "Q5_K_M",
+        "Q8_0"
+      ],
+      "mmproj": true,
+      "caps": [
+        "chat",
+        "vision"
+      ],
+      "context": 8192,
+      "license": "Health AI Developer Foundations"
+    },
+    {
+      "id": "aya-expanse-8b",
+      "name": "Aya Expanse 8B",
+      "family": "Other",
+      "params": "8B",
+      "summary": "Cohere's multilingual model: good in 23 languages.",
+      "repos": [
+        "bartowski/aya-expanse-8b-GGUF"
+      ],
+      "quants": [
+        "Q4_K_M",
+        "Q5_K_M",
+        "Q8_0"
+      ],
+      "mmproj": false,
+      "caps": [
+        "chat"
+      ],
+      "context": 8192,
+      "license": "CC-BY-NC 4.0"
+    },
+    {
+      "id": "seed-coder-8b",
+      "name": "Seed-Coder 8B",
+      "family": "Other",
+      "params": "8B",
+      "summary": "ByteDance's coding model: writes, fixes and explains code.",
+      "repos": [
+        "bartowski/ByteDance-Seed_Seed-Coder-8B-Instruct-GGUF",
+        "unsloth/Seed-Coder-8B-Instruct-GGUF"
+      ],
+      "quants": [
+        "Q4_K_M",
+        "Q5_K_M",
+        "Q8_0"
+      ],
+      "mmproj": false,
+      "caps": [
+        "chat"
+      ],
+      "context": 16384,
+      "license": "MIT"
+    },
+    {
+      "id": "lfm2-2.6b",
+      "name": "LFM2 2.6B",
+      "family": "Liquid",
+      "params": "2.6B",
+      "summary": "Liquid AI's biggest small LFM2: fast and smart on phones.",
+      "repos": [
+        "LiquidAI/LFM2-2.6B-GGUF"
+      ],
+      "quants": [
+        "Q4_K_M",
+        "Q8_0"
+      ],
+      "mmproj": false,
+      "caps": [
+        "chat",
+        "tools"
+      ],
+      "context": 32768,
+      "license": "LFM Open"
+    },
+    {
+      "id": "lfm2-1.2b-tool",
+      "name": "LFM2 1.2B Tool",
+      "family": "Liquid",
+      "params": "1.2B",
+      "summary": "Tiny model tuned for calling tools quickly.",
+      "repos": [
+        "LiquidAI/LFM2-1.2B-Tool-GGUF"
+      ],
+      "quants": [
+        "Q4_K_M",
+        "Q8_0"
+      ],
+      "mmproj": false,
+      "caps": [
+        "chat",
+        "tools"
+      ],
+      "context": 32768,
+      "license": "LFM Open"
+    },
+    {
+      "id": "granite-4.0-micro",
+      "name": "Granite 4.0 Micro",
+      "family": "Granite",
+      "params": "3B",
+      "summary": "IBM's small classic Granite 4: steady tool use.",
+      "repos": [
+        "unsloth/granite-4.0-micro-GGUF",
+        "ibm-granite/granite-4.0-micro-GGUF"
+      ],
+      "quants": [
+        "Q4_K_M",
+        "Q5_K_M",
+        "Q8_0"
+      ],
+      "mmproj": false,
+      "caps": [
+        "chat",
+        "tools"
+      ],
+      "context": 16384,
+      "license": "Apache 2.0"
+    },
+    {
+      "id": "granite-4.0-h-small",
+      "name": "Granite 4.0 H Small",
+      "family": "Granite",
+      "params": "32B (9B active)",
+      "summary": "IBM's biggest Granite 4 hybrid, for 24 GB+ phones.",
+      "repos": [
+        "unsloth/granite-4.0-h-small-GGUF",
+        "ibm-granite/granite-4.0-h-small-GGUF"
+      ],
+      "quants": [
+        "Q4_K_M"
+      ],
+      "mmproj": false,
+      "caps": [
+        "chat",
+        "tools"
+      ],
+      "context": 16384,
+      "license": "Apache 2.0"
+    },
+    {
+      "id": "qwen3-vl-30b-a3b",
+      "name": "Qwen3 VL 30B A3B",
+      "family": "Qwen",
+      "params": "30B (3B active)",
+      "summary": "Big Qwen vision model: photos, screenshots and documents, fast for its size.",
+      "repos": [
+        "unsloth/Qwen3-VL-30B-A3B-Instruct-GGUF"
+      ],
+      "quants": [
+        "Q4_K_M"
+      ],
+      "mmproj": true,
+      "caps": [
+        "chat",
+        "tools",
+        "vision",
+        "video"
+      ],
+      "context": 16384,
+      "license": "Apache 2.0"
+    },
+    {
+      "id": "falcon-h1-1.5b",
+      "name": "Falcon H1 1.5B",
+      "family": "Falcon",
+      "params": "1.5B",
+      "summary": "TII's hybrid model: quick, with long memory.",
+      "repos": [
+        "tiiuae/Falcon-H1-1.5B-Instruct-GGUF"
+      ],
+      "quants": [
+        "Q4_K_M",
+        "Q8_0"
+      ],
+      "mmproj": false,
+      "caps": [
+        "chat"
+      ],
+      "context": 16384,
+      "license": "Falcon LLM"
+    },
+    {
+      "id": "falcon-h1-3b",
+      "name": "Falcon H1 3B",
+      "family": "Falcon",
+      "params": "3B",
+      "summary": "Bigger Falcon H1: better answers, still phone-sized.",
+      "repos": [
+        "tiiuae/Falcon-H1-3B-Instruct-GGUF"
+      ],
+      "quants": [
+        "Q4_K_M",
+        "Q8_0"
+      ],
+      "mmproj": false,
+      "caps": [
+        "chat"
+      ],
+      "context": 16384,
+      "license": "Falcon LLM"
+    },
+    {
+      "id": "olmo-2-1b",
+      "name": "OLMo 2 1B",
+      "family": "Other",
+      "params": "1B",
+      "summary": "Allen AI's fully open small model (open data and training).",
+      "repos": [
+        "allenai/OLMo-2-0425-1B-Instruct-GGUF",
+        "bartowski/allenai_OLMo-2-0425-1B-Instruct-GGUF"
+      ],
+      "quants": [
+        "Q4_K_M",
+        "Q8_0"
+      ],
+      "mmproj": false,
+      "caps": [
+        "chat"
+      ],
+      "context": 4096,
+      "license": "Apache 2.0"
+    },
+    {
+      "id": "jan-nano-4b",
+      "name": "Jan Nano 4B",
+      "family": "Qwen",
+      "params": "4B",
+      "summary": "Small agent model made for searching and using tools.",
+      "repos": [
+        "Menlo/Jan-nano-gguf",
+        "bartowski/Menlo_Jan-nano-GGUF"
+      ],
+      "quants": [
+        "Q4_K_M",
+        "Q5_K_M",
+        "Q8_0"
+      ],
+      "mmproj": false,
+      "caps": [
+        "chat",
+        "tools"
+      ],
+      "context": 16384,
+      "license": "Apache 2.0"
     }
   ]
 }

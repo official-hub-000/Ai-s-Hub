@@ -398,7 +398,8 @@ class OpenCodeChatBackend(
                             .map { m ->
                                 val provider = m.str("providerID").orEmpty()
                                 val id = "$provider/${m.str("id")}"
-                                val free = m.a("cost").orEmpty().firstOrNull().obj()?.let { c -> (c.dbl("input") ?: 1.0) == 0.0 && (c.dbl("output") ?: 1.0) == 0.0 } == true
+                                val free = m.a("cost").orEmpty().firstOrNull().obj()?.let { c -> (c.dbl("input") ?: 1.0) == 0.0 && (c.dbl("output") ?: 1.0) == 0.0 } == true ||
+                                    m.str("id").orEmpty().endsWith(":free") || m.str("id").orEmpty().endsWith("-free")
                                 AiModel(
                                     id = id,
                                     displayName = m.str("name") ?: m.str("id").orEmpty(),
@@ -408,6 +409,7 @@ class OpenCodeChatBackend(
                                         if (free) append(L.agent.openCodeChatBackend.free)
                                     },
                                     isDefault = id == defaultId,
+                                    isFree = free,
                                     key = id,
                                     baseName = names[provider] ?: provider,
                                     supportsThinking = m.o("capabilities").bool("reasoning") == true || m.o("compatibility").str("reasoningField") != null,

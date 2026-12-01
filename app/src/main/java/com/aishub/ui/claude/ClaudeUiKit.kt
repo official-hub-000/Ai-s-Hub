@@ -64,7 +64,7 @@ fun ClaudeNavCard(
             Box(
                 Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(tint.copy(alpha = 0.12f)),
                 contentAlignment = Alignment.Center
-            ) { Icon(icon, null, tint = tint, modifier = Modifier.size(22.dp)) }
+            ) { com.aishub.ui.components.AnimatedIcon(icon, null, tint = tint, modifier = Modifier.size(22.dp), seed = title) }
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text(title, fontSize = 14.5.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)

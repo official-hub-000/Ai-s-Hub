@@ -1657,6 +1657,34 @@ private fun AppearanceSubScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        // Animated icons: every icon in Settings and the floating switcher moves the way it works
+        val iconsMove by com.aishub.ui.components.IconMotionPrefs.enabled.collectAsState()
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(14.dp),
+            colors = CardDefaults.cardColors(containerColor = cardBg),
+            border = cardBorder
+        ) {
+            Row(
+                Modifier.fillMaxWidth().clickable { com.aishub.ui.components.IconMotionPrefs.setEnabled(!iconsMove) }.padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                com.aishub.ui.components.AnimatedIcon(
+                    Icons.Outlined.AutoAwesome, null, tint = ClaudeTerracotta, modifier = Modifier.size(22.dp), seed = "appearance-anim"
+                )
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(L.settings.dialog.animatedIcons, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                    Text(
+                        L.settings.dialog.animatedIconsHint, fontSize = 11.5.sp, lineHeight = 15.sp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
+                RobotSwitch(checked = iconsMove, onCheckedChange = { com.aishub.ui.components.IconMotionPrefs.setEnabled(it) })
+            }
+        }
+
         // Font Scaling Section
         Row(
             modifier = Modifier.fillMaxWidth(),

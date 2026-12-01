@@ -90,9 +90,14 @@ fun OpenCodeModelSheet(backend: OpenCodeChatBackend, onOpenSettings: () -> Unit,
             }
             // one chip per provider (in the list's order), shown once there are two; the search looks inside the picked one
             val byProvider = models.groupBy { it.id.substringBefore('/') }
-            val chips = if (byProvider.size < 2) emptyList() else {
-                listOf(ProviderChip("", L.models.providerFilter.all, models.size)) +
-                    byProvider.map { (id, list) -> ProviderChip(id, list.first().baseName.ifBlank { id }, list.size, list.any { it.id == selected }) }
+            val freeModels = models.filter { it.isFree }
+            // a "Free" chip (models that cost nothing) next to All, whenever there are free models
+            val freeChip = if (freeModels.isEmpty() || freeModels.size == models.size) emptyList()
+                else listOf(ProviderChip(FREE_KEY, L.opencode.model.freeChip, freeModels.size, freeModels.any { it.id == selected }))
+            val chips = if (byProvider.size < 2 && freeChip.isEmpty()) emptyList() else {
+                listOf(ProviderChip("", L.models.providerFilter.all, models.size)) + freeChip +
+                    (if (byProvider.size < 2) emptyList() else
+                        byProvider.map { (id, list) -> ProviderChip(id, list.first().baseName.ifBlank { id }, list.size, list.any { it.id == selected }) })
             }
             val shownProvider = filter.takeIf { f -> chips.any { it.key == f } }.orEmpty()
             if (chips.isNotEmpty()) {
@@ -104,10 +109,13 @@ fun OpenCodeModelSheet(backend: OpenCodeChatBackend, onOpenSettings: () -> Unit,
             }
             error?.let { Text(it, fontSize = 12.5.sp, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(vertical = 6.dp)) }
             val shown = models.filter {
-                (shownProvider.isEmpty() || it.id.substringBefore('/') == shownProvider) &&
+                (shownProvider.isEmpty() || (shownProvider == FREE_KEY && it.isFree) || it.id.substringBefore('/') == shownProvider) &&
                     (query.isBlank() || it.displayName.contains(query, true) || it.id.contains(query, true) || it.description.contains(query, true))
             }
-            val groups = shown.groupBy { it.baseName.ifBlank { it.id.substringBefore('/') } }
+            // in "All", the free models are also listed first in their own group, so a model that costs nothing is easy to find
+            val freeGroup = if (shownProvider.isEmpty() && freeChip.isNotEmpty()) shown.filter { it.isFree } else emptyList()
+            val groups = (if (freeGroup.isNotEmpty()) mapOf(L.opencode.model.freeGroup to freeGroup) else emptyMap()) +
+                shown.groupBy { it.baseName.ifBlank { it.id.substringBefore('/') } }
             LazyColumn(Modifier.fillMaxWidth().heightIn(max = 520.dp)) {
                 groups.forEach { (provider, list) ->
                     item(key = "h_$provider") {
@@ -117,7 +125,7 @@ fun OpenCodeModelSheet(backend: OpenCodeChatBackend, onOpenSettings: () -> Unit,
                             modifier = Modifier.padding(start = 4.dp, top = 12.dp, bottom = 6.dp)
                         )
                     }
-                    items(list, key = { it.id }) { m ->
+                    items(list, key = { "$provider|${it.id}" }) { m ->
                         val isOn = m.id == selected
                         Surface(
                             shape = RoundedCornerShape(14.dp),
@@ -131,7 +139,16 @@ fun OpenCodeModelSheet(backend: OpenCodeChatBackend, onOpenSettings: () -> Unit,
                         ) {
                             Row(Modifier.padding(horizontal = 14.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
-                                    Text(m.displayName, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(
+                                            m.displayName, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false)
+                                        )
+                                        if (m.isFree) {
+                                            Spacer(Modifier.width(6.dp))
+                                            FreeBadge()
+                                        }
+                                    }
                                     Text(
                                         m.description + if (m.isDefault) " · default" else "",
                                         fontSize = 11.5.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f), maxLines = 1, overflow = TextOverflow.Ellipsis
@@ -150,5 +167,19 @@ fun OpenCodeModelSheet(backend: OpenCodeChatBackend, onOpenSettings: () -> Unit,
                 Text(L.opencode.model.connectProvidersOrAddAnOpenai)
             }
         }
+    }
+}
+
+/** Filter key of the "Free" chip (never a provider id: those have no underscores at the start). */
+private const val FREE_KEY = "__free"
+
+/** Small green "FREE" tag on a model that costs nothing. */
+@Composable
+internal fun FreeBadge() {
+    Surface(shape = RoundedCornerShape(6.dp), color = androidx.compose.ui.graphics.Color(0xFF22C55E).copy(alpha = 0.16f)) {
+        Text(
+            L.opencode.model.freeBadge, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp,
+            color = androidx.compose.ui.graphics.Color(0xFF22C55E), modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+        )
     }
 }

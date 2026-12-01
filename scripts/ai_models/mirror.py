@@ -162,7 +162,8 @@ def params_b(name):
 
 FAMILIES = [("qwen", "Qwen"), ("gemma", "Gemma"), ("llama", "Llama"), ("phi", "Phi"), ("ministral", "Mistral"),
             ("mistral", "Mistral"), ("devstral", "Mistral"), ("magistral", "Mistral"), ("voxtral", "Mistral"),
-            ("deepseek", "DeepSeek"), ("gpt-oss", "OpenAI"), ("smol", "SmolLM"), ("granite", "Granite"), ("lfm", "Liquid"), ("nvidia", "NVIDIA")]
+            ("deepseek", "DeepSeek"), ("gpt-oss", "OpenAI"), ("smol", "SmolLM"), ("granite", "Granite"), ("lfm", "Liquid"), ("nvidia", "NVIDIA"), ("medgemma", "Gemma"), ("glm", "GLM"), ("exaone", "EXAONE"),
+            ("ernie", "ERNIE"), ("falcon", "Falcon")]
 
 
 def family_of(name):

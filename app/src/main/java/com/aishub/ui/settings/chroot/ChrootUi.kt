@@ -65,7 +65,7 @@ internal fun ChrootSection(
                     Box(
                         Modifier.size(32.dp).clip(RoundedCornerShape(9.dp)).background(tint.copy(alpha = 0.13f)),
                         contentAlignment = Alignment.Center
-                    ) { Icon(icon, null, tint = tint, modifier = Modifier.size(18.dp)) }
+                    ) { com.aishub.ui.components.AnimatedIcon(icon, null, tint = tint, modifier = Modifier.size(18.dp)) }
                     Spacer(Modifier.width(10.dp))
                 }
                 Column(Modifier.weight(1f)) {
