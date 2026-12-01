@@ -253,6 +253,15 @@
         </receiver>
 
         <!-- Termux:API Subsystem Receiver (termux-toast, termux-vibrate, termux-clipboard, etc.) -->
+        <!-- Turn off the X11 desktop from inside it (Termux:X11's Exit key, the desktop's launcher): own UID only -->
+        <receiver
+            android:name=".data.x11.X11StopReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="${applicationId}.action.X11_STOP_DESKTOP" />
+            </intent-filter>
+        </receiver>
+
         <receiver
             android:name=".data.receiver.TermuxApiReceiver"
             android:exported="true"

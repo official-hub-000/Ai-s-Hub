@@ -58,12 +58,25 @@ fun X11DesktopScreen(cardBg: Color, cardBorder: BorderStroke, onOpenAdbConnect: 
     val state by X11DesktopManager.state.collectAsState()
     val adb by AdbConnectManager.state.collectAsState()
     val busy = state.task != null
+    // All files access (the desktop's "Phone storage"): granted in Android's settings, so checked again while shown
+    var storageOk by remember { mutableStateOf(com.aishub.data.local.TermuxStorageSetupManager.hasStoragePermission(context)) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            storageOk = com.aishub.data.local.TermuxStorageSetupManager.hasStoragePermission(context)
+            delay(1500)
+        }
+    }
 
     Column(
         Modifier.fillMaxSize().bouncyVerticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        IntroCard(state.running, cardBg, cardBorder)
+        IntroCard(
+            state.running, cardBg, cardBorder,
+            busy = busy,
+            onOpen = { X11DesktopManager.open(context) },
+            onTurnOff = { X11DesktopManager.stop(context) }
+        )
 
         state.message?.let { msg ->
             Surface(
@@ -209,8 +222,11 @@ fun X11DesktopScreen(cardBg: Color, cardBorder: BorderStroke, onOpenAdbConnect: 
                     Button(enabled = !busy, onClick = { X11DesktopManager.open(context) }) {
                         Icon(Icons.Outlined.DesktopWindows, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(L.settings.x11Desktop.openDesktop)
                     }
-                    OutlinedButton(enabled = !busy, onClick = { X11DesktopManager.stop(context) }) { Text(L.common.stop) }
+                    OutlinedButton(enabled = !busy, onClick = { X11DesktopManager.stop(context) }) {
+                        Icon(Icons.Outlined.PowerSettingsNew, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(L.settings.x11Desktop.turnOffDesktop)
+                    }
                 }
+                Hint(L.settings.x11Desktop.howToLeave)
             } else {
                 if (!state.canStart) Hint(L.settings.x11Desktop.finishTheStepsAboveFirst)
                 Button(enabled = !busy && state.canStart, onClick = { X11DesktopManager.start(context) }) {
@@ -218,6 +234,25 @@ fun X11DesktopScreen(cardBg: Color, cardBorder: BorderStroke, onOpenAdbConnect: 
                 }
             }
             TaskOutput(state, Task.START)
+        }
+
+        // The phone's files on the desktop ("Phone storage"): needs All files access
+        Card(shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = cardBg), border = cardBorder) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Outlined.Folder, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(L.settings.x11Desktop.phoneStorage, fontSize = 14.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).semantics { heading() })
+                    if (storageOk) Pill(L.settings.x11Desktop.allowed, QuotaGreen) else Pill(L.settings.x11Desktop.notAllowed, Amber)
+                }
+                Hint(L.settings.x11Desktop.phoneStorageHint)
+                if (!storageOk) {
+                    Text(L.settings.x11Desktop.phoneStorageNeedsAccess, fontSize = 12.5.sp, color = Amber)
+                    Button(onClick = { com.aishub.data.local.TermuxStorageSetupManager.requestStoragePermission(context) }) {
+                        Icon(Icons.Outlined.FolderOpen, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(L.settings.x11Desktop.allowAccess)
+                    }
+                }
+            }
         }
 
         // Web Browser: Chromium or Firefox from tur-repo
@@ -294,7 +329,10 @@ fun X11DesktopScreen(cardBg: Color, cardBorder: BorderStroke, onOpenAdbConnect: 
 }
 
 @Composable
-private fun IntroCard(running: Boolean, cardBg: Color, cardBorder: BorderStroke) {
+private fun IntroCard(
+    running: Boolean, cardBg: Color, cardBorder: BorderStroke,
+    busy: Boolean = false, onOpen: () -> Unit = {}, onTurnOff: () -> Unit = {}
+) {
     Card(shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = cardBg), border = cardBorder) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -308,6 +346,20 @@ private fun IntroCard(running: Boolean, cardBg: Color, cardBorder: BorderStroke)
                 L.settings.x11Desktop.theDesktopRunsInsideAishubSo,
                 fontSize = 12.sp, color = QuotaGreen
             )
+            // running: open it or turn it off right here, not only in step 4 further down
+            if (running) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(enabled = !busy, onClick = onOpen) {
+                        Icon(Icons.Outlined.DesktopWindows, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(L.settings.x11Desktop.openDesktop)
+                    }
+                    OutlinedButton(
+                        enabled = !busy, onClick = onTurnOff,
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                    ) {
+                        Icon(Icons.Outlined.PowerSettingsNew, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(L.settings.x11Desktop.turnOffDesktop)
+                    }
+                }
+            }
         }
     }
 }
