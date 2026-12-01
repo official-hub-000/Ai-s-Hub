@@ -1,10 +1,10 @@
 {
-  "format": "antigem-language-index",
+  "format": "aishub-language-index",
   "format_version": 1,
-  "repository": "Santoshkurmi/antigem_languages",
+  "repository": "official-hub-000/Ai-s-Hub",
   "english": {
-    "texts": 9185,
-    "sha256": "6a490f03e42b5d0c76b2a88e897112b06e0cbcc9bab93ecc6c8c784fa7328e92"
+    "texts": 8324,
+    "sha256": "293b3f7dc81527c97afeb7c30537ddf5c7d12b50ccb876200ca8d2a5ae2ac271"
   },
   "languages": [
     {
@@ -14,7 +14,7 @@
       "native_name": "العربية",
       "variant": "",
       "rtl": true,
-      "description": "Complete Arabic (العربية) translation for AntiGem, covering all UI texts with unified terminology, RTL punctuation («» & ←), and disambiguation diacritics. Translated with AI assistance and reviewed by AbdulAziz-Hatem.",
+      "description": "Complete Arabic (العربية) translation for Ai'sHub, covering all UI texts with unified terminology, RTL punctuation («» & ←), and disambiguation diacritics. Translated with AI assistance and reviewed by AbdulAziz-Hatem.",
       "authors": [
         {
           "name": "AbdulAziz-Hatem",
@@ -24,14 +24,14 @@
       ],
       "based_on": "",
       "app_version": "2.0.6-beta.2",
-      "translated": 9043,
-      "outdated": 1,
-      "total": 9185,
+      "translated": 8160,
+      "outdated": 16,
+      "total": 8324,
       "path": "languages/ar/ar.json",
-      "commit": "f756e968f0b75bee0f987738c186bb9304841b87",
-      "updated": "2026-11-29",
-      "size": 1506842,
-      "sha256": "baadab4a12a59bab2ad2fe8b28d5f42e474db12dc1a8c708a80efd474b79c2ec"
+      "commit": "a37b943ce6caf6236d3e80c9de78adfdb2790148",
+      "updated": "2026-12-01",
+      "size": 1506459,
+      "sha256": "65ee49ab0c7d0073dbdaa6f8c106e3e63e8fdb97147e70c5bf951198deb2b0f7"
     },
     {
       "id": "zh-hans",
@@ -40,7 +40,7 @@
       "native_name": "简体中文",
       "variant": "",
       "rtl": false,
-      "description": "Complete Simplified Chinese (简体中文) translation for AntiGem, covering all UI texts. Translated with AI assistance and reviewed by Zmin.",
+      "description": "Complete Simplified Chinese (简体中文) translation for Ai'sHub, covering all UI texts. Translated with AI assistance and reviewed by Zmin.",
       "authors": [
         {
           "name": "Zmin",
@@ -50,14 +50,14 @@
       ],
       "based_on": "",
       "app_version": "2.0.6-beta.2",
-      "translated": 9043,
-      "outdated": 1,
-      "total": 9185,
+      "translated": 8181,
+      "outdated": 17,
+      "total": 8324,
       "path": "languages/zh-Hans/zh-hans.json",
-      "commit": "e9311a1730c960a2dfd88e88cde3b5cab739899d",
-      "updated": "2026-11-30",
-      "size": 1278645,
-      "sha256": "ea1a5745108199710eb594b3a87d8c2c9a5af1536bbb460b15b088f481c2b802"
+      "commit": "a37b943ce6caf6236d3e80c9de78adfdb2790148",
+      "updated": "2026-12-01",
+      "size": 1278261,
+      "sha256": "b05cee8df6a949e99923c5e13a07aee5035381831da9cfc592251c1cf0573efe"
     },
     {
       "id": "en-pirate-test",
@@ -69,21 +69,20 @@
       "description": "TEST PACK, not a real translation. It's here to try downloading, updating and removing languages, so please don't use it for real. Every text is silly pirate speak made by swapping words. Arr!",
       "authors": [
         {
-          "name": "AntiGem",
-          "github": "Santoshkurmi",
+          "name": "Ai'sHub",
           "role": "Test pack"
         }
       ],
       "based_on": "",
       "app_version": "2.0.5-beta.5",
-      "translated": 4808,
-      "outdated": 2,
-      "total": 9185,
+      "translated": 4829,
+      "outdated": 7,
+      "total": 8324,
       "path": "languages/en/en-pirate-test.json",
-      "commit": "b35bc4eb6ed2e856024fb33e9dffe6b8b3977f5e",
-      "updated": "2026-11-27",
-      "size": 778380,
-      "sha256": "4eb79c6259154bba2ebd93924aa64795e8f0f44bd9f23547d8b73c241fc34f35"
+      "commit": "a37b943ce6caf6236d3e80c9de78adfdb2790148",
+      "updated": "2026-12-01",
+      "size": 778065,
+      "sha256": "e575b36cfbccbc07d84e3b44e848dca820c35766c07634e8cafd90f0c3c39081"
     },
     {
       "id": "ru",
@@ -92,7 +91,7 @@
       "native_name": "Русский",
       "variant": "",
       "rtl": false,
-      "description": "Complete Russian (Русский) translation for AntiGem, covering all UI texts. Translated by kuprizzz.",
+      "description": "Complete Russian (Русский) translation for Ai'sHub, covering all UI texts. Translated by kuprizzz.",
       "authors": [
         {
           "name": "kuprizzz",
@@ -102,14 +101,14 @@
       ],
       "based_on": "",
       "app_version": "2.0.5-beta.5",
-      "translated": 7220,
-      "outdated": 1,
-      "total": 9185,
+      "translated": 7241,
+      "outdated": 12,
+      "total": 8324,
       "path": "languages/ru/ru.json",
-      "commit": "5e2d2e0798558d140fdc135e7542b1b284f10de3",
-      "updated": "2026-11-25",
-      "size": 1273980,
-      "sha256": "7b0c8867ff03519d1a2b5272ff29c4a283d05dfcca573c2a1d30a3e8371825ff"
+      "commit": "a37b943ce6caf6236d3e80c9de78adfdb2790148",
+      "updated": "2026-12-01",
+      "size": 1274394,
+      "sha256": "e9858430b993f12637ea8d457d685ce73d92a39439d1009509de3fb05abff777"
     },
     {
       "id": "turkish",
@@ -118,7 +117,7 @@
       "native_name": "Türkçe",
       "variant": "",
       "rtl": false,
-      "description": "AntiGem arayüzünün Türkçe çevirisi (7567/7567). AI ile çevrildi; henüz anadili konuşan biri tarafından gözden geçirilmedi.",
+      "description": "Ai'sHub arayüzünün Türkçe çevirisi (7567/7567). AI ile çevrildi; henüz anadili konuşan biri tarafından gözden geçirilmedi.",
       "authors": [
         {
           "name": "muazzezwq",
@@ -128,14 +127,14 @@
       ],
       "based_on": "",
       "app_version": "2.0.5-beta.5",
-      "translated": 7526,
-      "outdated": 1,
-      "total": 9185,
+      "translated": 7416,
+      "outdated": 17,
+      "total": 8324,
       "path": "languages/tr/turkish.json",
-      "commit": "82d3bf6d308f74a12be65716a96089a02a3c9a60",
-      "updated": "2026-11-25",
-      "size": 1125720,
-      "sha256": "3f7fda394874aaee77cf09df5fa80701dd1a882213e42f9bdcf75d2aa6cd559b"
+      "commit": "a37b943ce6caf6236d3e80c9de78adfdb2790148",
+      "updated": "2026-12-01",
+      "size": 1125340,
+      "sha256": "f5ffac91c8c59b900cbbfb84501191fc67f24bdd15687cbec700aa91d46fb345"
     },
     {
       "id": "vi",
@@ -144,10 +143,10 @@
       "native_name": "Tiếng Việt",
       "variant": "",
       "rtl": false,
-      "description": "Bản dịch tiếng Việt cho AntiGem",
+      "description": "Bản dịch tiếng Việt cho Ai'sHub",
       "authors": [
         {
-          "name": "AntiGem AI"
+          "name": "Ai'sHub AI"
         },
         {
           "name": "anhthao121",
@@ -156,14 +155,14 @@
       ],
       "based_on": "",
       "app_version": "2.0.5-beta.7",
-      "translated": 7552,
+      "translated": 7442,
       "outdated": 0,
-      "total": 9185,
+      "total": 8324,
       "path": "languages/vi/vi.json",
-      "commit": "b657435375b84917f06ab79e3cae08d5564c6970",
-      "updated": "2026-11-27",
-      "size": 757812,
-      "sha256": "ab29a0b390c07a8b092b7b8dee47ead2e6d3a60266c3bc1b3092c6f2ecd827b5"
+      "commit": "a37b943ce6caf6236d3e80c9de78adfdb2790148",
+      "updated": "2026-12-01",
+      "size": 757603,
+      "sha256": "f2e60f4c32fe7bcac443ec8f302788d0adc58829ebd199d2777914f72675d035"
     }
   ]
 }
