@@ -2,9 +2,11 @@ package com.aishub.data.agent.opencode
 
 /**
  * Free AI that works without an account or key: OpenAI-compatible gateways whose free models answer anonymous
- * requests (checked by `.github/workflows/offline-ai-probe.yml`: Kilo answers with tools and no Authorization header at
- * all, and refuses a made-up key; LLM7 answers too, with tight shared limits). Added with one tap as custom providers
- * without a key; the bridge then sends no Authorization header.
+ * requests (checked by `.github/workflows/offline-ai-probe.yml`, `catalog` step: Kilo answers with tools and no
+ * Authorization header at all, and refuses a made-up key; Pollinations answers with tools; OVHcloud's anonymous sandbox
+ * answers with 16 open models at 2 requests a minute; LLM7 answers too, with tight shared limits). Added as custom
+ * providers without a key (the bridge then sends no Authorization header): by themselves once on a fresh install
+ * ([autoAdd]), and with one tap in Settings > OpenCode > Providers.
  */
 object FreeNoKeyProviders {
 
@@ -17,7 +19,9 @@ object FreeNoKeyProviders {
         /** Which models of the live list are free. */
         val isFree: (String) -> Boolean,
         /** First in the picker. */
-        val preferred: String
+        val preferred: String,
+        /** Added by itself the first time OpenCode runs. */
+        val autoAdd: Boolean = true
     )
 
     val KILO = Preset(
@@ -25,14 +29,18 @@ object FreeNoKeyProviders {
         name = "Kilo Free (no sign-up)",
         baseUrl = "https://api.kilo.ai/api/gateway",
         fallback = listOf(
-            OpenCodeCustomModel("kilo-auto/free", "Kilo Auto (free)", context_length = 256_000),
             OpenCodeCustomModel("nvidia/nemotron-3.5-super-vl:free", "NVIDIA Nemotron 3.5 Super VL (free)", context_length = 1_000_000, images = true),
+            OpenCodeCustomModel("kilo-auto/free", "Kilo Auto (free)", context_length = 256_000),
             OpenCodeCustomModel("nvidia/nemotron-3-ultra-550b-a55b:free", "NVIDIA Nemotron 3 Ultra (free)", context_length = 1_000_000),
+            OpenCodeCustomModel("nvidia/nemotron-3.5-lightning:free", "NVIDIA Nemotron 3.5 Lightning (free)", context_length = 1_000_000),
+            OpenCodeCustomModel("nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free", "NVIDIA Nemotron 3 Nano Omni (free)", context_length = 256_000, images = true, reasoning = true),
+            OpenCodeCustomModel("baidu/ernie-5.5-flash-preview:free", "Baidu ERNIE 5.5 Flash (free)", context_length = 1_024_000),
             OpenCodeCustomModel("reflection/beam-free", "Reflection Beam 1.0 (free)", context_length = 1_000_000),
             OpenCodeCustomModel("recursive/flint-v1.0:free", "Recursive Flint (free)", context_length = 262_000),
+            OpenCodeCustomModel("particle-ai/particle-1:free", "Particle-1 (free)", context_length = 1_048_576, images = true),
+            OpenCodeCustomModel("liquid/lfm-3-1.7b:free", "LiquidAI LFM3 1.7B (free)", context_length = 262_144),
             OpenCodeCustomModel("stealth/glyph-cluster", "Glyph Cluster (free)", context_length = 256_000),
-            OpenCodeCustomModel("nvidia/nemotron-3.5-lightning:free", "NVIDIA Nemotron 3.5 Lightning (free)", context_length = 1_000_000),
-            OpenCodeCustomModel("openrouter/free", "OpenRouter free router", context_length = 200_000)
+            OpenCodeCustomModel("openrouter/free", "OpenRouter free router", context_length = 200_000, images = true)
         ),
         isFree = { id ->
             val i = id.lowercase()
@@ -40,7 +48,49 @@ object FreeNoKeyProviders {
                 // music / tool-routing helpers, not chat models
                 !i.contains("lyria") && !i.startsWith("scaledown/")
         },
-        preferred = "kilo-auto/free"
+        // answers in about a second; kilo-auto/free sometimes takes over a minute to pick a model
+        preferred = "nvidia/nemotron-3.5-super-vl:free"
+    )
+
+    val POLLINATIONS = Preset(
+        id = "pollinations",
+        name = "Pollinations Free (no sign-up)",
+        baseUrl = "https://text.pollinations.ai/openai",
+        fallback = listOf(
+            OpenCodeCustomModel("openai", "Pollinations GPT (free)", context_length = 128_000)
+        ),
+        isFree = { true },
+        preferred = "openai"
+    )
+
+    /** OVHcloud's anonymous sandbox: what it lists that is not a chat model (embeddings, speech, images, guards, tools). */
+    private val OVH_NOT_CHAT = Regex("(?i)(embed|bge-|tts|whisper|diffusion|guard|translate|summarise|clef|solaria)")
+
+    val OVH = Preset(
+        id = "ovh",
+        name = "OVHcloud Free (no sign-up)",
+        baseUrl = "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1",
+        fallback = listOf(
+            OpenCodeCustomModel("DeepSeek-V4.1-Flash-1017", "DeepSeek V4.1 Flash (free)", context_length = 1_048_576),
+            OpenCodeCustomModel("Qwen3.5-397B-A17B", "Qwen3.5 397B (free)", context_length = 262_144, reasoning = true),
+            OpenCodeCustomModel("gpt-oss-120b", "GPT-OSS 120B (free)", context_length = 131_072, reasoning = true),
+            OpenCodeCustomModel("Qwen3.8-27B", "Qwen3.8 27B (free)", context_length = 262_144),
+            OpenCodeCustomModel("Qwen3.6-27B", "Qwen3.6 27B (free)", context_length = 262_144),
+            OpenCodeCustomModel("qwen3.6-35b-a3b", "Qwen3.6 35B A3B (free)", context_length = 262_144),
+            OpenCodeCustomModel("gemma-4-26b-a4b", "Gemma 4 26B (free)", context_length = 262_144),
+            OpenCodeCustomModel("Meta-Llama-3_3-70B-Instruct", "Llama 3.3 70B (free)", context_length = 131_072),
+            OpenCodeCustomModel("Mistral-Small-3.2-24B-Instruct-2506", "Mistral Small 3.2 (free)", context_length = 131_072),
+            OpenCodeCustomModel("nemotron3-nano-30b", "NVIDIA Nemotron 3 Nano (free)", context_length = 262_144),
+            OpenCodeCustomModel("nemotron3-omni-30b", "NVIDIA Nemotron 3 Omni (free)", context_length = 131_072),
+            OpenCodeCustomModel("qwen3-vl-30b-a3b", "Qwen3 VL 30B (free)", context_length = 32_768, images = true),
+            OpenCodeCustomModel("Qwen2.5-VL-72B-Instruct", "Qwen2.5 VL 72B (free)", context_length = 32_768, images = true),
+            OpenCodeCustomModel("Qwen3.5-9B", "Qwen3.5 9B (free)", context_length = 262_144),
+            OpenCodeCustomModel("gpt-oss-20b", "GPT-OSS 20B (free)", context_length = 131_072, reasoning = true),
+            OpenCodeCustomModel("laguna-xs-2.1", "Laguna XS 2.1 (free)", context_length = 131_072),
+            OpenCodeCustomModel("Olala-v1.0-mini-7A1B", "Olala mini (free)", context_length = 32_768)
+        ),
+        isFree = { !OVH_NOT_CHAT.containsMatchIn(it) },
+        preferred = "DeepSeek-V4.1-Flash-1017"
     )
 
     private val LLM7_FREE = listOf("gpt-oss:20b", "codestral-latest", "mistral-Nemo-Instruct-2407")
@@ -58,7 +108,7 @@ object FreeNoKeyProviders {
         preferred = "gpt-oss:20b"
     )
 
-    val ALL = listOf(KILO, LLM7)
+    val ALL = listOf(KILO, OVH, POLLINATIONS, LLM7)
 
     fun saved(list: List<OpenCodeCustomProvider>, p: Preset): OpenCodeCustomProvider? =
         list.firstOrNull { it.base_url.trimEnd('/').equals(p.baseUrl, ignoreCase = true) }
@@ -67,7 +117,17 @@ object FreeNoKeyProviders {
     suspend fun add(client: OpenCodeBridgeClient, p: Preset): Result<Int> {
         val live = client.fetchModels("openai", p.baseUrl, "").getOrNull().orEmpty()
             .filter { p.isFree(it.id) }
-            .map { m -> m.copy(detected = null, name = m.name?.takeIf { it.isNotBlank() } ?: p.fallback.firstOrNull { it.id == m.id }?.name) }
+            .map { m ->
+                // what the live list lacks (a readable name, images, context) comes from the known models
+                val known = p.fallback.firstOrNull { it.id == m.id }
+                m.copy(
+                    detected = null,
+                    name = m.name?.takeIf { it.isNotBlank() && it != m.id } ?: known?.name,
+                    images = m.images || known?.images == true,
+                    reasoning = m.reasoning || known?.reasoning == true,
+                    context_length = m.context_length ?: known?.context_length
+                )
+            }
         val models = live.ifEmpty { p.fallback }
             .sortedBy { if (it.id == p.preferred) 0 else 1 }
             .take(40)

@@ -157,7 +157,7 @@ class WidgetConfigActivity : ComponentActivity() {
     }
 
     private fun enabledAgents(): List<AgentKind> =
-        HomeSnapshot.state.value?.enabledAgents?.takeIf { it.isNotEmpty() } ?: AgentKind.entries
+        (HomeSnapshot.state.value?.enabledAgents?.takeIf { it.isNotEmpty() } ?: AgentKind.entries).filter { it in AgentKind.AVAILABLE }
 
     // ------------------------------------------------------------------ Chats
 

@@ -41,6 +41,11 @@ class OpenCodePreferences(context: Context) {
         _chatOnlyModels.value = ids
     }
 
+    /** The keyless free providers were added once by themselves (a removed one is not added back). */
+    var freeNoKeyAutoAdded: Boolean
+        get() = prefs.getBoolean(KEY_FREE_AUTO, false)
+        set(v) { prefs.edit().putBoolean(KEY_FREE_AUTO, v).apply() }
+
     fun setHiddenModels(ids: Set<String>) {
         prefs.edit().putStringSet(KEY_HIDDEN_MODELS, ids.toSet()).apply()
         _hiddenModels.value = ids.toSet()
@@ -90,6 +95,7 @@ class OpenCodePreferences(context: Context) {
         private const val KEY_MODE = "permission_mode"
         private const val KEY_HIDDEN_MODELS = "hidden_models"
         private const val KEY_CHAT_ONLY = "chat_only_models"
+        private const val KEY_FREE_AUTO = "free_no_key_auto_added"
         private const val KEY_HIDDEN_PROVIDERS = "hidden_providers"
         private const val KEY_PICKER_PROVIDER = "picker_provider"
 

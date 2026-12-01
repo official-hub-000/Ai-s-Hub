@@ -92,6 +92,36 @@ def free():
         note(f"free: {name}", "\n".join(lines))
 
 
+def catalog():
+    """Every keyless free model, each tried once without a key (which ones answer right now)."""
+    for name, base, _ in FREE[:3]:
+        st, body = http("GET", base + "/models", timeout=30)
+        try:
+            data = json.loads(body).get("data", [])
+        except Exception:
+            note(f"catalog: {name}", f"{st}: {body[:300]}")
+            continue
+        rows = []
+        for m in data:
+            mid = m.get("id", "")
+            low = mid.lower()
+            pricing = m.get("pricing") or {}
+            zero = str(pricing.get("prompt", "x")) in ("0", "0.0") and str(pricing.get("completion", "x")) in ("0", "0.0")
+            if name == "Kilo" and not (low.endswith(":free") or low.endswith("-free") or low.endswith("/free") or low.startswith("stealth/") or zero):
+                continue
+            if name == "LLM7" and m.get("tier") not in (None, "turbo", "free"):
+                continue
+            t = time.time()
+            cst, cbody = http("POST", base + "/chat/completions", {
+                "model": mid, "messages": [{"role": "user", "content": "Say hi in three words."}], "max_tokens": 60,
+            }, timeout=60)
+            ok = "OK" if cst == 200 and '"choices"' in cbody else f"ERR {cst} {cbody[:90]}"
+            ctx = m.get("context_length") or m.get("context_window") or (m.get("top_provider") or {}).get("context_length")
+            rows.append(f"{mid} | {m.get('name', '')} | ctx {ctx} | img {'image' in str(m.get('architecture', {}).get('input_modalities', m.get('modalities', '')))} | {ok} {time.time() - t:.0f}s")
+        for i in range(0, len(rows), 25):
+            note(f"catalog: {name} {i // 25}", "\n".join(rows[i:i + 25]))
+
+
 # ---------------------------------------------------------------------------------------------- offline model
 
 MODEL_ID = "qwen3-0.6b-q4_k_m"
@@ -225,4 +255,4 @@ def offline():
 
 
 if __name__ == "__main__":
-    {"free": free, "offline": offline}[sys.argv[1]]()
+    {"free": free, "catalog": catalog, "offline": offline}[sys.argv[1]]()

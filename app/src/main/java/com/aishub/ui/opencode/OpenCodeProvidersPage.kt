@@ -102,7 +102,6 @@ import com.aishub.ui.components.RobotSwitch
 private val QUICK get() = listOf(
     Triple("openai", "ChatGPT / OpenAI", L.opencode.providers.chatgptPlusProOrAnApi),
     Triple("github-copilot", L.opencode.providers.githubCopilot, L.opencode.providers.yourCopilotSubscription),
-    Triple("claude-agent", L.opencode.providers.claudeSubscription, L.opencode.providers.usesClaudeCodesLogin),
     Triple("xai", "SuperGrok / xAI", L.opencode.providers.grokSubscriptionOrApiKey),
     Triple("opencode", L.opencode.providers.opencodeZen, L.opencode.providers.opencodeConsoleAccount),
     Triple("opencode-go", L.opencode.providers.opencodeGo, L.opencode.providers.opencodesPlanKey),
@@ -116,10 +115,22 @@ private val FREE get() = listOf(
     Triple("google", "Google Gemini", L.opencode.providers.freeGoogle) to "https://aistudio.google.com/apikey",
     Triple("groq", "Groq", L.opencode.providers.freeGroq) to "https://console.groq.com/keys",
     Triple("cerebras", "Cerebras", L.opencode.providers.freeCerebras) to "https://cloud.cerebras.ai/platform",
-    Triple("mistral", "Mistral", L.opencode.providers.freeMistral) to "https://console.mistral.ai/api-keys",
     Triple("nvidia", "NVIDIA", L.opencode.providers.freeNvidia) to "https://build.nvidia.com/settings/api-keys",
+    Triple("ollama-cloud", "Ollama Cloud", L.opencode.providers.freeOllamaCloud) to "https://ollama.com/settings/keys",
+    Triple("zai", "Z.AI", L.opencode.providers.freeZai) to "https://z.ai/manage-apikey/apikey-list",
+    Triple("alibaba", "Alibaba Qwen", L.opencode.providers.freeAlibaba) to "https://modelstudio.console.alibabacloud.com",
+    Triple("scaleway", "Scaleway", L.opencode.providers.freeScaleway) to "https://console.scaleway.com/iam/api-keys",
+    Triple("requesty", "Requesty", L.opencode.providers.freeRequesty) to "https://app.requesty.ai/api-keys",
+    Triple("sambanova", "SambaNova", L.opencode.providers.freeSambanova) to "https://cloud.sambanova.ai/apis",
+    Triple("siliconflow", "SiliconFlow", L.opencode.providers.freeSiliconflow) to "https://cloud.siliconflow.com/account/ak",
+    Triple("modelscope", "ModelScope", L.opencode.providers.freeModelscope) to "https://modelscope.cn/my/myaccesstoken",
+    Triple("orcarouter", "OrcaRouter", L.opencode.providers.freeOrcarouter) to "https://www.orcarouter.ai",
+    Triple("runcrate", "Runcrate", L.opencode.providers.freeRuncrate) to "https://www.runcrate.ai/inference/free",
+    Triple("cheapllm", "cheapllm.shop", L.opencode.providers.freeCheapllm) to "https://cheapllm.shop/signup",
     Triple("github-models", "GitHub Models", L.opencode.providers.freeGithubModels) to "https://github.com/settings/personal-access-tokens/new",
-    Triple("huggingface", "Hugging Face", L.opencode.providers.freeHuggingface) to "https://huggingface.co/settings/tokens"
+    Triple("huggingface", "Hugging Face", L.opencode.providers.freeHuggingface) to "https://huggingface.co/settings/tokens",
+    // its free Experiment plan left the free lists in November 2026: last
+    Triple("mistral", "Mistral", L.opencode.providers.freeMistral) to "https://console.mistral.ai/api-keys"
 )
 
 private fun toast(msg: String, ok: Boolean = true) = AppToastHelper.showToast(msg, if (ok) ChatToastType.SUCCESS else ChatToastType.ERROR)
@@ -750,7 +761,7 @@ private fun FreeProvidersCard(byId: Map<String, OpenCodeAuth.Integration>, onCon
 }
 
 /**
- * Free AI with no account and no key: one tap adds a keyless gateway (Kilo, LLM7) with its free models as a custom
+ * Free AI with no account and no key: one tap adds a keyless gateway (Kilo, OVHcloud, Pollinations, LLM7) with its free models as a custom
  * provider, and they show in the model list right away.
  */
 @Composable
@@ -783,7 +794,12 @@ private fun NoSignUpFreeCard(backend: OpenCodeChatBackend) {
                         }
                     }
                     Text(
-                        (if (preset.id == "kilo") L.opencode.providers.noSignUpKilo else L.opencode.providers.noSignUpLlm7) +
+                        when (preset.id) {
+                            "kilo" -> L.opencode.providers.noSignUpKilo
+                            "ovh" -> L.opencode.providers.noSignUpOvh
+                            "pollinations" -> L.opencode.providers.noSignUpPollinations
+                            else -> L.opencode.providers.noSignUpLlm7
+                        } +
                             (added?.let { " · " + L.opencode.providers.noSignUpModels(it.models.size) } ?: ""),
                         fontSize = 11.sp, lineHeight = 14.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
                     )

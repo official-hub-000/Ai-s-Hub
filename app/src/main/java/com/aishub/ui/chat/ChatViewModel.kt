@@ -2082,6 +2082,16 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    init {
+        // a chat of a removed agent (Antigravity, Claude Code, Codex: see AgentKind.AVAILABLE) still open from before:
+        // a new OpenCode chat instead. Dispatchers.Main (not .immediate): runs after the constructor, when every field is set
+        viewModelScope.launch(Dispatchers.Main) {
+            store.currentConversation.collect { conv ->
+                if (conv != null && conv.agent !in AgentKind.AVAILABLE) startNewChat()
+            }
+        }
+    }
+
     override fun onCleared() {
         super.onCleared()
         try {

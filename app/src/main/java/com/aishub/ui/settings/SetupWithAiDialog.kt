@@ -161,7 +161,7 @@ fun repoSetupPrompt(source: String, agent: AgentKind, kind: RepoSetupKind): Stri
 @Composable
 fun SetupWithAiDialog(source: String, agent: AgentKind, reason: String?, onDismiss: () -> Unit) {
     val context = LocalContext.current
-    var target by remember { mutableStateOf(agent) }
+    var target by remember { mutableStateOf(agent.takeIf { it in AgentKind.AVAILABLE } ?: AgentKind.OPENCODE) }
     var kind by remember { mutableStateOf(RepoSetupKind.ALL) }
     var copied by remember { mutableStateOf(false) }
     val prompt = remember(source, target, kind) { repoSetupPrompt(source, target, kind) }
@@ -188,7 +188,7 @@ fun SetupWithAiDialog(source: String, agent: AgentKind, reason: String?, onDismi
                 Spacer(Modifier.height(12.dp))
                 Text(L.settings.setupWithAi.installItFor, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AgentKind.entries.forEach { a ->
+                    AgentKind.entries.filter { it in AgentKind.AVAILABLE }.forEach { a ->
                         FilterChip(
                             selected = target == a, onClick = { target = a }, label = { Text(agentName(a), fontSize = 12.sp) },
                             colors = FilterChipDefaults.filterChipColors(selectedContainerColor = agentAccent(a).copy(alpha = 0.18f), selectedLabelColor = agentAccent(a))
