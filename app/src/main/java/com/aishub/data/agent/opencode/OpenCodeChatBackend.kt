@@ -433,11 +433,32 @@ class OpenCodeChatBackend(
                         _allModels.value = list
                         defaultModelId = defaultId
                         publishModels()
+                        addFreeNoKeyOnce()
                     }
                     .onFailure { _modelsError.value = it.message }
             } finally {
                 _isRefreshingModels.value = false
             }
+        }
+    }
+
+    /**
+     * Free AI out of the box: the first time OpenCode answers, the keyless free gateways (no account, no key) are added
+     * (or refreshed) with their free models, so the app has many free models right away. Only once: one the user removes
+     * stays removed (Settings > OpenCode > Providers adds it again).
+     */
+    private fun addFreeNoKeyOnce() {
+        if (prefs.freeNoKeyAutoAdded) return
+        prefs.freeNoKeyAutoAdded = true
+        backendScope.launch {
+            val saved = client.customProviders().getOrNull()
+            if (saved == null) { prefs.freeNoKeyAutoAdded = false; return@launch }
+            var added = 0
+            // saved ones are refreshed too (newest free models)
+            FreeNoKeyProviders.ALL.filter { it.autoAdd }.forEach { p ->
+                FreeNoKeyProviders.add(client, p).onSuccess { added += it }
+            }
+            if (added > 0) refreshModels()
         }
     }
 

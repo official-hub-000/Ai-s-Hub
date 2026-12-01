@@ -785,8 +785,10 @@ object JarvisMcp {
         "agy", "antigravity" -> AgentKind.AGY
         "opencode" -> AgentKind.OPENCODE
         "codex" -> AgentKind.CODEX
-        else -> vm.newChatAgent.value.takeIf { it in vm.enabledAgents.value } ?: vm.enabledAgents.value.firstOrNull() ?: AgentKind.CLAUDE
-    }
+        else -> null
+    }?.takeIf { it in AgentKind.AVAILABLE }
+        // Antigravity, Claude Code and Codex are no longer in the app: their tasks run in OpenCode
+        ?: vm.newChatAgent.value.takeIf { it in vm.enabledAgents.value } ?: vm.enabledAgents.value.firstOrNull() ?: AgentKind.OPENCODE
 
     /** The task [id] if [caller] directs it; otherwise the error to return (each Jarvis chat directs only its own tasks). */
     private fun owned(id: String, caller: String): Pair<JarvisTasks.Task?, JSONObject?> {
