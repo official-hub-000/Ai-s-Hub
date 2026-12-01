@@ -155,7 +155,9 @@ class OpenCodeChatBackend(
 
     // ---- below: only touched on [worker]
     private val worker = Dispatchers.Default.limitedParallelism(1)
-    private val transcript = OpenCodeTranscript()
+    private val transcript = OpenCodeTranscript().also { t ->
+        t.onToolsRefused = { _selectedModelId.value.takeIf { it.contains('/') && it !in prefs.chatOnlyModels.value }?.let { prefs.addChatOnlyModel(it) } }
+    }
     private var attachedId: String? = null
     /** Sessions that exist on the server (a new chat exists only in the app until its first message). */
     private val created = HashSet<String>()
@@ -171,6 +173,8 @@ class OpenCodeChatBackend(
     private var lastActivityAt = 0L
     /** The agent each chat has on OpenCode, as far as known: the short [OFFLINE_AGENT] is set and unset per message. */
     private val sessionAgents = java.util.concurrent.ConcurrentHashMap<String, String>()
+    /** [modelId] can not take OpenCode's tools: its provider refused them once (remembered). */
+    private fun isChatOnly(modelId: String): Boolean = modelId in prefs.chatOnlyModels.value
     private var watchdogJob: Job? = null
     // retries counted for chats that are not open (the open one counts in its transcript)
     private val retriesBySession = HashMap<String, Int>()
@@ -397,6 +401,7 @@ class OpenCodeChatBackend(
                     .onSuccess { res ->
                         val list = res.obj().a("data").orEmpty().mapNotNull { it.obj() }
                             .filter { (it.str("type") ?: "chat") == "chat" && it.bool("enabled") != false && it.str("status") != "deprecated" }
+                            .filter { !isNotChatModel(it.str("id").orEmpty(), it.str("name")) }
                             .map { m ->
                                 val provider = m.str("providerID").orEmpty()
                                 val id = "$provider/${m.str("id")}"
@@ -658,7 +663,7 @@ class OpenCodeChatBackend(
             s.str("agent")?.let { a ->
                 sessionAgents[id] = a
                 // the short agent for a model on this phone is picked by the app per message, never shown as the choice
-                if (a != OFFLINE_AGENT) _agent.value = a
+                if (a !in APP_AGENTS) _agent.value = a
             }
         }
         if (active) {
@@ -745,7 +750,13 @@ class OpenCodeChatBackend(
             }
             // Offline AI with Quick replies: the bridge's short agent (a few lines of prompt, no tools) instead of the
             // chosen one, whose prompt and tool list (~6,400 tokens) the phone would read for minutes before answering
-            val agentNow = if (com.aishub.data.offline.OfflineAi.quickChat(offlineModel)) OFFLINE_AGENT else _agent.value
+            // a model that can not take tools (its provider refused them before): the bridge's
+            // short no-tools agent, since OpenCode sends its tool list to every model
+            val agentNow = when {
+                com.aishub.data.offline.OfflineAi.quickChat(offlineModel) -> OFFLINE_AGENT
+                isChatOnly(offlineModel) -> CHAT_AGENT
+                else -> _agent.value
+            }
             if (conv.id !in createdSnapshot()) {
                 localConversations[conv.id] = updated
                 running.add(conv.id)
@@ -769,7 +780,7 @@ class OpenCodeChatBackend(
                 publishConversations()
                 // the model was switched to or from one on this phone: the chat changes to or from the short agent
                 val had = sessionAgents[conv.id]
-                if ((had == null && agentNow == OFFLINE_AGENT) || (had != null && had != agentNow)) {
+                if ((had == null && agentNow in APP_AGENTS) || (had != null && had != agentNow)) {
                     client.post("/session/${conv.id}/agent", buildJsonObject { put("agent", agentNow) })
                         .onSuccess { sessionAgents[conv.id] = agentNow }
                         .onFailure { Log.w(TAG, "could not set the agent $agentNow on ${conv.id}: ${it.message}") }
@@ -1280,7 +1291,7 @@ class OpenCodeChatBackend(
                 _selectedModelId.value = it
                 _variant.value = d.o("model").str("variant")
             }
-            "session.agent.selected" -> d.str("agent")?.takeIf { it != OFFLINE_AGENT }?.let { _agent.value = it }
+            "session.agent.selected" -> d.str("agent")?.takeIf { it !in APP_AGENTS }?.let { _agent.value = it }
         }
         if (changed) emitSoon()
     }
@@ -1347,6 +1358,24 @@ class OpenCodeChatBackend(
         private const val STALL_MS = 90_000L
         /** The bridge's hidden agent for a small model on this phone (agy_ide_bridge/pkg/opencode OfflineAgent). */
         const val OFFLINE_AGENT = "offline"
+        /** The bridge's hidden agent for a model that can not take tools (agy_ide_bridge/pkg/opencode ChatAgent). */
+        const val CHAT_AGENT = "chat"
+        /** Agents the app picks itself per message; never shown as the user's choice. */
+        val APP_AGENTS = setOf(OFFLINE_AGENT, CHAT_AGENT)
+
+        /**
+         * Models that are not for chatting: safety classifiers (Llama Prompt Guard / Llama Guard, ShieldGemma,
+         * NemoGuard…), embeddings, rerankers, speech and image models. Providers list them with their chat models, but
+         * they can not hold a conversation, so the picker leaves them out.
+         */
+        private val NOT_CHAT = Regex(
+            "(prompt[-_ ]?guard|llama[-_ ]?guard|shieldgemma|nemoguard|safety[-_ ]?guard|content[-_ ]?safety|guardrail|" +
+                "embed|rerank|whisper|(^|[-_/ ])tts([-_ ]|$)|text-to-speech|transcri|moderation|orpheus|playai|lyria|" +
+                "imagen|dall-e|gpt-image|stable-diffusion|(^|[-_/ ])flux([-_. ]|$)|(^|[-_/ ])veo-|(^|[-_/ ])sora)",
+            RegexOption.IGNORE_CASE
+        )
+
+        fun isNotChatModel(id: String, name: String?): Boolean = NOT_CHAT.containsMatchIn(id) || (name != null && NOT_CHAT.containsMatchIn(name))
         /** The same for a model on this phone (Offline AI), which first reads the whole prompt on the CPU. */
         private const val OFFLINE_STALL_MS = 15 * 60_000L
         private val random = SecureRandom()

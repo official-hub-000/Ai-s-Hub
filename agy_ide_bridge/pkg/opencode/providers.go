@@ -204,6 +204,15 @@ const offlineAgentSystem = "You are the offline assistant of Ai'sHub: a small AI
 	"without internet. Answer in the user's language, briefly and clearly. Here you can not open files, run commands or " +
 	"browse the web; when asked to, say so and suggest turning off Quick replies in Settings → Offline AI, or using an online model."
 
+// ChatAgent is the hidden agent the app picks for a model whose provider refuses tools ("tool calling is not supported
+// with this model") or that is marked as having none: OpenCode sends its tool list to every model, so such a model can
+// only answer without it.
+const ChatAgent = "chat"
+
+const chatAgentSystem = "You are a helpful assistant in Ai'sHub, an AI app on the user's phone. Answer in the user's language, " +
+	"clearly and accurately. In this chat you have no tools: you can not open files, run commands or browse the web; when " +
+	"asked to, say so and suggest picking a model that supports tools."
+
 // bridgeAgents: the agents the bridge adds to OpenCode. With a model running on this phone (a provider on a loopback
 // address), OpenCode's own chat naming is turned off as well: it would make that slow model read a second prompt next
 // to every first message (the app names chats itself when OpenCode does not).
@@ -214,6 +223,13 @@ func bridgeAgents(list []CustomProvider) map[string]interface{} {
 			"mode":        "primary",
 			"hidden":      true,
 			"system":      offlineAgentSystem,
+			"permissions": []map[string]string{{"action": "*", "resource": "*", "effect": "deny"}},
+		},
+		ChatAgent: map[string]interface{}{
+			"description": "Chat without tools, for a model that can not use them",
+			"mode":        "primary",
+			"hidden":      true,
+			"system":      chatAgentSystem,
 			"permissions": []map[string]string{{"action": "*", "resource": "*", "effect": "deny"}},
 		},
 	}

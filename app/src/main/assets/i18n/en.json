@@ -536,6 +536,7 @@
     "agent.openCodeTranscript.theProviderIsBusyRetryRetries": "The provider is busy — retry {retries} of {max}",
     "agent.openCodeTranscript.freeLimitReached": "OpenCode free limit reached",
     "agent.openCodeTranscript.freeLimitHelp": "This limit counts all of OpenCode's free models together, so switching to another OpenCode free model does not help. To keep going now: Settings → OpenCode → Providers → Free AI · no sign-up adds free models with one tap (no account, no key); or connect a free key from OpenRouter, Google Gemini, Groq, Cerebras or NVIDIA; or use a model on this phone (Settings → Offline AI); or wait until the limit resets.",
+    "agent.openCodeTranscript.toolsRefusedHelp": "This model can't use OpenCode's tools (files, commands, web search). Ai'sHub will chat with it without tools from now on: just send your message again. For tasks that need tools, pick another model.",
     "agents.accountsUi.accounts": "Accounts",
     "agents.agentApproval.deny": "Deny",
     "agents.agentApproval.tellTheAgentWhatToDo": "Tell the agent what to do instead (optional)",

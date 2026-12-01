@@ -28,6 +28,19 @@ class OpenCodePreferences(context: Context) {
     /** Provider ids turned off: none of their models are in the picker (each model keeps its own on/off). */
     val hiddenProviders: StateFlow<Set<String>> = _hiddenProviders.asStateFlow()
 
+    private val _chatOnlyModels = MutableStateFlow(prefs.getStringSet(KEY_CHAT_ONLY, null)?.toSet().orEmpty())
+    /**
+     * "provider/model" ids whose provider refused OpenCode's tools ("tool calling is not supported with this model"):
+     * their chats use the bridge's short no-tools "chat" agent, so they still answer.
+     */
+    val chatOnlyModels: StateFlow<Set<String>> = _chatOnlyModels.asStateFlow()
+
+    fun addChatOnlyModel(id: String) {
+        val ids = _chatOnlyModels.value + id
+        prefs.edit().putStringSet(KEY_CHAT_ONLY, ids).apply()
+        _chatOnlyModels.value = ids
+    }
+
     fun setHiddenModels(ids: Set<String>) {
         prefs.edit().putStringSet(KEY_HIDDEN_MODELS, ids.toSet()).apply()
         _hiddenModels.value = ids.toSet()
@@ -76,6 +89,7 @@ class OpenCodePreferences(context: Context) {
         private const val KEY_AGENT = "agent"
         private const val KEY_MODE = "permission_mode"
         private const val KEY_HIDDEN_MODELS = "hidden_models"
+        private const val KEY_CHAT_ONLY = "chat_only_models"
         private const val KEY_HIDDEN_PROVIDERS = "hidden_providers"
         private const val KEY_PICKER_PROVIDER = "picker_provider"
 
