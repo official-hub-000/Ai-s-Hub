@@ -42,8 +42,9 @@ import kotlinx.coroutines.delay
 import com.aishub.i18n.L
 
 /** Settings → X11 Desktop: installs Termux:X11, its termux-x11 command and a desktop, then starts it. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun X11DesktopScreen(cardBg: Color, cardBorder: BorderStroke, onOpenAdbConnect: () -> Unit) {
+fun X11DesktopScreen(cardBg: Color, cardBorder: BorderStroke, onOpenAdbConnect: () -> Unit, onNavigate: (SettingsSection) -> Unit = {}) {
     val context = LocalContext.current
     LaunchedEffect(Unit) {
         X11DesktopManager.init(context)
@@ -190,7 +191,7 @@ fun X11DesktopScreen(cardBg: Color, cardBorder: BorderStroke, onOpenAdbConnect: 
 
         // Step 3: a desktop
         StepCard(3, L.settings.x11Desktop.desktop, if (state.desktopOk) L.common.installed else null, cardBg, cardBorder) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Desktop.entries.forEach { d ->
                     FilterChip(
                         selected = state.desktop == d,
@@ -205,6 +206,8 @@ fun X11DesktopScreen(cardBg: Color, cardBorder: BorderStroke, onOpenAdbConnect: 
                 when (state.desktop) {
                     Desktop.XFCE -> L.settings.x11Desktop.xfceIsAFullLightDesktop
                     Desktop.LXQT -> L.settings.x11Desktop.lxqtIsALightQtDesktop
+                    Desktop.MATE -> "MATE is the classic GNOME 2 style desktop: simple menus, light on memory. "
+                    Desktop.KDE -> "KDE Plasma is the most complete desktop, with many settings and effects. It is the heaviest: best on phones with 8 GB of memory or more. "
                 } + if (state.chroot) L.settings.x11Desktop.itComesFromUbuntuAptAnd else L.settings.x11Desktop.itComesFromX11RepoAnd
             )
             if (!state.desktopOk) {
@@ -237,6 +240,10 @@ fun X11DesktopScreen(cardBg: Color, cardBorder: BorderStroke, onOpenAdbConnect: 
             }
             TaskOutput(state, Task.START)
         }
+
+        // Graphics acceleration, then the desktop's extra pages (App Store, distributions, Android apps, tools, storage)
+        GraphicsCard(state, cardBg, cardBorder)
+        MoreForDesktopCard(cardBg, cardBorder, onNavigate)
 
         // The phone's files on the desktop ("Phone storage"): needs All files access
         Card(shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = cardBg), border = cardBorder) {

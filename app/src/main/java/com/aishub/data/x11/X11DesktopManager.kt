@@ -96,10 +96,15 @@ object X11DesktopManager {
         "exited, status=[1-9]|killed by signal|CANNOT LINK EXECUTABLE|Fatal server error|XKB_CONFIG_ROOT is not set|TMPDIR is not set"
     )
 
-    /** Desktops offered in the picker: the x11-repo package to install, and the command that starts a session. */
+    /**
+     * Desktops offered in the picker: the x11-repo packages to install (with the apps that make it complete: terminal,
+     * files, text editor), and the command that starts a session.
+     */
     enum class Desktop(val label: String, val packages: String, val sessionBinary: String) {
-        XFCE("XFCE", "xfce4", "xfce4-session"),
-        LXQT("LXQt", "lxqt", "startlxqt");
+        XFCE("XFCE", "xfce4 xfce4-terminal xfce4-whiskermenu-plugin xfce4-notifyd thunar mousepad", "xfce4-session"),
+        LXQT("LXQt", "lxqt qterminal pcmanfm-qt featherpad", "startlxqt"),
+        MATE("MATE", "mate mate-terminal", "mate-session"),
+        KDE("KDE Plasma", "plasma-desktop konsole dolphin", "startplasma-x11");
 
         val startCommand: String get() = "dbus-launch --exit-with-session $sessionBinary"
     }
@@ -172,6 +177,7 @@ object X11DesktopManager {
     fun init(context: Context) {
         if (::appContext.isInitialized) return
         appContext = context.applicationContext
+        DesktopExtras.init(appContext)
         val saved = prefs.getString("desktop", null)
         val savedBrowser = prefs.getString("browser", null)
         _state.update {
@@ -258,6 +264,7 @@ object X11DesktopManager {
                 )
             }
             if (previous.running && !running && !stopRequested && job?.isActive != true) reportStopped()
+            if (running) AndroidAppsBridge.ensureWatching(ctx)
             return
         }
         val prefix = LocalEnvironmentManager.getPrefixDir(ctx)
@@ -281,6 +288,7 @@ object X11DesktopManager {
         }
         // It stopped without the Stop button (crashed, logged out, closed in Termux:X11). A running Start reports its own.
         if (previous.running && !running && !stopRequested && job?.isActive != true) reportStopped()
+        if (running) AndroidAppsBridge.ensureWatching(ctx)
     }
 
     /** The desktop stopped by itself: say so, and why when the end of the X server's log shows an error. */
@@ -402,7 +410,9 @@ object X11DesktopManager {
     /** Ubuntu's packages of each desktop (without recommends: they would pull a whole Xorg the chroot does not need). */
     private fun ubuntuPackages(desktop: Desktop): String = when (desktop) {
         Desktop.XFCE -> "xfce4 xfce4-terminal xfce4-notifyd"
-        Desktop.LXQT -> "lxqt-core openbox qterminal"
+        Desktop.LXQT -> "lxqt-core openbox qterminal pcmanfm-qt featherpad"
+        Desktop.MATE -> "mate-desktop-environment-core mate-terminal"
+        Desktop.KDE -> "kde-plasma-desktop konsole dolphin"
     } + " dbus-x11 xkb-data x11-utils adwaita-icon-theme fonts-dejavu-core"
 
     fun installDesktop() = runTask(Task.DESKTOP) {
@@ -472,8 +482,13 @@ object X11DesktopManager {
             val desktop = _state.value.desktop
             val log = File(tmp, LOG_FILE)
             _state.update { it.copy(progress = L.x11.desktopManager.startingTheXServer) }
+            // the session script: graphics drivers (GPU or software), the touch profile, then the desktop
+            val session = runCatching { DesktopExtras.writeTermuxSession(desktop) }
+                .onFailure { Log.w(TAG, "session script: ${it.message}") }.getOrNull() ?: desktop.startCommand
+            appendLog("Graphics: ${DesktopExtras.gpuModeLabel()}")
+            DesktopExtras.applyX11Preferences()
             // nohup + redirects: the command returns at once and the X server outlives it
-            val command = "nohup termux-x11 $DISPLAY -xstartup \"${desktop.startCommand}\" " +
+            val command = "nohup termux-x11 $DISPLAY -xstartup \"$session\" " +
                 "> '${log.absolutePath}' 2>&1 < /dev/null &"
             appendLog("$ $command")
             shell(command, 30)
@@ -507,6 +522,7 @@ object X11DesktopManager {
             }
             appendLog(L.x11.desktopManager.labelRunningOnDisplayDisplay(desktop.label, DISPLAY))
         }
+        AndroidAppsBridge.ensureWatching(appContext)
         refreshNow()
         withContext(Dispatchers.Main) { open(context) }
     }
@@ -573,8 +589,11 @@ object X11DesktopManager {
         if (!chrootSessionRunning(install, session)) {
             runCatching { ChrootSetup.asUser(appContext, install, desktopHomeScript("/sdcard", null), timeoutMs = 30_000L) }
             _state.update { it.copy(progress = L.x11.desktopManager.startingLabel(desktop.label)) }
+            // the session script in the user's ~/.local/bin: the touch profile and graphics settings, then the desktop
+            val session = runCatching { DesktopExtras.writeChrootSession(install, desktop) }.getOrNull() ?: desktop.startCommand
+            DesktopExtras.applyX11Preferences()
             val command = "export DISPLAY=$DISPLAY; d=/tmp/runtime-\$(id -u); mkdir -p \$d && chmod 700 \$d; export XDG_RUNTIME_DIR=\$d; " +
-                "mkdir -p ~/.cache; cd ~; setsid nohup ${desktop.startCommand} > ~/.cache/aishub-x11-session.log 2>&1 < /dev/null & echo started"
+                "mkdir -p ~/.cache; cd ~; setsid nohup $session > ~/.cache/aishub-x11-session.log 2>&1 < /dev/null & echo started"
             val r = ChrootSetup.asUser(appContext, install, command, timeoutMs = 30_000L)
             if (!r.ok) {
                 report(L.x11.desktopManager.couldNotStartLabelInThe(desktop.label, r.message()), isError = true)
@@ -592,6 +611,7 @@ object X11DesktopManager {
             }
         }
         appendLog(L.x11.desktopManager.labelRunningOnDisplayDisplay(desktop.label, DISPLAY))
+        AndroidAppsBridge.ensureWatching(appContext)
         refreshNow(force = true)
         return true
     }
