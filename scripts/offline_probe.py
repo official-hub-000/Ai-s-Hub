@@ -349,7 +349,7 @@ def agentfree():
         line = f"{ok} {provider}/{mid} {time.time() - t0:.0f}s outcome={outcome} tools={tools[:4]} text={text!r} err={err} st={st},{st2}"
         with lock:
             results[(provider, mid)] = line
-        note(f"agent {provider} {mid}", line)
+        print(line, flush=True)
 
     prompt = "List the files in the current folder with a tool, then say hello in one short sentence."
 
@@ -360,14 +360,15 @@ def agentfree():
 
     threads = [threading.Thread(target=seq, args=("kilo-free", kilo, 1)),
                threading.Thread(target=seq, args=("ovh-free", ovh, 30)),
-               threading.Thread(target=seq, args=("opencode", zen, 1))]
+               threading.Thread(target=seq, args=("opencode", zen[:2], 1))]
     for t in threads:
         t.start()
     for t in threads:
         t.join()
-    lines = sorted(results.values())
-    for i in range(0, len(lines), 12):
-        note(f"agent free {i // 12}", "\n".join(lines[i:i + 12]))
+    # GitHub shows at most 10 notices a step: several results per notice
+    lines = [l[:260] for l in sorted(results.values())]
+    for i in range(0, len(lines), 8):
+        note(f"agent free {i // 8}", "\n".join(lines[i:i + 8]))
     note("opencode log tail", "\n".join(open("/tmp/oc.log").read().splitlines()[-25:]))
     oc.terminate()
 
