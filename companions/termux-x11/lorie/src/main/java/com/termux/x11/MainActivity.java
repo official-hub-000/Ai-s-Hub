@@ -326,7 +326,7 @@ public class MainActivity extends AppCompatActivity {
         frm = findViewById(R.id.frame);
         findViewById(R.id.preferences_button).setOnClickListener((l) -> startActivity(new Intent(this, LoriePreferences.class) {{ setAction(Intent.ACTION_MAIN); }}));
         findViewById(R.id.help_button).setOnClickListener((l) -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/termux/termux-x11/blob/master/README.md#running-graphical-applications"))));
-        findViewById(R.id.exit_button).setOnClickListener((l) -> finish());
+        findViewById(R.id.exit_button).setOnClickListener((l) -> showExitDialog());
         findViewById(R.id.displays_button).setOnClickListener((l) -> showDisplaysDialog());
 
         LorieView lorieView = findViewById(R.id.lorieView);
@@ -1346,5 +1346,33 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public static class MainActivityTagged extends MainActivity {
+    }
+
+    /**
+     * Ai'sHub: the EXIT key, the "Exit" action (notification, gestures) and the Exit button ask whether to turn the
+     * desktop off (Ai'sHub stops the X server and its apps, then this window closes) or only leave it running.
+     */
+    public void showExitDialog() {
+        if (isFinishing() || isDestroyed())
+            return;
+        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(R.string.aishub_exit_title)
+                .setMessage(R.string.aishub_exit_message)
+                .setPositiveButton(R.string.aishub_exit_turn_off, (d, w) -> turnOffDesktop())
+                .setNeutralButton(R.string.aishub_exit_leave, (d, w) -> finish())
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    /** Asks Ai'sHub (this package's name without ".x11") to stop the desktop, and closes this window. */
+    private void turnOffDesktop() {
+        String pkg = getPackageName();
+        String host = pkg.endsWith(".x11") ? pkg.substring(0, pkg.length() - 4) : pkg;
+        try {
+            sendBroadcast(new Intent(host + ".action.X11_STOP_DESKTOP").setPackage(host));
+        } catch (Exception e) {
+            Log.w("MainActivity", "Could not ask " + host + " to stop the desktop", e);
+        }
+        finishAffinity();
     }
 }

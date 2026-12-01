@@ -1192,16 +1192,20 @@ class AuthPreferences(private val context: Context) {
 
     /**
      * The page overview (a card per page) and how it opens: "SWITCHER" a tap on the switcher's pill (default; the pill
-     * has no icon panel then), "OWN_PILL" a second pill of its own (the switcher pill keeps its icon panel), "OFF".
+     * has no icon panel then) or "OFF". The overview's own second pill ("OWN_PILL") was removed for good: a saved
+     * "OWN_PILL" reads as "OFF", so the switcher pill keeps its icon panel as it had.
      */
     val pageOverviewMode: Flow<String> = context.dataStore.data
-        .map { it[PAGE_OVERVIEW_MODE] ?: "SWITCHER" }
+        .map { noOwnPill(it[PAGE_OVERVIEW_MODE] ?: "SWITCHER") }
 
-    fun getPageOverviewModeSync(): String = syncPrefs.getString("page_overview_mode", "SWITCHER") ?: "SWITCHER"
+    fun getPageOverviewModeSync(): String = noOwnPill(syncPrefs.getString("page_overview_mode", "SWITCHER") ?: "SWITCHER")
+
+    private fun noOwnPill(mode: String) = if (mode == "OWN_PILL") "OFF" else mode
 
     suspend fun savePageOverviewMode(mode: String) {
-        syncPrefs.edit().putString("page_overview_mode", mode).apply()
-        context.dataStore.edit { it[PAGE_OVERVIEW_MODE] = mode }
+        val m = noOwnPill(mode)
+        syncPrefs.edit().putString("page_overview_mode", m).apply()
+        context.dataStore.edit { it[PAGE_OVERVIEW_MODE] = m }
     }
 
     /** Size of the switcher (pill and panel together); 1 = normal. */

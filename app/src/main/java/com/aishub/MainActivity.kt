@@ -219,25 +219,18 @@ class MainActivity : ComponentActivity() {
             val floatingSwitcherPosY by chatViewModel.floatingSwitcherPosY.collectAsState()
             val floatingSwitcherHandleIcon by chatViewModel.floatingSwitcherHandleIcon.collectAsState()
             val switcherPrefs = chatViewModel.authPreferences
-            // The page overview opens from a tap on the switcher's pill ("SWITCHER"), from its own pill ("OWN_PILL"), or is off
+            // The page overview opens from a tap on the switcher's pill ("SWITCHER") or is off
             val pageOverviewMode by switcherPrefs.pageOverviewMode
                 .collectAsState(initial = switcherPrefs.getPageOverviewModeSync())
             val pageOverviewKeepScroll by switcherPrefs.pageOverviewKeepScroll
                 .collectAsState(initial = switcherPrefs.getPageOverviewKeepScrollSync())
             val switcherTapOpensOverview = pageOverviewMode == "SWITCHER"
-            val overviewPillEnabled = pageOverviewMode == "OWN_PILL"
             val floatingSwitcherScale by switcherPrefs.floatingSwitcherScale
                 .collectAsState(initial = switcherPrefs.getFloatingSwitcherScaleSync())
-            val overviewPillScale by switcherPrefs.overviewPillScale
-                .collectAsState(initial = switcherPrefs.getOverviewPillScaleSync())
-            val overviewPillPosX by switcherPrefs.overviewPillPosX
-                .collectAsState(initial = switcherPrefs.getOverviewPillPositionSync().first)
-            val overviewPillPosY by switcherPrefs.overviewPillPosY
-                .collectAsState(initial = switcherPrefs.getOverviewPillPositionSync().second)
             val pageOverviewLayout by switcherPrefs.pageOverviewLayout
                 .collectAsState(initial = switcherPrefs.getPageOverviewLayoutSync())
             // the page overview can be opened (from the switcher's tap or the overview pill): record the pages for it
-            val pageOverviewInUse = switcherTapOpensOverview || overviewPillEnabled
+            val pageOverviewInUse = switcherTapOpensOverview
             // Where the chat's bottom input area starts (root px); read only inside the switcher, so updates don't
             // recompose this whole screen.
             val chatBottomAreaTop = remember { mutableStateOf<Float?>(null) }
@@ -293,8 +286,8 @@ class MainActivity : ComponentActivity() {
             // Any page change (a pill's icon panel, a notification, a screen's own button) closes the page overview
             LaunchedEffect(currentViewMode) { showPageOverview = false }
             // Overview turned off in Settings: free its page pictures
-            LaunchedEffect(switcherTapOpensOverview, overviewPillEnabled) {
-                if (!switcherTapOpensOverview && !overviewPillEnabled) {
+            LaunchedEffect(switcherTapOpensOverview) {
+                if (!switcherTapOpensOverview) {
                     com.aishub.ui.components.PageSnapshots.shots.clear()
                     showPageOverview = false
                 }
@@ -814,34 +807,6 @@ class MainActivity : ComponentActivity() {
                                     },
                                     onOrientationChange = { chatViewModel.setFloatingSwitcherOrientation(it) }
                                 )
-                                // The overview pill: a second pill that only opens the page overview (Settings → Appearance)
-                                if (overviewPillEnabled) {
-                                    val overviewPillScope = rememberCoroutineScope()
-                                    com.aishub.ui.components.FloatingSwitcherWidget(
-                                        currentViewMode = currentViewMode,
-                                        orientation = floatingSwitcherOrientation,
-                                        items = floatingSwitcherItems,
-                                        autoCollapseTimeoutSec = 0,
-                                        savedPosXRatio = overviewPillPosX,
-                                        savedPosYRatio = overviewPillPosY,
-                                        handleIconOverride = com.aishub.ui.components.PageOverviewPillIcon,
-                                        scale = overviewPillScale,
-                                        tapOpensOverview = true,
-                                        onOpenOverview = togglePageOverview,
-                                        bottomAreaTopPx = {
-                                            if (currentViewMode == AppViewMode.CHAT) chatBottomAreaTop.value else null
-                                        },
-                                        // it never opens the icon panel
-                                        onNavigateToChat = {},
-                                        onNavigateToIde = {},
-                                        onNavigateToBrowser = {},
-                                        onNavigateToTerminal = {},
-                                        onNavigateBack = switcherNavigateBack,
-                                        onPositionSaved = { x, y ->
-                                            overviewPillScope.launch { switcherPrefs.saveOverviewPillPosition(x, y) }
-                                        }
-                                    )
-                                }
                                 if (showSwitcherToolsInstall) {
                                     com.aishub.ui.settings.LocalToolsInstallDialog(
                                         authPreferences = chatViewModel.authPreferences,

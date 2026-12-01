@@ -463,6 +463,7 @@ object X11DesktopManager {
         }
         if (xServerPids().isEmpty()) {
             stopRequested = false
+            prepareTermuxHome()
             val tmp = LocalEnvironmentManager.getTmpDir(appContext)
             // Left behind when the X server was killed: it would refuse to start ("Server is already active for display 0")
             File(tmp, ".X0-lock").delete()
@@ -570,6 +571,7 @@ object X11DesktopManager {
         // the desktop session, in the chroot as its user (it ends when the X server stops)
         val session = desktop.sessionBinary
         if (!chrootSessionRunning(install, session)) {
+            runCatching { ChrootSetup.asUser(appContext, install, desktopHomeScript("/sdcard", null), timeoutMs = 30_000L) }
             _state.update { it.copy(progress = L.x11.desktopManager.startingLabel(desktop.label)) }
             val command = "export DISPLAY=$DISPLAY; d=/tmp/runtime-\$(id -u); mkdir -p \$d && chmod 700 \$d; export XDG_RUNTIME_DIR=\$d; " +
                 "mkdir -p ~/.cache; cd ~; setsid nohup ${desktop.startCommand} > ~/.cache/aishub-x11-session.log 2>&1 < /dev/null & echo started"
@@ -592,6 +594,70 @@ object X11DesktopManager {
         appendLog(L.x11.desktopManager.labelRunningOnDisplayDisplay(desktop.label, DISPLAY))
         refreshNow(force = true)
         return true
+    }
+
+    // ---------------- the desktop's own setup (phone storage, Turn off) ----------------
+
+    /** The terminal's command that turns the desktop off from inside it (its menu's "Turn off desktop"). */
+    private const val OFF_COMMAND = "aishub-desktop-off"
+
+    /**
+     * Before the desktop starts (AiShub's environment): the phone's storage files (the All files access permission
+     * gives them; the storage folders under ~/storage too) and the "Turn off desktop" command for its menu.
+     */
+    private suspend fun prepareTermuxHome() {
+        val ctx = appContext
+        runCatching {
+            if (com.aishub.data.local.TermuxStorageSetupManager.hasStoragePermission(ctx))
+                com.aishub.data.local.TermuxStorageSetupManager.setupStorageSymlinks(ctx)
+        }
+        val bin = LocalEnvironmentManager.getBinDir(ctx)
+        val off = File(bin, OFF_COMMAND)
+        runCatching {
+            val action = ctx.packageName + X11StopReceiver.ACTION_SUFFIX
+            off.writeText(buildString {
+                append("#!${File(bin, "sh").absolutePath}\n")
+                append("# Ai'sHub: turns the Linux desktop off (Ai'sHub stops the X server, its apps and the Termux:X11 window)\n")
+                append("am broadcast -a '$action' -p '${ctx.packageName}' >/dev/null 2>&1 && exit 0\n")
+                // without the am command: close the window and stop the X server here
+                append("am broadcast -a com.termux.x11.ACTION_STOP -p '$X11_PACKAGE' >/dev/null 2>&1\n")
+                append("pkill -TERM -f '^termux-x11 ' 2>/dev/null\n")
+                append("exit 0\n")
+            })
+            off.setExecutable(true, false)
+        }
+        val storage = android.os.Environment.getExternalStorageDirectory().absolutePath
+        val r = runCatching { shell(desktopHomeScript(storage, off.absolutePath), 30) }.getOrNull()
+        if (r != null && r.exitCode != 0) Log.w(TAG, "desktop home setup: ${r.output.takeLast(300)}")
+    }
+
+    /**
+     * Shell run as the desktop's user before its session starts (AiShub's environment or the Ubuntu chroot):
+     * - the phone's storage [storage] on the desktop ("Phone storage") and in the file manager's places (GTK bookmarks,
+     *   which Thunar, PCManFM-Qt and file dialogs read), since Android's own / can't be opened ("Permission denied");
+     * - XFCE's "File System" desktop icon (that / again) hidden at login;
+     * - [offCommand] (null: none) as "Turn off desktop" in the desktop's menu.
+     * Nothing the user changed is replaced: bookmarks are only added, and the desktop link only made when missing.
+     */
+    private fun desktopHomeScript(storage: String, offCommand: String?): String = buildString {
+        fun q(v: String) = "'" + v.replace("'", "'\\''") + "'"
+        append("S=${q(storage)}; ")
+        append("mkdir -p \"\$HOME/Desktop\" \"\$HOME/.config/gtk-3.0\" \"\$HOME/.config/autostart\" \"\$HOME/.local/share/applications\"; ")
+        append("L=\"\$HOME/Desktop/Phone storage\"; [ -e \"\$L\" ] || [ -L \"\$L\" ] || ln -s \"\$S\" \"\$L\"; ")
+        append("B=\"\$HOME/.config/gtk-3.0/bookmarks\"; touch \"\$B\"; ")
+        append("add() { grep -q \"^file://\$1 \" \"\$B\" 2>/dev/null || echo \"file://\$1 \$2\" >> \"\$B\"; }; ")
+        append("add \"\$S\" 'Phone storage'; add \"\$S/Download\" Downloads; add \"\$S/DCIM\" Camera; ")
+        append("add \"\$S/Pictures\" Pictures; add \"\$S/Documents\" Documents; ")
+        append("printf '%s\\n' '[Desktop Entry]' 'Type=Application' \"Name=Ai'sHub desktop setup\" ")
+        append("'Exec=xfconf-query -c xfce4-desktop -p /desktop-icons/file-icons/show-filesystem -n -t bool -s false' ")
+        append("'OnlyShowIn=XFCE;' 'NoDisplay=true' > \"\$HOME/.config/autostart/aishub-desktop-setup.desktop\"; ")
+        if (offCommand != null) {
+            append("printf '%s\\n' '[Desktop Entry]' 'Type=Application' 'Name=Turn off desktop' ")
+            append("\"Comment=Stop the Linux desktop and go back to Ai'sHub\" ${q("Exec=$offCommand")} ")
+            append("'Icon=system-shutdown' 'Categories=System;' 'Terminal=false' ")
+            append("> \"\$HOME/.local/share/applications/aishub-turn-off-desktop.desktop\"; ")
+        }
+        append("true")
     }
 
     /** Whether the chroot's user runs [session] (procps' pgrep; without it, assumed running). */

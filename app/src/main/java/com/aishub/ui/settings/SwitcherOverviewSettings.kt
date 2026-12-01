@@ -2,7 +2,6 @@ package com.aishub.ui.settings
 
 import com.aishub.data.preferences.AuthPreferences
 import com.aishub.theme.ClaudeTerracotta
-import com.aishub.ui.components.PageOverviewPillIcon
 import com.aishub.ui.components.floatingSwitcherHandleIcon
 import com.aishub.ui.components.mergedIntoRow
 import com.aishub.ui.components.toggleRowSemantics
@@ -54,7 +53,7 @@ import com.aishub.ui.components.RobotSwitch
 private const val MIN_PILL_SCALE = 0.6f
 private const val MAX_PILL_SCALE = 1.4f
 
-/** The page overview's mode as state: "SWITCHER" (the switcher pill opens it), "OWN_PILL" (a second pill) or "OFF". */
+/** The page overview's mode as state: "SWITCHER" (the switcher pill opens it) or "OFF". */
 @Composable
 fun rememberPageOverviewMode(): String {
     val context = LocalContext.current
@@ -76,8 +75,7 @@ fun SwitcherOverviewOptions(handleIcon: String) {
     val layout by prefs.pageOverviewLayout.collectAsState(initial = prefs.getPageOverviewLayoutSync())
     val keepScroll by prefs.pageOverviewKeepScroll.collectAsState(initial = prefs.getPageOverviewKeepScrollSync())
     val switcherScale by prefs.floatingSwitcherScale.collectAsState(initial = prefs.getFloatingSwitcherScaleSync())
-    val overviewPillScale by prefs.overviewPillScale.collectAsState(initial = prefs.getOverviewPillScaleSync())
-    val overviewOn = mode == "SWITCHER" || mode == "OWN_PILL"
+    val overviewOn = mode == "SWITCHER"
     val saveMode: (String) -> Unit = { m -> scope.launch { prefs.savePageOverviewMode(m) } }
 
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -88,22 +86,6 @@ fun SwitcherOverviewOptions(handleIcon: String) {
             onCheckedChange = { on -> saveMode(if (on) "SWITCHER" else "OFF") }
         )
         if (overviewOn) {
-            Spacer(modifier = Modifier.height(12.dp))
-            ChoiceRow(
-                title = L.settings.switcherOverviewSettings.openItWith,
-                options = listOf(
-                    Triple(
-                        "SWITCHER", L.settings.switcherOverviewSettings.theSwitcherPill,
-                        L.settings.switcherOverviewSettings.aTapOnThePillOpens
-                    ),
-                    Triple(
-                        "OWN_PILL", L.settings.switcherOverviewSettings.itsOwnPill,
-                        L.settings.switcherOverviewSettings.aSecondPillOpensTheOverview
-                    )
-                ),
-                selected = mode,
-                onSelect = saveMode
-            )
             Spacer(modifier = Modifier.height(12.dp))
             ChoiceRow(
                 title = L.settings.switcherOverviewSettings.overviewLayout,
@@ -122,16 +104,6 @@ fun SwitcherOverviewOptions(handleIcon: String) {
                 checked = keepScroll,
                 onCheckedChange = { on -> scope.launch { prefs.savePageOverviewKeepScroll(on) } }
             )
-            if (mode == "OWN_PILL") {
-                Spacer(modifier = Modifier.height(12.dp))
-                PillSizeSlider(
-                    title = L.settings.switcherOverviewSettings.overviewPillSize,
-                    description = L.settings.switcherOverviewSettings.theOverviewsOwnPillAndIts,
-                    icon = PageOverviewPillIcon,
-                    value = overviewPillScale,
-                    onValueChange = { s -> scope.launch { prefs.saveOverviewPillScale(s) } }
-                )
-            }
         }
         Spacer(modifier = Modifier.height(14.dp))
         HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
