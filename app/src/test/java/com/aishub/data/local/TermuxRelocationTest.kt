@@ -181,6 +181,41 @@ class TermuxRelocationTest {
         }
     }
 
+    /** The rootfs-v2 download and older backups were made by AntiGem (ai.antigem): bash's RUNPATH points there. */
+    @Test
+    fun earlierAppNameIsRewritten() {
+        val text = "RUNPATH /data/data/ai.antigem/files/usr/lib\n-n ai.antigem/ai.antigem.app.TermuxOpenReceiver\n" +
+            "#!/data/data/com.termux/files/usr/bin/sh\n"
+        val bytes = text.toByteArray()
+        assertEquals(
+            "RUNPATH /data/data/com.aishub/files/usr/lib\n-n com.aishub/com.aishub.app.TermuxOpenReceiver\n" +
+                "#!/data/data/com.aishub/files/usr/bin/sh\n",
+            String(TermuxRelocation.rewrite(bytes, "com.aishub"))
+        )
+        assertEquals(
+            "RUNPATH /data/data/com.aishub/files/usr/lib\n-n ai.antigem/com.aishub.app.TermuxOpenReceiver\n" +
+                "#!/data/data/com.aishub/files/usr/bin/sh\n",
+            String(TermuxRelocation.rewrite(bytes, "com.aishub", pathsOnly = true))
+        )
+        // the file scanner finds the same places, across chunk edges too
+        val legacy = listOf("ai.antigem".toByteArray())
+        val big = ByteArray(600_000) { 'b'.code.toByte() }
+        val planted = listOf(5, 262_140, 300_000, 524_285, 599_990)
+        for (p in planted) "ai.antigem".toByteArray().copyInto(big, p)
+        big[299_999] = '/'.code.toByte()
+        val f = File.createTempFile("reloc", ".bin")
+        try {
+            f.writeBytes(bytes)
+            assertEquals(listOf(19L, 47L, 58L, 105L), TermuxRelocation.findAll(f, old, false, null, legacy))
+            assertEquals(listOf(19L, 58L, 105L), TermuxRelocation.findAll(f, old, true, null, legacy))
+            f.writeBytes(big)
+            assertEquals(planted.map { it.toLong() }, TermuxRelocation.findAll(f, old, false, null, legacy))
+            assertEquals(listOf(300_000L), TermuxRelocation.findAll(f, old, true, null, legacy))
+        } finally {
+            f.delete()
+        }
+    }
+
     @Test
     fun rewriteChangesOnlyTheMatchedBytes() {
         val bytes = "x/com.termux y com.termux.termuxam z com.termux".toByteArray()

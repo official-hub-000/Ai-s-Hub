@@ -8,22 +8,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          set -x
           curl -sSL -o r.zip https://github.com/Santoshkurmi/antigem/releases/download/rootfs-v2/bootrapz_2026-11-19.zip
-          sha256sum r.zip
-          n() { echo "::notice title=$1::$(cat | head -c 60000 | tr '\n' '|')"; }
-          unzip -l r.zip | wc -l | n entries
-          unzip -l r.zip | head -15 | n head
-          unzip -Z r.zip | grep -i "android-support\|bin/bash$\|libandroid-glob\|/libc++_shared" | n support_entries
-          unzip -p r.zip $(unzip -Z1 r.zip | grep -m1 'SYMLINKS.txt$') | grep -i "android-support\|bin/bash\|libc++" | n symlinks_txt
-          unzip -Z1 r.zip | grep -m1 'SYMLINKS.txt$' | n symlinks_file
           mkdir x && cd x && unzip -q ../r.zip
-          B=$(find . -path '*usr/bin/bash' | head -1); echo $B | n bash_path
-          file -h $B | n bash_file
-          readelf -d $B | grep -E "NEEDED|RUNPATH|RPATH" | n bash_dyn
-          L=$(dirname $(dirname $B))/lib
-          ls -la $L | grep -i "android-support\|libandroid\|libreadline\|libncurses" | n lib_ls
-          find . -name 'libandroid-support*' -exec ls -la {} \; | n find_support
-          ls $(dirname $(dirname $B))/var/lib/dpkg/info 2>/dev/null | grep -i "android-support\|^bash" | n dpkg
-          grep -A3 "^Package: libandroid-support" $(dirname $(dirname $B))/var/lib/dpkg/status | n dpkg_status
-          grep -A8 "^Package: bash$" $(dirname $(dirname $B))/var/lib/dpkg/status | n bash_status
+          n() { echo "::notice title=$1::$(cat | head -c 50000 | tr '\n' '|')"; }
+          grep -rIaoh "[A-Za-z0-9_.]*antigem[A-Za-z0-9_.]*" . 2>/dev/null | sort | uniq -c | sort -rn | head -40 | n text_forms
+          grep -raoh "[A-Za-z0-9_./]\{0,12\}antigem[A-Za-z0-9_.]\{0,20\}" usr/bin usr/lib 2>/dev/null | sort | uniq -c | sort -rn | head -30 | n binary_forms
+          grep -rlac "com\.termux" usr | wc -l | n files_with_com_termux
+          grep -rlac "ai\.antigem" . | wc -l | n files_with_ai_antigem
+          find . -type l -lname '*antigem*' | head -5 | n symlinks_antigem
+          # apply the same rewrite (ai.antigem -> com.aishub, same length) and check bash
+          grep -rlaZ "ai\.antigem" usr | xargs -0 sed -i 's/ai\.antigem/com.aishub/g'
+          readelf -d usr/bin/bash | grep RUNPATH | n bash_runpath_after
+          ls -la usr/lib/libandroid-support.so | n lib
