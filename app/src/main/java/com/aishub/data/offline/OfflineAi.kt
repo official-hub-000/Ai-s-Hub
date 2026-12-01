@@ -287,6 +287,54 @@ object OfflineAi {
     }
 
     /**
+     * [selectedModelId] (OpenCode's provider/model) is a model downloaded to this phone, served by the "Offline AI (this
+     * phone)" provider. Such a model reads the whole prompt on the phone's processor before its first word, so the chat
+     * waits for it much longer than for a cloud model, and starts it first when it is not running.
+     */
+    fun isOfflineModel(selectedModelId: String?): Boolean {
+        if (app == null || remote || selectedModelId.isNullOrBlank()) return false
+        if (selectedModelId.substringBefore('/', "") == "opencode") return false
+        val id = selectedModelId.substringAfterLast('/')
+        return _installed.value.any { it.id == id } || (_server.value as? Server.Running)?.id == id
+    }
+
+    /** The llama-server process is still alive (it can be killed by the system when the phone runs out of memory). */
+    fun serverAlive(): Boolean = app != null && pidAlive() != null
+
+    /**
+     * Makes sure [selectedModelId] runs on this phone before a chat sends it a message: starts it (or switches to it)
+     * when it is stopped, crashed or another model runs. [onStatus] gets the loading progress about every second.
+     * Null once it answers, otherwise why it can not run.
+     */
+    suspend fun ensureRunning(selectedModelId: String, onStatus: (String) -> Unit): String? {
+        val id = selectedModelId.substringAfterLast('/')
+        val now = _server.value
+        if (now is Server.Running && now.id == id && withContext(Dispatchers.IO) { pidAlive() != null && healthy() }) return null
+        val m = _installed.value.firstOrNull { it.id == id } ?: return L.offlineAi.chatModelMissing
+        if (serverJob?.isActive != true) {
+            _server.value = Server.Starting(m.id, m.name, L.offlineAi.loadingModel)
+            start(m)
+        }
+        val deadline = System.currentTimeMillis() + 420_000
+        while (System.currentTimeMillis() < deadline) {
+            when (val s = _server.value) {
+                is Server.Running -> if (s.id == id) { delay(1500); return null }
+                is Server.Failed -> return s.message
+                is Server.Starting -> onStatus(s.line)
+                is Server.Installing -> onStatus(s.line)
+                Server.Stopped -> onStatus(L.offlineAi.loadingModel)
+            }
+            // another model was still loading: once it is up, switch to this one
+            if (serverJob?.isActive != true && (_server.value as? Server.Running)?.id.let { it != null && it != id }) {
+                _server.value = Server.Starting(m.id, m.name, L.offlineAi.loadingModel)
+                start(m)
+            }
+            delay(1000)
+        }
+        return L.offlineAi.serverTimeout
+    }
+
+    /**
      * Threads for llama.cpp: the phone's fast cores only. Its default (every core) makes the fast cores wait for the
      * slow ones at each step, which on big.LITTLE phones is much slower than the fast cores alone.
      */

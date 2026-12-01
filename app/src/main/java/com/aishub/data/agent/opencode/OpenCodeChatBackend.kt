@@ -717,6 +717,26 @@ class OpenCodeChatBackend(
             lastActivityAt = System.currentTimeMillis()
             startWatchdog()
             emitNow()
+            // a model on this phone (Offline AI): started first when it is not running, else OpenCode would wait for
+            // a server that is not there and the chat would only say "no answer" after a while
+            val offlineModel = _selectedModelId.value
+            if (com.aishub.data.offline.OfflineAi.isOfflineModel(offlineModel)) {
+                var shown: String? = null
+                val why = com.aishub.data.offline.OfflineAi.ensureRunning(offlineModel) { line ->
+                    lastActivityAt = System.currentTimeMillis()
+                    if (line != shown) {
+                        shown = line
+                        transcript.setNotice(L.agent.openCodeChatBackend.startingTheOfflineModel(line.take(120)))
+                        emitNow()
+                    }
+                }
+                if (shown != null) { transcript.setNotice(null); emitNow() }
+                lastActivityAt = System.currentTimeMillis()
+                if (why != null) {
+                    fail(msgId, L.agent.openCodeChatBackend.theOfflineModelIsNotRunning, java.io.IOException(why))
+                    return@launch
+                }
+            }
             if (conv.id !in createdSnapshot()) {
                 localConversations[conv.id] = updated
                 running.add(conv.id)
@@ -1099,12 +1119,24 @@ class OpenCodeChatBackend(
                     if (noticeShown) { transcript.setNotice(null); noticeShown = false; emitNow() }
                     continue
                 }
+                // a model on this phone reads the whole prompt (system prompt, tools, the chat so far) on the CPU before
+                // its first word: minutes for a long chat, so it gets far longer, unless its server died meanwhile
+                val offline = com.aishub.data.offline.OfflineAi.isOfflineModel(_selectedModelId.value)
+                val limit = if (offline) OFFLINE_STALL_MS else STALL_MS
+                val model = _selectedModelId.value.substringAfter('/').ifBlank { L.agent.openCodeChatBackend.theModel }
                 when {
-                    quiet >= STALL_MS -> {
-                        val model = _selectedModelId.value.substringAfter('/').ifBlank { L.agent.openCodeChatBackend.theModel }
+                    offline && quiet >= STALL_NOTICE_MS && !com.aishub.data.offline.OfflineAi.serverAlive() -> {
+                        transcript.addError(L.agent.openCodeChatBackend.theOfflineModelIsNotRunning, L.agent.openCodeChatBackend.theOfflineModelStopped)
+                        transcript.setNotice(null)
+                        emitNow()
+                        interrupt(id)
+                        break
+                    }
+                    quiet >= limit -> {
                         transcript.addError(
                             L.agent.openCodeChatBackend.noAnswerFromTheModel,
-                            L.agent.openCodeChatBackend.modelDidNotAnswerForSeconds(model, STALL_MS / 1000)
+                            if (offline) L.agent.openCodeChatBackend.offlineModelDidNotAnswerForMinutes(model, limit / 60_000)
+                            else L.agent.openCodeChatBackend.modelDidNotAnswerForSeconds(model, STALL_MS / 1000)
                         )
                         transcript.setNotice(null)
                         emitNow()
@@ -1112,7 +1144,10 @@ class OpenCodeChatBackend(
                         break
                     }
                     quiet >= STALL_NOTICE_MS -> {
-                        transcript.setNotice(L.agent.openCodeChatBackend.waitingForTheModelToAnswer(quiet / 1000))
+                        transcript.setNotice(
+                            if (offline) L.agent.openCodeChatBackend.theOfflineModelIsReading(quiet / 1000)
+                            else L.agent.openCodeChatBackend.waitingForTheModelToAnswer(quiet / 1000)
+                        )
                         noticeShown = true
                         emitNow()
                     }
@@ -1292,6 +1327,8 @@ class OpenCodeChatBackend(
         /** Silence while waiting for the model before the notice shows, and before the turn is stopped. */
         private const val STALL_NOTICE_MS = 20_000L
         private const val STALL_MS = 90_000L
+        /** The same for a model on this phone (Offline AI), which first reads the whole prompt on the CPU. */
+        private const val OFFLINE_STALL_MS = 15 * 60_000L
         private val random = SecureRandom()
         private const val BASE62 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
         private var lastMs = 0L

@@ -553,6 +553,8 @@ class OpenCodeTranscript(var sessionId: String = "") {
     private fun setError(msg: Msg, err: JsonObject) {
         msg.errorTitle = errorTitle(err)
         msg.error = err.str("message") ?: err.toString()
+        // OpenCode Zen's free limit counts all its free models together: say so, and what does work now
+        if (err.str("type") == "provider.free-limit") msg.error = msg.error + "\n\n" + L.agent.openCodeTranscript.freeLimitHelp
         msg.errorAuth = isAuthError(err)
     }
 
@@ -565,6 +567,7 @@ class OpenCodeTranscript(var sessionId: String = "") {
     }
 
     private fun errorTitle(err: JsonObject): String = when {
+        err.str("type") == "provider.free-limit" -> L.agent.openCodeTranscript.freeLimitReached
         err.str("type")?.contains("rate-limit") == true -> L.agent.openCodeTranscript.rateLimited
         err.str("type")?.contains("auth") == true -> L.agent.openCodeTranscript.notSignedInToTheProvider
         err.str("type")?.startsWith("provider") == true -> L.agent.openCodeTranscript.providerError
