@@ -229,6 +229,8 @@ fun OpenCodeProvidersPage(backend: OpenCodeChatBackend) {
         }
     }
 
+    NoSignUpFreeCard(backend)
+
     FreeProvidersCard(byId) { signingIn = it }
 
     ModelsCard(backend)
@@ -741,6 +743,76 @@ private fun FreeProvidersCard(byId: Map<String, OpenCodeAuth.Integration>, onCon
                 }) { Text(L.opencode.providers.getFreeKey, fontSize = 12.sp) }
                 TextButton(onClick = { onConnect(integ) }) {
                     Text(if (integ.connected) L.opencode.providers.addAccount else L.common.connect, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Free AI with no account and no key: one tap adds a keyless gateway (Kilo, LLM7) with its free models as a custom
+ * provider, and they show in the model list right away.
+ */
+@Composable
+private fun NoSignUpFreeCard(backend: OpenCodeChatBackend) {
+    val scope = rememberCoroutineScope()
+    var saved by remember { mutableStateOf<List<com.aishub.data.agent.opencode.OpenCodeCustomProvider>>(emptyList()) }
+    var busy by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) { backend.client.customProviders().onSuccess { saved = it } }
+    ClaudeCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            com.aishub.ui.components.AnimatedIcon(Icons.Outlined.CheckCircle, null, tint = Color(0xFF22C55E), modifier = Modifier.size(20.dp), seed = "free-no-signup")
+            Spacer(Modifier.width(8.dp))
+            Text(L.opencode.providers.noSignUpTitle, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.weight(1f))
+            FreeBadge()
+        }
+        Text(
+            L.opencode.providers.noSignUpAbout, fontSize = 11.5.sp, lineHeight = 15.sp,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), modifier = Modifier.padding(top = 4.dp)
+        )
+        com.aishub.data.agent.opencode.FreeNoKeyProviders.ALL.forEach { preset ->
+            val added = com.aishub.data.agent.opencode.FreeNoKeyProviders.saved(saved, preset)
+            HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(preset.name.substringBefore(" ("), fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp)
+                        if (added != null) {
+                            Spacer(Modifier.width(6.dp))
+                            Icon(Icons.Outlined.CheckCircle, L.opencode.providers.connected, tint = OpenCodeAccent, modifier = Modifier.size(14.dp))
+                        }
+                    }
+                    Text(
+                        (if (preset.id == "kilo") L.opencode.providers.noSignUpKilo else L.opencode.providers.noSignUpLlm7) +
+                            (added?.let { " · " + L.opencode.providers.noSignUpModels(it.models.size) } ?: ""),
+                        fontSize = 11.sp, lineHeight = 14.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
+                    )
+                }
+                if (busy == preset.id) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = OpenCodeAccent)
+                else TextButton(enabled = busy == null, onClick = {
+                    busy = preset.id
+                    scope.launch {
+                        com.aishub.data.agent.opencode.FreeNoKeyProviders.add(backend.client, preset)
+                            .onSuccess { n ->
+                                toast(L.opencode.providers.noSignUpAdded(n, preset.name.substringBefore(" (")))
+                                backend.refreshModels()
+                            }
+                            .onFailure { toast(L.opencode.providers.noSignUpFailed(it.message), ok = false) }
+                        backend.client.customProviders().onSuccess { saved = it }
+                        busy = null
+                    }
+                }) {
+                    Text(if (added != null) L.opencode.providers.noSignUpUpdate else L.opencode.providers.noSignUpAdd, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                }
+                if (added != null && busy == null) {
+                    TextButton(onClick = {
+                        scope.launch {
+                            backend.client.deleteCustomProvider(added.id)
+                                .onSuccess { backend.refreshModels() }
+                                .onFailure { toast(L.opencode.providers.couldNotDisconnectMessage(it.message), ok = false) }
+                            backend.client.customProviders().onSuccess { saved = it }
+                        }
+                    }) { Text(L.common.remove, fontSize = 12.sp, color = MaterialTheme.colorScheme.error) }
                 }
             }
         }

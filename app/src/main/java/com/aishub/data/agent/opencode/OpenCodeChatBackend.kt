@@ -169,6 +169,8 @@ class OpenCodeChatBackend(
     // when the open chat's turn last started (System.nanoTime), and when its last event came (System.currentTimeMillis)
     private var turnStartedAt = 0L
     private var lastActivityAt = 0L
+    /** The agent each chat has on OpenCode, as far as known: the short [OFFLINE_AGENT] is set and unset per message. */
+    private val sessionAgents = java.util.concurrent.ConcurrentHashMap<String, String>()
     private var watchdogJob: Job? = null
     // retries counted for chats that are not open (the open one counts in its transcript)
     private val retriesBySession = HashMap<String, Int>()
@@ -653,7 +655,11 @@ class OpenCodeChatBackend(
                 _selectedModelId.value = it
                 _variant.value = s.o("model").str("variant")
             }
-            s.str("agent")?.let { _agent.value = it }
+            s.str("agent")?.let { a ->
+                sessionAgents[id] = a
+                // the short agent for a model on this phone is picked by the app per message, never shown as the choice
+                if (a != OFFLINE_AGENT) _agent.value = a
+            }
         }
         if (active) {
             running.add(id)
@@ -737,6 +743,9 @@ class OpenCodeChatBackend(
                     return@launch
                 }
             }
+            // Offline AI with Quick replies: the bridge's short agent (a few lines of prompt, no tools) instead of the
+            // chosen one, whose prompt and tool list (~6,400 tokens) the phone would read for minutes before answering
+            val agentNow = if (com.aishub.data.offline.OfflineAi.quickChat(offlineModel)) OFFLINE_AGENT else _agent.value
             if (conv.id !in createdSnapshot()) {
                 localConversations[conv.id] = updated
                 running.add(conv.id)
@@ -745,7 +754,7 @@ class OpenCodeChatBackend(
                     put("id", conv.id)
                     workspacePath(conv)?.let { dir -> put("location", buildJsonObject { put("directory", dir) }) }
                     modelRefJson(_selectedModelId.value, _variant.value)?.let { put("model", it) }
-                    if (_agent.value.isNotBlank() && _agent.value != "build") put("agent", _agent.value)
+                    if (agentNow.isNotBlank() && agentNow != "build") put("agent", agentNow)
                     sessionRules(prefs.permissionMode.value, _agent.value)?.let { put("permissions", it) }
                 }
                 val r = client.post("/session", body)
@@ -754,9 +763,17 @@ class OpenCodeChatBackend(
                     return@launch
                 }
                 synchronized(created) { created.add(conv.id) }
+                sessionAgents[conv.id] = agentNow
             } else {
                 running.add(conv.id)
                 publishConversations()
+                // the model was switched to or from one on this phone: the chat changes to or from the short agent
+                val had = sessionAgents[conv.id]
+                if ((had == null && agentNow == OFFLINE_AGENT) || (had != null && had != agentNow)) {
+                    client.post("/session/${conv.id}/agent", buildJsonObject { put("agent", agentNow) })
+                        .onSuccess { sessionAgents[conv.id] = agentNow }
+                        .onFailure { Log.w(TAG, "could not set the agent $agentNow on ${conv.id}: ${it.message}") }
+                }
             }
             // project checkpoint (when on): the files right before OpenCode gets the message
             if (busy) com.aishub.data.checkpoint.ProjectCheckpoints.beforeTurnInBackground(AgentKind.OPENCODE, conv.id, updated.workspaceUri, msgId, text)
@@ -1007,6 +1024,7 @@ class OpenCodeChatBackend(
         if (conv.id !in createdSnapshot()) return
         backendScope.launch {
             client.post("/session/${conv.id}/agent", buildJsonObject { put("agent", agentId) })
+                .onSuccess { sessionAgents[conv.id] = agentId }
                 .onFailure { _toasts.tryEmit("Could not switch to $agentId: ${it.message}") }
             client.api("PATCH", "/session/${conv.id}", buildJsonObject { put("permissions", sessionRules(prefs.permissionMode.value, agentId) ?: JsonArray(emptyList())) })
         }
@@ -1262,7 +1280,7 @@ class OpenCodeChatBackend(
                 _selectedModelId.value = it
                 _variant.value = d.o("model").str("variant")
             }
-            "session.agent.selected" -> d.str("agent")?.let { _agent.value = it }
+            "session.agent.selected" -> d.str("agent")?.takeIf { it != OFFLINE_AGENT }?.let { _agent.value = it }
         }
         if (changed) emitSoon()
     }
@@ -1327,6 +1345,8 @@ class OpenCodeChatBackend(
         /** Silence while waiting for the model before the notice shows, and before the turn is stopped. */
         private const val STALL_NOTICE_MS = 20_000L
         private const val STALL_MS = 90_000L
+        /** The bridge's hidden agent for a small model on this phone (agy_ide_bridge/pkg/opencode OfflineAgent). */
+        const val OFFLINE_AGENT = "offline"
         /** The same for a model on this phone (Offline AI), which first reads the whole prompt on the CPU. */
         private const val OFFLINE_STALL_MS = 15 * 60_000L
         private val random = SecureRandom()
