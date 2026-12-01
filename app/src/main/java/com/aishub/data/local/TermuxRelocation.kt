@@ -270,6 +270,11 @@ object TermuxRelocation {
         } catch (e: Exception) {
             Log.w(TAG, "bridge unpack failed (the shell relocator is used): ${e.message}")
         }
+        // the hook of the app's earlier name (a rootfs or backup made by AntiGem): ours below replaces it, and both
+        // would rewrite every .deb
+        for (name in LEGACY_PACKAGES.map { it.substringAfterLast('.') }) {
+            runCatching { File(prefixDir, "etc/apt/apt.conf.d/99$name-relocate").delete() }
+        }
         try {
             writeIfChanged(File(prefixDir, "libexec/aishub/relocate-debs"), relocateScript(prefix, pkg), executable = true)
             writeIfChanged(
