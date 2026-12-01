@@ -1,0 +1,38 @@
+name: Offline AI probe
+
+# Checks, on a real llama-server + OpenCode, that a model from the Offline AI screen answers an OpenCode chat the way
+# the app sets it up, and that the keyless free providers answer. Results are shown as notices on the run.
+on:
+  workflow_dispatch:
+  push:
+    branches: [arena/2d943c37-ai-s-hub]
+    paths: [.github/workflows/offline-ai-probe.yml, scripts/offline_probe.py]
+
+permissions:
+  contents: read
+
+jobs:
+  free-endpoints:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Keyless free providers
+        run: python3 scripts/offline_probe.py free
+
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download llama.cpp, the model and OpenCode
+        run: |
+          set -e
+          mkdir -p /tmp/llama /tmp/models /tmp/oc
+          gh release download -R ggml-org/llama.cpp -p '*bin-ubuntu-x64.zip' -D /tmp/llama
+          (cd /tmp/llama && unzip -q *.zip && find . -name llama-server -type f | head -1)
+          gh release download ai-models-qwen -R ${{ github.repository }} -p 'qwen3-0.6b--Qwen3-0.6B-Q4_K_M.gguf' -D /tmp/models
+          cd /tmp/oc && npm pack @opencode/cli-linux-x64 >/dev/null && tar xzf opencode-cli-linux-x64-*.tgz && ./package/bin/opencode --version
+      - name: Offline model in an OpenCode chat
+        run: python3 scripts/offline_probe.py offline

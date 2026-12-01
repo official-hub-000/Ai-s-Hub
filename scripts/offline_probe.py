@@ -1,0 +1,206 @@
+#!/usr/bin/env python3
+"""CI probe (see .github/workflows/offline-ai-probe.yml). Prints its findings as GitHub notices.
+
+  free     - which keyless free providers answer, and with which Authorization header
+  offline  - a llama-server started like the app's Offline AI, used by OpenCode like the app's bridge sets it up
+"""
+import glob
+import json
+import os
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+
+
+def note(title, text):
+    text = str(text)[:3500].replace("%", "%25").replace("\r", "").replace("\n", "%0A")
+    print(f"::notice title={title}::{text}", flush=True)
+
+
+def http(method, url, body=None, headers=None, timeout=60, auth=None):
+    data = json.dumps(body).encode() if body is not None else None
+    req = urllib.request.Request(url, data=data, method=method)
+    req.add_header("User-Agent", "aishub-probe/1.0")
+    if data is not None:
+        req.add_header("Content-Type", "application/json")
+    for k, v in (headers or {}).items():
+        req.add_header(k, v)
+    if auth:
+        import base64
+        req.add_header("Authorization", "Basic " + base64.b64encode(auth.encode()).decode())
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return r.status, r.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as e:
+        return e.code, e.read().decode("utf-8", "replace")
+    except Exception as e:  # noqa
+        return -1, repr(e)
+
+
+# ---------------------------------------------------------------------------------------------- keyless providers
+
+FREE = [
+    ("Kilo", "https://api.kilo.ai/api/gateway", ["kilo-auto/free"]),
+    ("LLM7", "https://api.llm7.io/v1", ["gpt-oss:20b", "gemma-3-27b", "mistral-Nemo-Instruct-2407"]),
+    ("OVH sandbox", "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1", ["Qwen3.5-397B-A17B"]),
+    ("Pollinations", "https://text.pollinations.ai/openai", ["openai"]),
+]
+
+
+def free():
+    for name, base, models in FREE:
+        lines = []
+        st, body = http("GET", base + "/models", timeout=30)
+        ids = []
+        try:
+            data = json.loads(body).get("data", [])
+            for m in data:
+                mid = m.get("id", "")
+                free_flag = m.get("isFree") or m.get("is_free") or mid.endswith(":free") or mid.endswith("-free") or "free" in mid
+                pricing = m.get("pricing") or {}
+                zero = str(pricing.get("prompt", "x")) in ("0", "0.0") and str(pricing.get("completion", "x")) in ("0", "0.0")
+                tier = m.get("tier")
+                if free_flag or zero or tier == "turbo":
+                    ids.append(mid + (f" [{tier}]" if tier else ""))
+            lines.append(f"GET /models {st}: {len(data)} models, free-looking: {len(ids)}")
+            lines.append(", ".join(ids[:60]))
+        except Exception:
+            lines.append(f"GET /models {st}: {body[:300]}")
+        for model in models[:2]:
+            for label, hdr in [("no auth", {}), ("Bearer none", {"Authorization": "Bearer none"}), ("Bearer offline", {"Authorization": "Bearer offline"})]:
+                t = time.time()
+                st, body = http("POST", base + "/chat/completions", {
+                    "model": model, "messages": [{"role": "user", "content": "Say hi in three words."}], "max_tokens": 40,
+                }, headers=hdr, timeout=90)
+                txt = body
+                try:
+                    j = json.loads(body)
+                    txt = (j.get("choices") or [{}])[0].get("message", {}).get("content") or json.dumps(j)[:300]
+                except Exception:
+                    pass
+                lines.append(f"POST {model} ({label}) -> {st} in {time.time() - t:.1f}s: {str(txt)[:200]}")
+        # tools: an agent needs them
+        st, body = http("POST", base + "/chat/completions", {
+            "model": models[0], "messages": [{"role": "user", "content": "What is the weather in Paris? Use the tool."}],
+            "tools": [{"type": "function", "function": {"name": "get_weather", "description": "Weather of a city",
+                       "parameters": {"type": "object", "properties": {"city": {"type": "string"}}, "required": ["city"]}}}],
+            "max_tokens": 200,
+        }, timeout=90)
+        lines.append(f"tools {models[0]} -> {st}: {body[:300]}")
+        note(f"free: {name}", "\n".join(lines))
+
+
+# ---------------------------------------------------------------------------------------------- offline model
+
+MODEL_ID = "qwen3-0.6b-q4_k_m"
+PORT = 8765
+
+
+def offline():
+    server = glob.glob("/tmp/llama/**/llama-server", recursive=True)[0]
+    bindir = os.path.dirname(server)
+    env = dict(os.environ, LD_LIBRARY_PATH=bindir + ":" + os.environ.get("LD_LIBRARY_PATH", ""))
+    help_text = subprocess.run([server, "--help"], env=env, capture_output=True, text=True).stdout
+    version = subprocess.run([server, "--version"], env=env, capture_output=True, text=True)
+    model = glob.glob("/tmp/models/*.gguf")[0]
+    args = [server, "-m", model, "--host", "127.0.0.1", "--port", str(PORT), "-c", "16384", "--alias", MODEL_ID, "--jinja", "-t", "2"]
+    if "--threads-batch" in help_text:
+        args += ["-tb", "2"]
+    if "--reasoning " in help_text or "--reasoning," in help_text or "-rea," in help_text:
+        args += ["--reasoning", "off"]
+    elif "--reasoning-budget" in help_text:
+        args += ["--reasoning-budget", "0"]
+    if "--cache-reuse" in help_text:
+        args += ["--cache-reuse", "256"]
+    if "--cache-ram" in help_text:
+        args += ["--cache-ram", "1024"]
+    log = open("/tmp/llama.log", "w")
+    llama = subprocess.Popen(args, env=env, stdout=log, stderr=subprocess.STDOUT)
+    for _ in range(120):
+        if http("GET", f"http://127.0.0.1:{PORT}/health", timeout=3)[0] == 200:
+            break
+        time.sleep(1)
+    note("llama-server", f"{(version.stdout + version.stderr).strip()[-300:]}\nargs: {' '.join(args[1:])}\nhealth: {http('GET', f'http://127.0.0.1:{PORT}/health')}")
+
+    def model_entry(tools):
+        return {"name": "Qwen3 0.6B (offline)", "limit": {"context": 16384, "output": 4096},
+                "capabilities": {"tools": tools, "input": ["text"], "output": ["text"]}}
+
+    cfg = {
+        "$schema": "https://opencode.ai/config.json",
+        "providers": {
+            "offline-ai-this-phone": {"name": "Offline AI (this phone)", "package": "@opencode/ai/providers/openai-compatible",
+                                      "settings": {"baseURL": f"http://127.0.0.1:{PORT}/v1", "apiKey": "offline"},
+                                      "models": {MODEL_ID: model_entry(False)}},
+            "offline-tools": {"name": "Offline AI tools", "package": "@opencode/ai/providers/openai-compatible",
+                              "settings": {"baseURL": f"http://127.0.0.1:{PORT}/v1", "apiKey": "offline"},
+                              "models": {MODEL_ID: model_entry(True)}},
+            "lmstudio": {"settings": {"baseURL": ""}},
+        },
+        "disabled_providers": ["lmstudio"],
+    }
+    os.makedirs("/tmp/ochome", exist_ok=True)
+    os.makedirs("/tmp/ws", exist_ok=True)
+    with open("/tmp/oc.json", "w") as f:
+        json.dump(cfg, f)
+    ocenv = dict(os.environ, HOME="/tmp/ochome", OPENCODE_SERVER_PASSWORD="pw", OPENCODE_CONFIG="/tmp/oc.json", OPENCODE_DISABLE_AUTOUPDATE="1")
+    oclog = open("/tmp/oc.log", "w")
+    oc = subprocess.Popen(["/tmp/oc/package/bin/opencode", "serve", "--hostname", "127.0.0.1", "--port", "4096"], cwd="/tmp/ws",
+                          env=ocenv, stdout=oclog, stderr=subprocess.STDOUT)
+    base = "http://127.0.0.1:4096/api"
+    for _ in range(60):
+        if http("GET", base + "/provider", auth="opencode:pw", timeout=3)[0] == 200:
+            break
+        time.sleep(1)
+
+    results = []
+    for n, (provider, prompt) in enumerate([
+        ("offline-ai-this-phone", "Hello! Reply with one short sentence."),
+        ("offline-tools", "Hello! Reply with one short sentence."),
+        ("offline-ai-this-phone", "continue from there where you stopped"),
+    ]):
+        sid = f"ses_probe{n:04d}AAAAAAAAAAAAAAAAAA"
+        st, body = http("POST", base + "/session", {"id": sid, "location": {"directory": "/tmp/ws"},
+                                                    "model": {"id": MODEL_ID, "providerID": provider}}, auth="opencode:pw")
+        t0 = time.time()
+        st2, body2 = http("POST", base + f"/session/{sid}/prompt", {"id": f"msg_probe{n:04d}AAAAAAAAAAAAAAAAAA", "text": prompt}, auth="opencode:pw")
+        outcome = None
+        msgs = []
+        while time.time() - t0 < 420:
+            time.sleep(3)
+            _, mb = http("GET", base + f"/session/{sid}/message?limit=50&order=desc", auth="opencode:pw")
+            try:
+                msgs = json.loads(mb).get("data", [])
+            except Exception:
+                msgs = []
+            idle = [m for m in msgs if m.get("type") == "idle"]
+            if idle:
+                outcome = idle[0].get("outcome")
+                break
+        elapsed = time.time() - t0
+        summary = []
+        for m in reversed(msgs):
+            if m.get("type") == "assistant":
+                content = m.get("content") or []
+                texts = [c.get("text", "")[:300] for c in content if c.get("type") in ("text", "reasoning")]
+                tools = [c.get("name") or c.get("tool") for c in content if c.get("type") not in ("text", "reasoning")]
+                summary.append(f"assistant finish={m.get('finish')} error={json.dumps(m.get('error'))[:400]} time={m.get('time')} text={texts} other={tools}")
+            elif m.get("type") not in ("user",):
+                summary.append(f"{m.get('type')}: {json.dumps(m)[:400]}")
+        results.append((provider, prompt, st, st2, outcome, elapsed, summary, body2[:200]))
+        note(f"chat {n} via {provider}", f"session {st}, prompt {st2} {body2[:150]}\noutcome={outcome} after {elapsed:.0f}s\n" + "\n".join(summary)[:3000])
+
+    llama_log = open("/tmp/llama.log").read().splitlines()
+    timing = [l for l in llama_log if "prompt eval time" in l or "eval time" in l or "error" in l.lower() or "n_tokens" in l or "exceeds" in l]
+    note("llama-server log (timings/errors)", "\n".join(timing[-40:]))
+    note("llama-server log tail", "\n".join(llama_log[-30:]))
+    oc_log = open("/tmp/oc.log").read().splitlines()
+    note("opencode log tail", "\n".join(oc_log[-30:]))
+    llama.terminate()
+    oc.terminate()
+
+
+if __name__ == "__main__":
+    {"free": free, "offline": offline}[sys.argv[1]]()
