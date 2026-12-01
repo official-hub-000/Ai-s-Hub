@@ -25,13 +25,13 @@
       "based_on": "",
       "app_version": "2.0.6-beta.2",
       "translated": 8160,
-      "outdated": 16,
+      "outdated": 15,
       "total": 8324,
       "path": "languages/ar/ar.json",
-      "commit": "a37b943ce6caf6236d3e80c9de78adfdb2790148",
+      "commit": "1f21d23c6ffa623d47d01cc17d018737995fe557",
       "updated": "2026-12-01",
-      "size": 1506459,
-      "sha256": "65ee49ab0c7d0073dbdaa6f8c106e3e63e8fdb97147e70c5bf951198deb2b0f7"
+      "size": 1506453,
+      "sha256": "fac70f740dfbe685fd468481ccc7f871707dd8606815757e2ab6630aa9093326"
     },
     {
       "id": "zh-hans",
@@ -50,14 +50,14 @@
       ],
       "based_on": "",
       "app_version": "2.0.6-beta.2",
-      "translated": 8181,
-      "outdated": 17,
+      "translated": 8180,
+      "outdated": 16,
       "total": 8324,
       "path": "languages/zh-Hans/zh-hans.json",
-      "commit": "a37b943ce6caf6236d3e80c9de78adfdb2790148",
+      "commit": "1f21d23c6ffa623d47d01cc17d018737995fe557",
       "updated": "2026-12-01",
-      "size": 1278261,
-      "sha256": "b05cee8df6a949e99923c5e13a07aee5035381831da9cfc592251c1cf0573efe"
+      "size": 1278253,
+      "sha256": "27936d11095e78c4a9d7711faa5ca4c3eb1b9af584df3372f45a8486df0258f2"
     },
     {
       "id": "en-pirate-test",
@@ -75,14 +75,14 @@
       ],
       "based_on": "",
       "app_version": "2.0.5-beta.5",
-      "translated": 4829,
-      "outdated": 7,
+      "translated": 4828,
+      "outdated": 6,
       "total": 8324,
       "path": "languages/en/en-pirate-test.json",
-      "commit": "a37b943ce6caf6236d3e80c9de78adfdb2790148",
+      "commit": "1f21d23c6ffa623d47d01cc17d018737995fe557",
       "updated": "2026-12-01",
-      "size": 778065,
-      "sha256": "e575b36cfbccbc07d84e3b44e848dca820c35766c07634e8cafd90f0c3c39081"
+      "size": 778057,
+      "sha256": "5d717816a7f1eca04686d8d14913a73dc2d82669698c1cac7ad6371d95f59e4c"
     },
     {
       "id": "ru",
@@ -102,13 +102,13 @@
       "based_on": "",
       "app_version": "2.0.5-beta.5",
       "translated": 7241,
-      "outdated": 12,
+      "outdated": 11,
       "total": 8324,
       "path": "languages/ru/ru.json",
-      "commit": "a37b943ce6caf6236d3e80c9de78adfdb2790148",
+      "commit": "1f21d23c6ffa623d47d01cc17d018737995fe557",
       "updated": "2026-12-01",
-      "size": 1274394,
-      "sha256": "e9858430b993f12637ea8d457d685ce73d92a39439d1009509de3fb05abff777"
+      "size": 1274388,
+      "sha256": "59b8ba8aa654fd0c4f3eedde11aedae9ee9c5239b55a1e1ff38b3cf0b3fe364d"
     },
     {
       "id": "turkish",
@@ -127,14 +127,14 @@
       ],
       "based_on": "",
       "app_version": "2.0.5-beta.5",
-      "translated": 7416,
-      "outdated": 17,
+      "translated": 7415,
+      "outdated": 16,
       "total": 8324,
       "path": "languages/tr/turkish.json",
-      "commit": "a37b943ce6caf6236d3e80c9de78adfdb2790148",
+      "commit": "1f21d23c6ffa623d47d01cc17d018737995fe557",
       "updated": "2026-12-01",
-      "size": 1125340,
-      "sha256": "f5ffac91c8c59b900cbbfb84501191fc67f24bdd15687cbec700aa91d46fb345"
+      "size": 1125332,
+      "sha256": "b064469366cfea7cadfd35d257a6c3a37a4612a0c88a84343e03a716d4b50c8c"
     },
     {
       "id": "vi",
@@ -155,14 +155,14 @@
       ],
       "based_on": "",
       "app_version": "2.0.5-beta.7",
-      "translated": 7442,
+      "translated": 7441,
       "outdated": 0,
       "total": 8324,
       "path": "languages/vi/vi.json",
-      "commit": "a37b943ce6caf6236d3e80c9de78adfdb2790148",
+      "commit": "1f21d23c6ffa623d47d01cc17d018737995fe557",
       "updated": "2026-12-01",
-      "size": 757603,
-      "sha256": "f2e60f4c32fe7bcac443ec8f302788d0adc58829ebd199d2777914f72675d035"
+      "size": 757595,
+      "sha256": "3037f8cd54b61b4144d2171fbd23a9d4896227dc569a28b0b34f845dc4520e11"
     }
   ]
 }
