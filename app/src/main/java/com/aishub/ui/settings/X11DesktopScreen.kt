@@ -133,6 +133,8 @@ fun X11DesktopScreen(cardBg: Color, cardBorder: BorderStroke, onOpenAdbConnect: 
                         }
                     )
                     OutlinedButton(enabled = !busy, onClick = X11DesktopManager::installApp) { Text(L.common.update) }
+                    // Termux:X11 runs in Ai'sHub's own process, so Android closes Ai'sHub while it replaces it
+                    Hint(L.settings.x11Desktop.updateClosesApp)
                 }
                 else -> {
                     Text(

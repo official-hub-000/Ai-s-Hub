@@ -7157,6 +7157,7 @@
     "settings.x11Desktop.installLabel": "Install {label}",
     "settings.x11Desktop.startTheDesktop": "Start the desktop",
     "settings.x11Desktop.openDesktop": "Open desktop",
+    "settings.x11Desktop.updateClosesApp": "Termux:X11 runs inside Ai'sHub, so Android closes Ai'sHub while it installs an update. Open Ai'sHub again when the install finishes. If a crash screen shows up then, tap Restart app.",
     "settings.x11Desktop.turnOffDesktop": "Turn off",
     "settings.x11Desktop.howToLeave": "To leave the desktop, tap ╳ (Exit) on its key bar: Turn off stops it, Leave running keeps it on. Its Applications menu → System → Turn off desktop works too. (Update Termux:X11 above if the key bar has no ╳.)",
     "settings.x11Desktop.phoneStorage": "Phone storage",
