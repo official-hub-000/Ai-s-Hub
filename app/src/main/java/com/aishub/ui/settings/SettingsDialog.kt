@@ -165,6 +165,11 @@ enum class SettingsSection(private val titleText: () -> String, private val subt
     TERMUX_SUPPORT({ L.settings.dialog.termuxSupport }, { L.settings.dialog.termuxApiAndTheX11Desktop }),
     TERMUX_API({ "Termux:API" }, { L.settings.dialog.howTermuxApiCommandsAreHandled }),
     X11_DESKTOP({ L.settings.dialog.x11Desktop }, { L.settings.dialog.linuxDesktopAppsWithTermuxX11 }),
+    LINUX_APP_STORE({ "Linux App Store" }, { "Install desktop apps with one tap" }),
+    LINUX_DISTROS({ "Linux distributions" }, { "Debian, Kali Linux and Ubuntu without root" }),
+    ANDROID_ON_DESKTOP({ "Android apps on the desktop" }, { "Your phone's apps in the Linux menu and dock" }),
+    DESKTOP_TOOLS({ "Desktop tools" }, { "Touch-friendly layout, clipboard and snapshots" }),
+    LINUX_STORAGE({ "Linux storage" }, { "Space used by Linux, and cleaning up" }),
     UPDATES({ L.settings.dialog.updates }, { L.settings.dialog.betaUpdatesAndHowOftenAishub }),
     TROUBLESHOOT({ L.settings.dialog.troubleshoot }, { L.settings.dialog.troubleshootSubtitle }),
     CHANGELOG({ L.settings.dialog.whatsNew }, { L.settings.dialog.everyAishubVersionAndWhatChanged }),
@@ -196,6 +201,7 @@ enum class SettingsSection(private val titleText: () -> String, private val subt
         TERMUX_API -> TERMUX_SUPPORT
         // with the Ubuntu chroot the X11 row is on the main page (Termux Support is Termux-only there)
         X11_DESKTOP -> if (chrootRunsPhone()) MAIN else TERMUX_SUPPORT
+        LINUX_APP_STORE, LINUX_DISTROS, ANDROID_ON_DESKTOP, DESKTOP_TOOLS, LINUX_STORAGE -> X11_DESKTOP
         REA_GROUPS -> REA
         UBUNTU_CHROOT -> SERVERS
         GLOBAL_CONTEXT, AGENT_MEMORY, EGM -> AGENTS
@@ -870,8 +876,14 @@ fun SettingsDialog(
                     SettingsSection.X11_DESKTOP -> X11DesktopScreen(
                         cardBg = cardBg,
                         cardBorder = cardBorder,
-                        onOpenAdbConnect = { currentSection = SettingsSection.ADB_CONNECT }
+                        onOpenAdbConnect = { currentSection = SettingsSection.ADB_CONNECT },
+                        onNavigate = { currentSection = it }
                     )
+                    SettingsSection.LINUX_APP_STORE -> LinuxAppStoreScreen(cardBg = cardBg, cardBorder = cardBorder)
+                    SettingsSection.LINUX_DISTROS -> LinuxDistrosScreen(cardBg = cardBg, cardBorder = cardBorder)
+                    SettingsSection.ANDROID_ON_DESKTOP -> AndroidOnDesktopScreen(cardBg = cardBg, cardBorder = cardBorder)
+                    SettingsSection.DESKTOP_TOOLS -> DesktopToolsScreen(cardBg = cardBg, cardBorder = cardBorder)
+                    SettingsSection.LINUX_STORAGE -> LinuxStorageScreen(cardBg = cardBg, cardBorder = cardBorder)
                     SettingsSection.REA -> ReaScreen(
                         cardBg = cardBg,
                         cardBorder = cardBorder,
