@@ -298,6 +298,13 @@ object OfflineAi {
         return _installed.value.any { it.id == id } || (_server.value as? Server.Running)?.id == id
     }
 
+    /**
+     * A chat with [selectedModelId] uses the bridge's short "offline" agent: a model on this phone with Quick replies on.
+     * That agent has a few lines of system prompt and no tools, so the phone reads ~200 tokens before answering instead
+     * of OpenCode's full prompt and tool list (~6,400 tokens: about a minute for the smallest model, several for others).
+     */
+    fun quickChat(selectedModelId: String?): Boolean = _quick.value && isOfflineModel(selectedModelId)
+
     /** The llama-server process is still alive (it can be killed by the system when the phone runs out of memory). */
     fun serverAlive(): Boolean = app != null && pidAlive() != null
 

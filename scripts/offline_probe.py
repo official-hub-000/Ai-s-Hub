@@ -137,9 +137,26 @@ def offline():
             "offline-tools": {"name": "Offline AI tools", "package": "@opencode/ai/providers/openai-compatible",
                               "settings": {"baseURL": f"http://127.0.0.1:{PORT}/v1", "apiKey": "offline"},
                               "models": {MODEL_ID: model_entry(True)}},
+            "kilo-free-no-sign-up": {"name": "Kilo Free (no sign-up)", "package": "@opencode/ai/providers/openai-compatible",
+                                     "settings": {"baseURL": "https://api.kilo.ai/api/gateway"},
+                                     "models": {"kilo-auto/free": {"name": "Kilo Auto (free)", "limit": {"context": 256000},
+                                                                   "capabilities": {"tools": True, "input": ["text"], "output": ["text"]}}}},
+            "llm7-free-no-sign-up": {"name": "LLM7 Free (no sign-up)", "package": "@opencode/ai/providers/openai-compatible",
+                                     "settings": {"baseURL": "https://api.llm7.io/v1"},
+                                     "models": {"gpt-oss:20b": {"name": "GPT-OSS 20B (free)", "limit": {"context": 128000},
+                                                                "capabilities": {"tools": True, "input": ["text"], "output": ["text"]}}}},
             "lmstudio": {"settings": {"baseURL": ""}},
         },
         "disabled_providers": ["lmstudio"],
+        # as agy_ide_bridge/pkg/opencode/providers.go bridgeAgents writes them
+        "agents": {
+            "offline": {"description": "Short chat with a small model on this phone (no tools)", "mode": "primary", "hidden": True,
+                        "system": "You are the offline assistant of Ai'sHub: a small AI model running entirely on the user's phone, without internet. "
+                                  "Answer in the user's language, briefly and clearly. Here you can not open files, run commands or browse the web; "
+                                  "when asked to, say so and suggest turning off Quick replies in Settings → Offline AI, or using an online model.",
+                        "permissions": [{"action": "*", "resource": "*", "effect": "deny"}]},
+            "title": {"disabled": True},
+        },
     }
     os.makedirs("/tmp/ochome", exist_ok=True)
     os.makedirs("/tmp/ws", exist_ok=True)
@@ -156,14 +173,17 @@ def offline():
         time.sleep(1)
 
     results = []
-    for n, (provider, prompt) in enumerate([
-        ("offline-ai-this-phone", "Hello! Reply with one short sentence."),
-        ("offline-tools", "Hello! Reply with one short sentence."),
-        ("offline-ai-this-phone", "continue from there where you stopped"),
+    for n, (provider, model_id, agent, prompt, same) in enumerate([
+        ("offline-ai-this-phone", MODEL_ID, "offline", "Hello! Reply with one short sentence.", False),
+        ("offline-ai-this-phone", MODEL_ID, "offline", "What is the capital of France?", True),
+        ("offline-tools", MODEL_ID, "build", "Hello! Reply with one short sentence.", False),
+        ("kilo-free-no-sign-up", "kilo-auto/free", "build", "List the files in this folder, then say hello.", False),
+        ("llm7-free-no-sign-up", "gpt-oss:20b", "build", "Hello! Reply with one short sentence.", False),
     ]):
-        sid = f"ses_probe{n:04d}AAAAAAAAAAAAAAAAAA"
-        st, body = http("POST", base + "/session", {"id": sid, "location": {"directory": "/tmp/ws"},
-                                                    "model": {"id": MODEL_ID, "providerID": provider}}, auth="opencode:pw")
+        sid = f"ses_probe{(n - 1 if same else n):04d}AAAAAAAAAAAAAAAAAA"
+        st, body = (200, "same session") if same else http("POST", base + "/session", {
+            "id": sid, "location": {"directory": "/tmp/ws"}, "agent": agent,
+            "model": {"id": model_id, "providerID": provider}}, auth="opencode:pw")
         t0 = time.time()
         st2, body2 = http("POST", base + f"/session/{sid}/prompt", {"id": f"msg_probe{n:04d}AAAAAAAAAAAAAAAAAA", "text": prompt}, auth="opencode:pw")
         outcome = None
@@ -175,13 +195,15 @@ def offline():
                 msgs = json.loads(mb).get("data", [])
             except Exception:
                 msgs = []
-            idle = [m for m in msgs if m.get("type") == "idle"]
+            idle = [m for m in msgs if m.get("type") == "idle" and m.get("time", {}).get("created", 0) / 1000 >= t0 - 1]
             if idle:
                 outcome = idle[0].get("outcome")
                 break
         elapsed = time.time() - t0
         summary = []
         for m in reversed(msgs):
+            if m.get("time", {}).get("created", 0) / 1000 < t0 - 1:
+                continue
             if m.get("type") == "assistant":
                 content = m.get("content") or []
                 texts = [c.get("text", "")[:300] for c in content if c.get("type") in ("text", "reasoning")]
@@ -190,7 +212,7 @@ def offline():
             elif m.get("type") not in ("user",):
                 summary.append(f"{m.get('type')}: {json.dumps(m)[:400]}")
         results.append((provider, prompt, st, st2, outcome, elapsed, summary, body2[:200]))
-        note(f"chat {n} via {provider}", f"session {st}, prompt {st2} {body2[:150]}\noutcome={outcome} after {elapsed:.0f}s\n" + "\n".join(summary)[:3000])
+        note(f"chat {n} via {provider} ({agent})", f"session {st}, prompt {st2} {body2[:150]}\noutcome={outcome} after {elapsed:.0f}s\n" + "\n".join(summary)[:3000])
 
     llama_log = open("/tmp/llama.log").read().splitlines()
     timing = [l for l in llama_log if "prompt eval time" in l or "eval time" in l or "error" in l.lower() or "n_tokens" in l or "exceeds" in l]

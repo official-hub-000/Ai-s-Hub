@@ -122,10 +122,12 @@ func (m *Manager) writeConfig() error {
 		settings := map[string]interface{}{"baseURL": strings.TrimRight(p.BaseURL, "/")}
 		if p.APIKey != "" {
 			settings["apiKey"] = p.APIKey
-		} else {
-			// local servers (Ollama, LM Studio) take no key, but the SDK wants one
+		} else if p.Kind == KindAnthropic {
+			// the Anthropic-compatible SDK wants a key even for a local server
 			settings["apiKey"] = "none"
 		}
+		// an OpenAI-compatible one without a key sends no Authorization header at all: local servers (Ollama, LM
+		// Studio, Offline AI) do not need one, and keyless free gateways (Kilo) refuse a made-up one ("Bearer none")
 		models := map[string]interface{}{}
 		for _, md := range p.Models {
 			entry := map[string]interface{}{}
@@ -173,7 +175,7 @@ func (m *Manager) writeConfig() error {
 	if !lmstudioTaken {
 		providers["lmstudio"] = map[string]interface{}{"settings": map[string]interface{}{"baseURL": ""}}
 	}
-	cfg := map[string]interface{}{"$schema": "https://opencode.ai/config.json", "providers": providers}
+	cfg := map[string]interface{}{"$schema": "https://opencode.ai/config.json", "providers": providers, "agents": bridgeAgents(list)}
 	if !lmstudioTaken {
 		cfg["disabled_providers"] = []string{"lmstudio"}
 	}
@@ -191,6 +193,46 @@ func (m *Manager) writeConfig() error {
 		cfg["policies"] = policies
 	}
 	return writePrivate(m.configPath(), cfg)
+}
+
+// OfflineAgent is the hidden agent the app picks for a small model running on the phone itself (Offline AI with Quick
+// replies): a few lines of system prompt and no tools, instead of OpenCode's full harness prompt and its tool list
+// (about 6,400 tokens, which a phone's processor reads for minutes before the first word).
+const OfflineAgent = "offline"
+
+const offlineAgentSystem = "You are the offline assistant of Ai'sHub: a small AI model running entirely on the user's phone, " +
+	"without internet. Answer in the user's language, briefly and clearly. Here you can not open files, run commands or " +
+	"browse the web; when asked to, say so and suggest turning off Quick replies in Settings → Offline AI, or using an online model."
+
+// bridgeAgents: the agents the bridge adds to OpenCode. With a model running on this phone (a provider on a loopback
+// address), OpenCode's own chat naming is turned off as well: it would make that slow model read a second prompt next
+// to every first message (the app names chats itself when OpenCode does not).
+func bridgeAgents(list []CustomProvider) map[string]interface{} {
+	agents := map[string]interface{}{
+		OfflineAgent: map[string]interface{}{
+			"description": "Short chat with a small model on this phone (no tools)",
+			"mode":        "primary",
+			"hidden":      true,
+			"system":      offlineAgentSystem,
+			"permissions": []map[string]string{{"action": "*", "resource": "*", "effect": "deny"}},
+		},
+	}
+	for _, p := range list {
+		if isLoopback(p.BaseURL) {
+			agents["title"] = map[string]interface{}{"disabled": true}
+			break
+		}
+	}
+	return agents
+}
+
+func isLoopback(baseURL string) bool {
+	u, err := url.Parse(baseURL)
+	if err != nil {
+		return false
+	}
+	h := strings.ToLower(u.Hostname())
+	return h == "localhost" || h == "::1" || strings.HasPrefix(h, "127.")
 }
 
 // Skills and MCP servers turned off in the app, kept in the bridge's config like the custom providers. OpenCode's
