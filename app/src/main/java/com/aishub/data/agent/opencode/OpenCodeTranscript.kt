@@ -555,7 +555,24 @@ class OpenCodeTranscript(var sessionId: String = "") {
         msg.error = err.str("message") ?: err.toString()
         // OpenCode Zen's free limit counts all its free models together: say so, and what does work now
         if (err.str("type") == "provider.free-limit") msg.error = msg.error + "\n\n" + L.agent.openCodeTranscript.freeLimitHelp
+        // the model can not take OpenCode's tools: from now on its chats go without them (see onToolsRefused)
+        if (isToolsRefused(err)) {
+            msg.error = msg.error + "\n\n" + L.agent.openCodeTranscript.toolsRefusedHelp
+            onToolsRefused?.invoke()
+        }
         msg.errorAuth = isAuthError(err)
+    }
+
+    /** Called when the provider refused the tools OpenCode sent (the model can only chat). */
+    var onToolsRefused: (() -> Unit)? = null
+
+    private fun isToolsRefused(err: JsonObject): Boolean {
+        val text = (err.str("message").orEmpty() + " " + err.o("response").str("body").orEmpty()).lowercase().replace("`", "")
+        return listOf(
+            "tool calling is not supported", "tool calling not supported", "does not support tools", "tools are not supported",
+            "tools is not supported", "tool use is not supported", "does not support tool", "support tool use",
+            "function calling is not", "does not support function calling", "tool_choice is not supported", "tools not supported"
+        ).any { text.contains(it) }
     }
 
     private fun isAuthError(err: JsonObject): Boolean {
