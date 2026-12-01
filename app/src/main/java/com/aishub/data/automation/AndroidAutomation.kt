@@ -48,7 +48,7 @@ object AndroidAutomation {
 
     // ---------------- readiness ----------------
 
-    private fun component(context: Context) = ComponentName(context, AutomationAccessibilityService::class.java)
+    internal fun component(context: Context) = ComponentName(context, AutomationAccessibilityService::class.java)
 
     fun isServiceRunning(): Boolean = AutomationAccessibilityService.instance != null
 

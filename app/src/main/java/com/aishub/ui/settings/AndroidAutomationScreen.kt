@@ -81,6 +81,9 @@ fun AndroidAutomationScreen(cardBg: Color, cardBorder: BorderStroke, onOpenAdbCo
         Modifier.fillMaxSize().bouncyVerticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        // Android 13+ blocks the Accessibility switch for apps installed from a file until it is unblocked
+        RestrictedSettingsCard(onOpenAdbConnect = onOpenAdbConnect)
+
         // Status
         val (tint, title, subtitle) = when {
             running -> Triple(QuotaGreen, L.common.allowed, L.settings.androidAutomation.agentsWithTheAndroidAutomationMcp)
