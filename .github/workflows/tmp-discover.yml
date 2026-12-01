@@ -1,0 +1,29 @@
+name: tmp rootfs check
+on:
+  push:
+    branches: [arena/2d943c37-ai-s-hub]
+    paths: [.github/workflows/tmp-discover.yml]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          set -x
+          curl -sSL -o r.zip https://github.com/Santoshkurmi/antigem/releases/download/rootfs-v2/bootrapz_2026-11-19.zip
+          sha256sum r.zip
+          n() { echo "::notice title=$1::$(cat | head -c 60000 | tr '\n' '|')"; }
+          unzip -l r.zip | wc -l | n entries
+          unzip -l r.zip | head -15 | n head
+          unzip -Z r.zip | grep -i "android-support\|bin/bash$\|libandroid-glob\|/libc++_shared" | n support_entries
+          unzip -p r.zip $(unzip -Z1 r.zip | grep -m1 'SYMLINKS.txt$') | grep -i "android-support\|bin/bash\|libc++" | n symlinks_txt
+          unzip -Z1 r.zip | grep -m1 'SYMLINKS.txt$' | n symlinks_file
+          mkdir x && cd x && unzip -q ../r.zip
+          B=$(find . -path '*usr/bin/bash' | head -1); echo $B | n bash_path
+          file -h $B | n bash_file
+          readelf -d $B | grep -E "NEEDED|RUNPATH|RPATH" | n bash_dyn
+          L=$(dirname $(dirname $B))/lib
+          ls -la $L | grep -i "android-support\|libandroid\|libreadline\|libncurses" | n lib_ls
+          find . -name 'libandroid-support*' -exec ls -la {} \; | n find_support
+          ls $(dirname $(dirname $B))/var/lib/dpkg/info 2>/dev/null | grep -i "android-support\|^bash" | n dpkg
+          grep -A3 "^Package: libandroid-support" $(dirname $(dirname $B))/var/lib/dpkg/status | n dpkg_status
+          grep -A8 "^Package: bash$" $(dirname $(dirname $B))/var/lib/dpkg/status | n bash_status
