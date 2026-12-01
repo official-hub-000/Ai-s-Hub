@@ -32,6 +32,7 @@ import com.aishub.data.offline.OfflineAi
 import com.aishub.i18n.L
 import com.aishub.theme.QuotaGreen
 import com.aishub.ui.components.RobotCheckbox
+import com.aishub.ui.components.RobotSwitch
 import com.aishub.ui.components.bouncyVerticalScroll
 
 /**
@@ -52,6 +53,8 @@ fun OfflineAiScreen() {
     val server by OfflineAi.server.collectAsState()
     val log by OfflineAi.log.collectAsState()
     val ctxSize by OfflineAi.contextSize.collectAsState()
+    val quick by OfflineAi.quickReplies.collectAsState()
+    val thinking by OfflineAi.thinking.collectAsState()
     val toolsInstalled by OfflineAi.toolsInstalled.collectAsState()
     val toolsBusy by OfflineAi.toolsBusy.collectAsState()
     val toolsLog by OfflineAi.toolsLog.collectAsState()
@@ -112,6 +115,10 @@ fun OfflineAiScreen() {
                     fontSize = 12.5.sp, color = muted
                 )
             }
+            Spacer(Modifier.height(12.dp))
+            OaSwitchRow(L.offlineAi.quickTitle, L.offlineAi.quickHint, quick) { OfflineAi.setQuickReplies(it) }
+            Spacer(Modifier.height(8.dp))
+            OaSwitchRow(L.offlineAi.thinkingTitle, L.offlineAi.thinkingHint, thinking) { OfflineAi.setThinking(it) }
             Spacer(Modifier.height(12.dp))
             Text(L.offlineAi.contextTitle, fontSize = 13.sp, fontWeight = FontWeight.Medium)
             Text(L.offlineAi.contextHint, fontSize = 11.5.sp, lineHeight = 15.sp, color = muted)
@@ -487,4 +494,16 @@ private fun oaSize(bytes: Long): String = when {
     bytes <= 0 -> "?"
     bytes >= 1_073_741_824L -> "%.2f GB".format(bytes / 1_073_741_824.0)
     else -> "%.0f MB".format(bytes / 1_048_576.0)
+}
+
+@Composable
+private fun OaSwitchRow(title: String, hint: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable { onChange(!checked) }, verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(title, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            Text(hint, fontSize = 11.5.sp, lineHeight = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Spacer(Modifier.width(10.dp))
+        RobotSwitch(checked = checked, onCheckedChange = onChange)
+    }
 }
