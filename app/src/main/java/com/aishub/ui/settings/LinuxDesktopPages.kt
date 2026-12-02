@@ -211,7 +211,7 @@ internal fun MoreForDesktopCard(cardBg: Color, cardBorder: BorderStroke, onNavig
     PageCard(cardBg, cardBorder) {
         CardTitle(Icons.Outlined.Widgets, "More for your desktop")
         val rows = listOf(
-            Triple(Icons.Outlined.Storefront, SettingsSection.LINUX_APP_STORE, "Featured apps, search every package, one-tap install and remove"),
+            Triple(Icons.Outlined.Storefront, SettingsSection.LINUX_APP_STORE, "Apps, games, emulators, Windows tools and cloud gaming, one-tap install"),
             Triple(Icons.Outlined.Layers, SettingsSection.LINUX_DISTROS, "Debian, Kali Linux and Ubuntu without root, with their apps in the menu"),
             Triple(Icons.Outlined.Android, SettingsSection.ANDROID_ON_DESKTOP, "Open your phone's apps from the Linux menu, Desktop and dock"),
             Triple(Icons.Outlined.TouchApp, SettingsSection.DESKTOP_TOOLS, "Touch-friendly layout, clipboard sharing and desktop snapshots"),
@@ -239,9 +239,17 @@ internal fun MoreForDesktopCard(cardBg: Color, cardBorder: BorderStroke, onNavig
 
 // ---------------- Linux App Store ----------------
 
+/** A remove that waits for the user's OK. */
+private class RemoveAsk(val name: String, val text: String, val onConfirm: () -> Unit)
+
+private fun targetLabel(target: String): String = when (target) {
+    "host" -> if (DesktopExtras.inChroot) "Ubuntu chroot" else "this desktop"
+    else -> DesktopExtras.label(target)
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun LinuxAppStoreScreen(cardBg: Color, cardBorder: BorderStroke) {
+fun LinuxAppStoreScreen(cardBg: Color, cardBorder: BorderStroke, onNavigate: (SettingsSection) -> Unit = {}) {
     val context = LocalContext.current
     LaunchedEffect(Unit) {
         DesktopExtras.init(context)
@@ -252,13 +260,21 @@ fun LinuxAppStoreScreen(cardBg: Color, cardBorder: BorderStroke) {
     val s by DesktopExtras.state.collectAsState()
     val busy = s.work != null
     var tab by rememberSaveable { mutableIntStateOf(0) }
-    var confirmRemove by remember { mutableStateOf<Pair<String, String>?>(null) }
-    val askRemove: (Pair<String, String>) -> Unit = { confirmRemove = it }
+    var ask by remember { mutableStateOf<RemoveAsk?>(null) }
+    val askPackage: (String, String) -> Unit = { pkg, name ->
+        ask = RemoveAsk(name, "The package $pkg and what only it needed are removed. Your files stay. Removing parts of the desktop itself can break it.") {
+            DesktopExtras.remove(pkg, name)
+        }
+    }
+    val askWeb: (LinuxAppCatalog.App) -> Unit = { app ->
+        ask = RemoveAsk(app.name, "Its launcher is removed from the desktop's menu.") { DesktopExtras.removeWebApp(app) }
+    }
+    val rowEnv = RowEnv(s, busy, askPackage, askWeb, onNavigate)
 
     PageColumn {
         PageCard(cardBg, cardBorder) {
-            CardTitle(Icons.Outlined.Storefront, "Linux App Store")
-            Hint("Desktop apps for your Linux desktop, installed with one tap. Installed apps appear in the desktop's menu.")
+            CardTitle(Icons.Outlined.Storefront, "Linux App Store") { Pill("${LinuxAppCatalog.APPS.size} apps", MaterialTheme.colorScheme.primary) }
+            Hint("Desktop apps, games, emulators, Windows tools and web apps for your Linux desktop, installed with one tap. Installed apps appear in the desktop's menu. Browse searches every package of the repositories too.")
             if (s.distros.isNotEmpty()) {
                 Text("Install into", fontSize = 12.5.sp, fontWeight = FontWeight.Medium)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -281,93 +297,193 @@ fun LinuxAppStoreScreen(cardBg: Color, cardBorder: BorderStroke) {
         }
 
         when (tab) {
-            0 -> FeaturedTab(s, busy, cardBg, cardBorder, askRemove)
-            1 -> BrowseTab(s, busy, cardBg, cardBorder, askRemove)
-            else -> InstalledTab(s, busy, cardBg, cardBorder, askRemove)
+            0 -> FeaturedTab(rowEnv, cardBg, cardBorder)
+            1 -> BrowseTab(rowEnv, cardBg, cardBorder)
+            else -> InstalledTab(rowEnv, cardBg, cardBorder)
         }
     }
 
-    val pending = confirmRemove
-    if (pending != null) {
-        val (pkg, name) = pending
+    ask?.let { a ->
         AlertDialog(
-            onDismissRequest = { confirmRemove = null },
-            title = { Text("Remove $name?") },
-            text = { Text("The package $pkg and what only it needed are removed. Your files stay. Removing parts of the desktop itself can break it.") },
+            onDismissRequest = { ask = null },
+            title = { Text("Remove ${a.name}?") },
+            text = { Text(a.text) },
             confirmButton = {
-                TextButton(onClick = { confirmRemove = null; DesktopExtras.remove(pkg, name) }) {
-                    Text("Remove", color = MaterialTheme.colorScheme.error)
-                }
+                TextButton(onClick = { ask = null; a.onConfirm() }) { Text("Remove", color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { confirmRemove = null }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { ask = null }) { Text("Cancel") } }
         )
     }
 }
 
+/** What every store row needs. */
+private class RowEnv(
+    val s: DesktopExtras.State,
+    val busy: Boolean,
+    val askPackage: (String, String) -> Unit,
+    val askWeb: (LinuxAppCatalog.App) -> Unit,
+    val onNavigate: (SettingsSection) -> Unit
+)
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun FeaturedTab(s: DesktopExtras.State, busy: Boolean, cardBg: Color, cardBorder: BorderStroke, askRemove: (Pair<String, String>) -> Unit) {
+private fun FeaturedTab(env: RowEnv, cardBg: Color, cardBorder: BorderStroke) {
+    var filter by rememberSaveable { mutableStateOf("ALL") }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        for (category in LinuxAppCatalog.Category.entries) {
-            val apps = LinuxAppCatalog.APPS.filter { it.category == category && DesktopExtras.packageFor(it) != null }
-            if (apps.isNotEmpty()) {
-                Text(category.label, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(top = 4.dp).semantics { heading() })
-                PageCard(cardBg, cardBorder) {
-                    for (app in apps) {
-                        val pkg = DesktopExtras.packageFor(app) ?: continue
-                        StoreRow(app.icon, app.name, app.description, pkg in s.featuredInstalled, busy,
-                            onInstall = { DesktopExtras.install(pkg, app.name) },
-                            onRemove = { askRemove(pkg to app.name) })
-                    }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            FilterChip(selected = filter == "ALL", onClick = { filter = "ALL" }, label = { Text("All") })
+            LinuxAppCatalog.Category.entries.forEach { c ->
+                FilterChip(selected = filter == c.name, onClick = { filter = c.name }, label = { Text(c.label) })
+            }
+        }
+        if (filter == "ALL") {
+            // the honest answer to "where are Photoshop, Cyberpunk 2077, Assassin's Creed…"
+            PageCard(cardBg, cardBorder) {
+                CardTitle(Icons.Outlined.SportsEsports, "Looking for PC games or Windows apps?")
+                Hint("Big Windows games (Cyberpunk 2077, Assassin's Creed, GTA…) and Adobe apps (Photoshop, Premiere) need an x86 Windows PC and are sold by their makers, so no store can install them on a phone's Linux. Play the games you own through cloud gaming, run light Windows programs with Wine, or use the free apps that do the same job.")
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { filter = LinuxAppCatalog.Category.CLOUD.name }) { Text("Cloud gaming") }
+                    OutlinedButton(onClick = { filter = LinuxAppCatalog.Category.WINDOWS.name }) { Text("Windows apps") }
+                    OutlinedButton(onClick = { filter = LinuxAppCatalog.Category.GAMES.name }) { Text("Free games") }
                 }
+            }
+        }
+        for (category in LinuxAppCatalog.Category.entries.filter { filter == "ALL" || filter == it.name }) {
+            val apps = LinuxAppCatalog.APPS.filter { it.category == category }
+            Text(category.label, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(top = 4.dp).semantics { heading() })
+            when (category) {
+                LinuxAppCatalog.Category.WINDOWS -> Hint("Wine runs light Windows programs and older games in Ai'sHub's own Linux (not in the Ubuntu chroot or the distributions). Modern big games and Adobe apps don't run.")
+                LinuxAppCatalog.Category.CLOUD -> Hint("Launchers in the desktop's menu. Cloud gaming opens in the phone's browser (much smoother than inside Linux); you need an account and, for most, the games themselves or a subscription.")
+                else -> {}
+            }
+            PageCard(cardBg, cardBorder) {
+                for (app in apps) CatalogRow(app, env)
             }
         }
     }
 }
 
+/** A catalog app: install / remove here, add a web app, or where it can be installed instead. */
 @Composable
-private fun BrowseTab(s: DesktopExtras.State, busy: Boolean, cardBg: Color, cardBorder: BorderStroke, askRemove: (Pair<String, String>) -> Unit) {
+private fun CatalogRow(app: LinuxAppCatalog.App, env: RowEnv) {
+    val s = env.s
+    if (app.isWeb) {
+        val on = app.id in s.webApps
+        AppRowLayout(app.icon, app.name, app.description, if (app.android) "Opens on the phone" else "Web app") {
+            if (on) OutlinedButton(enabled = !env.busy, onClick = { env.askWeb(app) }, contentPadding = PaddingValues(horizontal = 12.dp)) { Text("Remove", fontSize = 12.5.sp) }
+            else Button(enabled = !env.busy, onClick = { DesktopExtras.addWebApp(app) }, contentPadding = PaddingValues(horizontal = 14.dp)) { Text("Add", fontSize = 12.5.sp) }
+        }
+        return
+    }
+    val pkg = DesktopExtras.packageFor(app)
+    if (pkg != null) {
+        val installed = pkg in s.featuredInstalled
+        AppRowLayout(app.icon, app.name, app.description, null) {
+            if (installed) OutlinedButton(enabled = !env.busy, onClick = { env.askPackage(pkg, app.name) }, contentPadding = PaddingValues(horizontal = 12.dp)) { Text("Remove", fontSize = 12.5.sp) }
+            else Button(enabled = !env.busy, onClick = { DesktopExtras.install(pkg, app.name) }, contentPadding = PaddingValues(horizontal = 14.dp)) { Text("Install", fontSize = 12.5.sp) }
+        }
+        return
+    }
+    val other = DesktopExtras.otherTargets(app).firstOrNull()
+    val ready = other != null && (other == "host" || other in s.distros)
+    AppRowLayout(app.icon, app.name, app.description, when {
+        other == null -> "Not available here"
+        ready -> "Available in ${targetLabel(other)}"
+        else -> "Needs ${targetLabel(other)}"
+    }) {
+        if (other != null) {
+            OutlinedButton(
+                enabled = !env.busy,
+                onClick = { if (ready) DesktopExtras.setStoreTarget(other) else env.onNavigate(SettingsSection.LINUX_DISTROS) },
+                contentPadding = PaddingValues(horizontal = 12.dp)
+            ) { Text(if (ready) "Switch" else "Get ${targetLabel(other)}", fontSize = 12.5.sp, maxLines = 1) }
+        }
+    }
+}
+
+@Composable
+private fun AppRowLayout(icon: String, name: String, description: String, tag: String?, action: @Composable () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        AppIcon(icon)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(name, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(description, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), maxLines = 3, overflow = TextOverflow.Ellipsis)
+            if (tag != null) Text(tag, fontSize = 11.sp, color = MaterialTheme.colorScheme.primary)
+        }
+        Spacer(Modifier.width(8.dp))
+        action()
+    }
+}
+
+@Composable
+private fun BrowseTab(env: RowEnv, cardBg: Color, cardBorder: BorderStroke) {
+    val s = env.s
     var query by rememberSaveable { mutableStateOf(s.query) }
     LaunchedEffect(query) {
         delay(600)
         if (query != DesktopExtras.state.value.query) DesktopExtras.search(query)
     }
+    val q = query.trim()
+    val alternatives = remember(q) { LinuxAppCatalog.alternativesFor(q) }
+    val catalog = remember(q) { if (q.length >= 2) LinuxAppCatalog.APPS.filter { it.matches(q) } else emptyList() }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         OutlinedTextField(
             value = query, onValueChange = { query = it }, singleLine = true,
             leadingIcon = { Icon(Icons.Outlined.Search, null) },
-            placeholder = { Text("Search packages (e.g. editor, python, game)") },
+            placeholder = { Text("Search apps (e.g. photo editor, blender, games)") },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { DesktopExtras.search(query) }),
             modifier = Modifier.fillMaxWidth()
         )
+        for (alt in alternatives) {
+            PageCard(cardBg, cardBorder) {
+                CardTitle(Icons.Outlined.Lightbulb, alt.title)
+                Hint(alt.text)
+                for (name in alt.apps) LinuxAppCatalog.named(name)?.let { CatalogRow(it, env) }
+            }
+        }
+        val shownByAlternatives = alternatives.flatMap { it.apps }.toSet()
+        val fromCatalog = catalog.filter { it.name !in shownByAlternatives }
+        if (fromCatalog.isNotEmpty()) {
+            Text("From the catalog", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+            PageCard(cardBg, cardBorder) { for (app in fromCatalog.take(30)) CatalogRow(app, env) }
+        }
         if (s.searching) LinearProgressIndicator(Modifier.fillMaxWidth().clip(CircleShape))
-        if (!s.searching && s.query.trim().length >= 2 && s.results.isEmpty()) Hint("Nothing found.")
+        if (!s.searching && s.query.trim().length >= 2 && s.results.isEmpty() && fromCatalog.isEmpty() && alternatives.isEmpty()) Hint("Nothing found.")
         if (s.results.isNotEmpty()) {
+            Text("All packages", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
             PageCard(cardBg, cardBorder) {
                 for (app in s.results.take(80)) {
-                    StoreRow(app.pkg, app.pkg, app.summary, app.installed, busy,
+                    StoreRow(app.pkg, app.pkg, app.summary, app.installed, env.busy,
                         onInstall = { DesktopExtras.install(app.pkg) },
-                        onRemove = { askRemove(app.pkg to app.pkg) })
+                        onRemove = { env.askPackage(app.pkg, app.pkg) })
                 }
             }
         }
-        Hint("Every package of the repositories is here, command-line tools too. Only apps with a window show up in the menu.")
+        Hint("Every package of the repositories is searched, command-line tools too. Only apps with a window show up in the menu.")
     }
 }
 
 @Composable
-private fun InstalledTab(s: DesktopExtras.State, busy: Boolean, cardBg: Color, cardBorder: BorderStroke, askRemove: (Pair<String, String>) -> Unit) {
+private fun InstalledTab(env: RowEnv, cardBg: Color, cardBorder: BorderStroke) {
+    val s = env.s
+    val webApps = LinuxAppCatalog.APPS.filter { it.isWeb && it.id in s.webApps }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (s.installedLoading && s.installedApps.isEmpty()) LinearProgressIndicator(Modifier.fillMaxWidth().clip(CircleShape))
-        if (!s.installedLoading && s.installedApps.isEmpty()) Hint("No desktop apps installed yet.")
+        if (!s.installedLoading && s.installedApps.isEmpty() && webApps.isEmpty()) Hint("No desktop apps installed yet.")
         if (s.installedApps.isNotEmpty()) {
             PageCard(cardBg, cardBorder) {
                 for (app in s.installedApps) {
-                    StoreRow(app.icon, app.name, app.summary.ifBlank { app.pkg }, true, busy,
-                        onInstall = {}, onRemove = { askRemove(app.pkg to app.name) })
+                    StoreRow(app.icon, app.name, app.summary.ifBlank { app.pkg }, true, env.busy,
+                        onInstall = {}, onRemove = { env.askPackage(app.pkg, app.name) })
                 }
             }
+        }
+        if (webApps.isNotEmpty()) {
+            Text("Web apps", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+            PageCard(cardBg, cardBorder) { for (app in webApps) CatalogRow(app, env) }
         }
     }
 }

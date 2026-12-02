@@ -1,15 +1,18 @@
 package com.aishub.data.x11
 
 /**
- * The Linux App Store's featured apps: their package in each place the store installs to (null: not offered there),
- * and their icon in the Papirus icon theme (loaded from its repository through jsDelivr and cached).
- * termux: AiShub's own Linux environment (Termux's x11 / tur repositories); debian: Debian and Kali; ubuntu: the Ubuntu
- * chroot and the Ubuntu distribution (Ubuntu ships Firefox, Chromium and Thunderbird only as snaps, which can't run here).
+ * The Linux App Store's catalog: each app's package in each place the store installs to (null: not offered there),
+ * its icon in the Papirus icon theme (loaded from its repository through jsDelivr and cached), and words people search
+ * for it with. termux: AiShub's own Linux environment (Termux's main, x11 and tur repositories); debian: Debian and Kali;
+ * ubuntu: the Ubuntu chroot and the Ubuntu distribution (Ubuntu ships Firefox, Chromium and Thunderbird only as snaps,
+ * which can't run here). Web apps are launchers on the desktop that open a website (in the Linux browser, or with
+ * [App.android] in the phone's browser, which streams cloud games far better).
  */
 object LinuxAppCatalog {
     enum class Category(val label: String) {
-        INTERNET("Internet"), OFFICE("Office"), GRAPHICS("Graphics"), MEDIA("Sound & video"),
-        DEVELOPMENT("Development"), UTILITIES("Utilities"), GAMES("Games")
+        INTERNET("Internet"), OFFICE("Office"), GRAPHICS("Graphics & 3D"), MEDIA("Sound & video"),
+        DEVELOPMENT("Development"), SCIENCE("Science & education"), UTILITIES("Utilities"), GAMES("Games"),
+        EMULATORS("Emulators & retro"), WINDOWS("Windows apps"), CLOUD("Web & cloud apps")
     }
 
     data class App(
@@ -19,8 +22,23 @@ object LinuxAppCatalog {
         val description: String,
         val termux: String?,
         val debian: String?,
-        val ubuntu: String?
-    )
+        val ubuntu: String?,
+        val keywords: String = "",
+        /** A web app: the address its launcher opens. */
+        val web: String? = null,
+        /** The web app opens in the phone's browser (cloud gaming), not in the Linux one. */
+        val android: Boolean = false,
+        /** The web app's menu categories (freedesktop names). */
+        val menu: String = "Network;"
+    ) {
+        val id: String get() = name.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-')
+        val isWeb: Boolean get() = web != null
+        fun matches(q: String): Boolean = q.isNotBlank() && listOf(name, description, keywords, termux.orEmpty(), debian.orEmpty())
+            .any { it.contains(q, ignoreCase = true) }
+    }
+
+    /** Something people look for that can't run on a phone's Linux, what to use instead (names of [APPS]) and why. */
+    data class Alternative(val keywords: List<String>, val title: String, val text: String, val apps: List<String>)
 
     private const val PAPIRUS = "https://cdn.jsdelivr.net/gh/PapirusDevelopmentTeam/papirus-icon-theme@master/Papirus/64x64/apps/"
 
@@ -31,52 +49,270 @@ object LinuxAppCatalog {
         return "$PAPIRUS$base.svg"
     }
 
+    private fun app(
+        name: String, category: Category, icon: String, description: String,
+        termux: String?, debian: String? = termux, ubuntu: String? = debian, keywords: String = ""
+    ) = App(name, category, icon, description, termux, debian, ubuntu, keywords)
+
+    private fun web(name: String, category: Category, icon: String, description: String, url: String, android: Boolean = false, keywords: String = "", menu: String = "Network;") =
+        App(name, category, icon, description, null, null, null, keywords, web = url, android = android, menu = if (android) "Game;" else menu)
+
+    private val I = Category.INTERNET
+    private val O = Category.OFFICE
+    private val G = Category.GRAPHICS
+    private val M = Category.MEDIA
+    private val D = Category.DEVELOPMENT
+    private val S = Category.SCIENCE
+    private val U = Category.UTILITIES
+    private val GA = Category.GAMES
+    private val E = Category.EMULATORS
+    private val W = Category.WINDOWS
+    private val C = Category.CLOUD
+
     val APPS: List<App> = listOf(
-        App("Firefox", Category.INTERNET, "firefox", "Fast, private web browser from Mozilla", "firefox", "firefox-esr", null),
-        App("Chromium", Category.INTERNET, "chromium", "The open-source browser behind Google Chrome", "chromium", "chromium", null),
-        App("Thunderbird", Category.INTERNET, "thunderbird", "Email, calendar and news", "thunderbird", "thunderbird", null),
-        App("Telegram", Category.INTERNET, "telegram", "Telegram's desktop messenger", "telegram-desktop", "telegram-desktop", "telegram-desktop"),
-        App("qBittorrent", Category.INTERNET, "qbittorrent", "Torrent downloads", "qbittorrent", "qbittorrent", "qbittorrent"),
-        App("Pidgin", Category.INTERNET, "pidgin", "Chat on many networks at once", "pidgin", "pidgin", "pidgin"),
+        // ---------------- Internet ----------------
+        app("Firefox", I, "firefox", "Fast, private web browser from Mozilla", "firefox", "firefox-esr", null, "browser web"),
+        app("Chromium", I, "chromium", "The open-source browser behind Google Chrome", "chromium", "chromium", null, "chrome browser google"),
+        app("Falkon", I, "falkon", "A light Qt web browser", "falkon", keywords = "browser"),
+        app("Epiphany", I, "web-browser", "GNOME Web: a simple, clean browser", "epiphany", "epiphany-browser", keywords = "gnome web browser"),
+        app("NetSurf", I, "netsurf", "A tiny, very fast browser for slow phones", "netsurf", "netsurf-gtk", keywords = "browser light"),
+        app("Dillo", I, "dillo", "The smallest graphical web browser", "dillo", keywords = "browser light"),
+        app("Thunderbird", I, "thunderbird", "Email, calendar and news", "thunderbird", "thunderbird", null, "mail email outlook"),
+        app("Telegram", I, "telegram", "Telegram's desktop messenger", "telegram-desktop", keywords = "chat messenger"),
+        app("Pidgin", I, "pidgin", "Chat on many networks at once", "pidgin", keywords = "chat irc xmpp"),
+        app("HexChat", I, "hexchat", "IRC chat client", null, "hexchat", keywords = "irc chat"),
+        app("qBittorrent", I, "qbittorrent", "Torrent downloads", "qbittorrent", keywords = "torrent download utorrent"),
+        app("Transmission", I, "transmission", "A simple torrent client", "transmission-gtk", keywords = "torrent download"),
+        app("KTorrent", I, "ktorrent", "KDE's torrent client", "ktorrent", keywords = "torrent download"),
+        app("FileZilla", I, "filezilla", "FTP and SFTP file transfers", null, "filezilla", keywords = "ftp sftp upload server"),
+        app("Remmina", I, "org.remmina.Remmina", "Remote desktop to Windows (RDP), VNC and SSH", null, "remmina", keywords = "rdp remote desktop windows vnc teamviewer anydesk"),
+        app("FreeRDP", I, "preferences-desktop-remote-desktop", "Remote desktop to a Windows PC (xfreerdp)", "freerdp", null, null, "rdp remote desktop windows"),
+        app("TigerVNC viewer", I, "tigervnc", "Connect to a VNC desktop (Raspberry Pi, PC)", "tigervnc", "tigervnc-viewer", keywords = "vnc remote desktop raspberry pi"),
+        app("Akregator", I, "akregator", "News feed reader (RSS)", "akregator", keywords = "rss news feed"),
 
-        App("LibreOffice", Category.OFFICE, "libreoffice-startcenter", "Documents, spreadsheets and presentations", "libreoffice", "libreoffice", "libreoffice"),
-        App("AbiWord", Category.OFFICE, "abiword", "A light word processor", "abiword", "abiword", "abiword"),
-        App("Gnumeric", Category.OFFICE, "gnumeric", "A light spreadsheet", "gnumeric", "gnumeric", "gnumeric"),
-        App("Evince", Category.OFFICE, "evince", "PDF and document viewer", "evince", "evince", "evince"),
-        App("Okular", Category.OFFICE, "okular", "KDE's document viewer with notes", "okular", "okular", "okular"),
-        App("Xournal++", Category.OFFICE, "xournalpp", "Handwritten notes and PDF annotation", "xournalpp", "xournalpp", "xournalpp"),
+        // ---------------- Office ----------------
+        app("LibreOffice", O, "libreoffice-startcenter", "Documents, spreadsheets and presentations (Word, Excel, PowerPoint files)", "libreoffice", keywords = "word excel powerpoint office docx xlsx pptx microsoft"),
+        app("AbiWord", O, "abiword", "A light word processor", "abiword", keywords = "word document"),
+        app("Gnumeric", O, "gnumeric", "A light spreadsheet", "gnumeric", keywords = "excel spreadsheet"),
+        app("Calibre", O, "calibre-gui", "E-book library, reader and converter", "calibre", keywords = "ebook epub kindle book reader"),
+        app("GnuCash", O, "gnucash", "Personal and small business accounting", "gnucash", keywords = "money finance accounting budget"),
+        app("Scribus", O, "scribus", "Desktop publishing: flyers, magazines, books", null, "scribus", keywords = "publisher indesign layout"),
+        app("Evince", O, "evince", "PDF and document viewer", "evince", keywords = "pdf reader"),
+        app("Okular", O, "okular", "KDE's document viewer with notes", "okular", keywords = "pdf reader"),
+        app("Atril", O, "atril", "MATE's PDF viewer", "atril", keywords = "pdf reader"),
+        app("MuPDF", O, "mupdf", "A tiny, fast PDF viewer", "mupdf", "mupdf", keywords = "pdf reader"),
+        app("Xpdf", O, "xpdf", "Classic PDF viewer", "xpdf", keywords = "pdf reader"),
+        app("Zathura", O, "zathura", "Keyboard-driven PDF viewer", "zathura", keywords = "pdf reader vim"),
+        app("Xournal++", O, "xournalpp", "Handwritten notes and PDF annotation", "xournalpp", keywords = "notes handwriting pdf sign stylus"),
+        app("CherryTree", O, "cherrytree", "Hierarchical notes", "cherrytree", keywords = "notes notebook onenote"),
+        app("Ghostwriter", O, "ghostwriter", "Distraction-free Markdown writing", "ghostwriter", keywords = "markdown writer"),
+        app("Gedit", O, "org.gnome.gedit", "GNOME's text editor", "gedit", keywords = "text editor notepad"),
+        app("GNOME Text Editor", O, "org.gnome.TextEditor", "A simple modern text editor", "gnome-text-editor", keywords = "text editor notepad"),
+        app("Pluma", O, "accessories-text-editor", "MATE's text editor", "pluma", keywords = "text editor notepad"),
+        app("FeatherPad", O, "featherpad", "A light Qt text editor", "featherpad", keywords = "text editor notepad"),
 
-        App("GIMP", Category.GRAPHICS, "gimp", "Photo editing and image painting", "gimp", "gimp", "gimp"),
-        App("Inkscape", Category.GRAPHICS, "inkscape", "Vector drawing (SVG)", "inkscape", "inkscape", "inkscape"),
-        App("Krita", Category.GRAPHICS, "krita", "Digital painting", "krita", "krita", "krita"),
-        App("Darktable", Category.GRAPHICS, "darktable", "RAW photo workflow", "darktable", "darktable", "darktable"),
-        App("Ristretto", Category.GRAPHICS, "ristretto", "A quick image viewer", "ristretto", "ristretto", "ristretto"),
+        // ---------------- Graphics & 3D ----------------
+        app("GIMP", G, "gimp", "Photo editing and image painting (the free Photoshop)", "gimp", keywords = "photoshop photo image edit paint"),
+        app("Krita", G, "krita", "Digital painting and drawing", "krita", keywords = "paint draw photoshop procreate art"),
+        app("Inkscape", G, "inkscape", "Vector drawing (SVG), like Illustrator", "inkscape", keywords = "illustrator vector svg coreldraw logo"),
+        app("Blender", G, "blender", "3D modeling, animation and rendering (in Debian, Kali or Ubuntu)", null, "blender", keywords = "3d model animation render maya cinema4d"),
+        app("FreeCAD", G, "freecad", "3D CAD for engineering and 3D printing", null, "freecad", keywords = "cad autocad solidworks 3d print engineering"),
+        app("OpenSCAD", G, "openscad", "3D CAD by writing code", "openscad", keywords = "cad 3d print"),
+        app("Darktable", G, "darktable", "RAW photo workflow, like Lightroom", "darktable", keywords = "lightroom raw photo"),
+        app("RawTherapee", G, "rawtherapee", "RAW photo developer", "rawtherapee", keywords = "lightroom raw photo"),
+        app("Pinta", G, "pinta", "Simple image editing, like Paint.NET", null, "pinta", keywords = "paint.net paint image"),
+        app("KolourPaint", G, "kolourpaint", "A simple paint program, like MS Paint", "kolourpaint", keywords = "mspaint paint draw"),
+        app("MyPaint", G, "mypaint", "Painting with natural brushes", null, "mypaint", keywords = "paint draw art"),
+        app("Hugin", G, "hugin", "Stitch photos into panoramas", "hugin", keywords = "panorama photo"),
+        app("Dia", G, "dia", "Diagrams and flowcharts, like Visio", "dia", keywords = "visio diagram flowchart uml"),
+        app("Shotwell", G, "shotwell", "Photo library", null, "shotwell", keywords = "photos gallery"),
+        app("Gwenview", G, "gwenview", "KDE's image viewer", "gwenview", keywords = "image viewer photos"),
+        app("Eye of GNOME", G, "org.gnome.eog", "GNOME's image viewer", "eog", keywords = "image viewer photos"),
+        app("Ristretto", G, "ristretto", "A quick image viewer", "ristretto", keywords = "image viewer photos"),
+        app("Flameshot", G, "flameshot", "Screenshots with arrows, text and blur", "flameshot", keywords = "screenshot capture"),
 
-        App("VLC", Category.MEDIA, "vlc", "Plays almost every video and audio file", "vlc-qt", "vlc", "vlc"),
-        App("mpv", Category.MEDIA, "mpv", "A minimal, fast media player", "mpv", "mpv", "mpv"),
-        App("Audacious", Category.MEDIA, "audacious", "A light music player", "audacious", "audacious", "audacious"),
-        App("Audacity", Category.MEDIA, "audacity", "Record and edit audio", "audacity", "audacity", "audacity"),
-        App("Kdenlive", Category.MEDIA, "kdenlive", "Video editor", "kdenlive", "kdenlive", "kdenlive"),
-        App("OBS Studio", Category.MEDIA, "obs", "Screen recording and streaming", "obs-studio", "obs-studio", "obs-studio"),
+        // ---------------- Sound & video ----------------
+        app("VLC", M, "vlc", "Plays almost every video and audio file", "vlc-qt", "vlc", keywords = "video player media movie"),
+        app("mpv", M, "mpv", "A minimal, fast media player", "mpv", keywords = "video player"),
+        app("Celluloid", M, "io.github.celluloid_player.Celluloid", "A friendly video player (mpv)", "celluloid", keywords = "video player"),
+        app("Parole", M, "org.xfce.parole", "XFCE's media player", "parole", keywords = "video player"),
+        app("Kdenlive", M, "kdenlive", "Video editor, like Premiere", "kdenlive", keywords = "video edit premiere vegas capcut"),
+        app("Shotcut", M, "shotcut", "Video editor", "shotcut", keywords = "video edit premiere"),
+        app("OpenShot", M, "openshot", "Easy video editor", null, "openshot-qt", keywords = "video edit"),
+        app("HandBrake", M, "fr.handbrake.ghb", "Convert and shrink videos", "handbrake", "handbrake", keywords = "video convert compress"),
+        app("OBS Studio", M, "obs", "Screen recording and streaming", "obs-studio", keywords = "record stream twitch youtube"),
+        app("Audacity", M, "audacity", "Record and edit audio", "audacity", keywords = "audio edit record"),
+        app("LMMS", M, "lmms", "Make music, like FL Studio", null, "lmms", keywords = "fl studio music daw beat"),
+        app("Ardour", M, "ardour", "Professional audio recording (DAW)", "ardour", keywords = "daw music record protools"),
+        app("Mixxx", M, "mixxx", "DJ software", "mixxx", keywords = "dj music mix"),
+        app("MuseScore", M, "musescore", "Write sheet music", "musescore", keywords = "music notation sheet"),
+        app("Audacious", M, "audacious", "A light music player", "audacious", keywords = "music player winamp"),
+        app("Strawberry", M, "strawberry", "Music library player", "strawberry", keywords = "music player"),
+        app("Rhythmbox", M, "rhythmbox", "GNOME's music player", "rhythmbox", keywords = "music player"),
+        app("Kid3", M, "kid3", "Edit music tags", "kid3", "kid3-qt", keywords = "mp3 tag"),
+        app("PulseAudio volume control", M, "multimedia-volume-control", "Volume of every app and device", "pavucontrol", keywords = "sound volume audio"),
 
-        App("Code - OSS", Category.DEVELOPMENT, "code-oss", "The open-source build of Visual Studio Code", "code-oss", null, null),
-        App("Geany", Category.DEVELOPMENT, "geany", "A small, fast IDE", "geany", "geany", "geany"),
-        App("Thonny", Category.DEVELOPMENT, "thonny", "Python IDE for beginners", "thonny", "thonny", "thonny"),
-        App("Kate", Category.DEVELOPMENT, "kate", "KDE's advanced text editor", "kate", "kate", "kate"),
-        App("DBeaver", Category.DEVELOPMENT, "dbeaver", "Database manager", "dbeaver", null, null),
-        App("Wireshark", Category.DEVELOPMENT, "wireshark", "Network traffic analyzer", "wireshark-qt", "wireshark", "wireshark"),
+        // ---------------- Development ----------------
+        app("Code - OSS", D, "code-oss", "The open-source build of Visual Studio Code", "code-oss", null, null, "vscode visual studio code editor ide"),
+        app("Geany", D, "geany", "A small, fast IDE", "geany", keywords = "ide editor code"),
+        app("Kate", D, "kate", "KDE's advanced text editor", "kate", keywords = "editor code"),
+        app("Gvim", D, "gvim", "Vim with a window", "vim-gtk", "vim-gtk3", keywords = "vim editor"),
+        app("Thonny", D, "thonny", "Python IDE for beginners", "thonny", keywords = "python ide"),
+        app("Code::Blocks", D, "codeblocks", "C and C++ IDE", "codeblocks", keywords = "c c++ cpp ide"),
+        app("Godot", D, "godot", "Game engine", "godot", null, null, "game engine unity"),
+        app("Meld", D, "org.gnome.meld", "Compare files and folders", "meld", keywords = "diff compare git"),
+        app("GHex", D, "org.gnome.GHex", "Hex editor", "ghex", keywords = "hex binary"),
+        app("DBeaver", D, "dbeaver", "Database manager", "dbeaver", null, null, "database sql mysql postgres"),
+        app("DB Browser for SQLite", D, "sqlitebrowser", "Open and edit SQLite databases", null, "sqlitebrowser", keywords = "sqlite database"),
+        app("Wireshark", D, "wireshark", "Network traffic analyzer", "wireshark-qt", "wireshark", keywords = "network packet sniff"),
+        app("Neovim", D, "nvim", "Modern Vim (terminal)", "neovim", keywords = "vim editor terminal"),
+        app("Helix", D, "utilities-terminal", "Modern modal editor (terminal)", "helix", null, null, "editor terminal"),
+        app("Node.js", D, "utilities-terminal", "JavaScript runtime (terminal)", "nodejs", keywords = "javascript npm"),
+        app("Python", D, "utilities-terminal", "Python 3 (terminal)", "python", "python3", keywords = "python3 pip"),
+        app("Java (OpenJDK 21)", D, "utilities-terminal", "Java development kit (terminal)", "openjdk-21", "openjdk-21-jdk", keywords = "java jdk"),
+        app("Go", D, "utilities-terminal", "The Go language (terminal)", "golang", keywords = "golang"),
+        app("Rust", D, "utilities-terminal", "The Rust language (terminal)", "rust", "rustc", keywords = "cargo rustc"),
+        app("Git", D, "utilities-terminal", "Version control (terminal)", "git", keywords = "github version control"),
 
-        App("KeePassXC", Category.UTILITIES, "keepassxc", "Password manager", "keepassxc", "keepassxc", "keepassxc"),
-        App("File Roller", Category.UTILITIES, "file-roller", "Open and make zip, tar and 7z archives", "file-roller", "file-roller", "file-roller"),
-        App("Galculator", Category.UTILITIES, "galculator", "Scientific calculator", "galculator", "galculator", "galculator"),
-        App("Task Manager", Category.UTILITIES, "org.xfce.taskmanager", "See and stop running programs", "xfce4-taskmanager", "xfce4-taskmanager", "xfce4-taskmanager"),
-        App("Mousepad", Category.UTILITIES, "org.xfce.mousepad", "A simple text editor", "mousepad", "mousepad", "mousepad"),
-        App("htop", Category.UTILITIES, "htop", "Interactive process viewer (terminal)", "htop", "htop", "htop"),
-        App("Mesa demos", Category.UTILITIES, "utilities-system-monitor", "glxinfo and glxgears: test the graphics drivers", "mesa-demos", "mesa-utils", "mesa-utils"),
+        // ---------------- Science & education ----------------
+        app("Stellarium", S, "stellarium", "Planetarium: the night sky in 3D", null, "stellarium", keywords = "astronomy stars sky"),
+        app("KStars", S, "kstars", "Desktop planetarium", "kstars", keywords = "astronomy stars sky"),
+        app("Marble", S, "marble", "Virtual globe and maps", "marble", keywords = "map globe earth"),
+        app("GNU Octave", S, "octave", "Numerical computing, like MATLAB", "octave", keywords = "matlab math"),
+        app("wxMaxima", S, "wxmaxima", "Computer algebra", "wxmaxima", keywords = "math algebra mathematica"),
+        app("Qalculate!", S, "qalculate", "Powerful calculator with units", "qalculate-gtk", keywords = "calculator units"),
+        app("GCompris", S, "gcompris-qt", "Learning games for children", null, "gcompris-qt", keywords = "kids education"),
+        app("QGIS", S, "qgis", "Geographic information system", null, "qgis", keywords = "gis map"),
 
-        App("SuperTux", Category.GAMES, "supertux", "Classic 2D jump'n'run", "supertux", "supertux", "supertux"),
-        App("OpenTTD", Category.GAMES, "openttd", "Transport tycoon simulation", "openttd", "openttd", "openttd"),
-        App("Luanti", Category.GAMES, "minetest", "Open-source voxel game engine (Minetest)", "luanti", "minetest", "minetest"),
-        App("glmark2", Category.GAMES, "utilities-system-monitor", "OpenGL benchmark: how fast is the GPU?", "glmark2", "glmark2-x11", "glmark2-x11")
+        // ---------------- Utilities ----------------
+        app("KeePassXC", U, "keepassxc", "Password manager", "keepassxc", keywords = "password"),
+        app("File Roller", U, "file-roller", "Open and make zip, tar and 7z archives", "file-roller", keywords = "zip rar 7z winrar archive"),
+        app("Xarchiver", U, "xarchiver", "A light archive manager", "xarchiver", keywords = "zip rar archive"),
+        app("Galculator", U, "galculator", "Scientific calculator", "galculator", keywords = "calculator"),
+        app("GNOME Calculator", U, "gnome-calculator", "Calculator", "gnome-calculator", keywords = "calculator"),
+        app("Task Manager", U, "org.xfce.taskmanager", "See and stop running programs", "xfce4-taskmanager", keywords = "task manager process"),
+        app("Screenshooter", U, "org.xfce.screenshooter", "XFCE's screenshot tool", "xfce4-screenshooter", keywords = "screenshot"),
+        app("CopyQ", U, "copyq", "Clipboard history", "copyq", keywords = "clipboard"),
+        app("Character Map", U, "accessories-character-map", "Find and copy any symbol or emoji", "gucharmap", keywords = "emoji symbol unicode"),
+        app("Font Viewer", U, "org.gnome.font-viewer", "Preview and install fonts", "gnome-font-viewer", keywords = "font"),
+        app("Mousepad", U, "org.xfce.mousepad", "A simple text editor", "mousepad", keywords = "text editor notepad"),
+        app("Tilix", U, "tilix", "Terminal with split panes", "tilix", keywords = "terminal"),
+        app("Kitty", U, "kitty", "Fast GPU terminal", "kitty", keywords = "terminal"),
+        app("GNOME Terminal", U, "gnome-terminal", "Terminal", "gnome-terminal", keywords = "terminal"),
+        app("LXTerminal", U, "lxterminal", "A light terminal", "lxterminal", keywords = "terminal"),
+        app("htop", U, "htop", "Interactive process viewer (terminal)", "htop", keywords = "process monitor"),
+        app("btop", U, "utilities-system-monitor", "Beautiful resource monitor (terminal)", "btop", keywords = "process monitor"),
+        app("ncdu", U, "utilities-terminal", "What takes up the space (terminal)", "ncdu", keywords = "disk usage"),
+        app("Mesa demos", U, "utilities-system-monitor", "glxinfo and glxgears: test the graphics drivers", "mesa-demos", "mesa-utils", keywords = "gpu opengl test"),
+
+        // ---------------- Games ----------------
+        app("SuperTuxKart", GA, "supertuxkart", "3D kart racing, like Mario Kart", "supertuxkart", keywords = "racing kart"),
+        app("0 A.D.", GA, "0ad", "Ancient-history real-time strategy, like Age of Empires", "0ad", keywords = "strategy rts age of empires"),
+        app("OpenArena", GA, "openarena", "Fast arena first-person shooter, like Quake III", "openarena", keywords = "fps shooter quake"),
+        app("Luanti (Minetest)", GA, "minetest", "Voxel sandbox, like Minecraft", "luanti", "luanti", "minetest", "minecraft sandbox voxel"),
+        app("SuperTux", GA, "supertux", "Classic 2D jump'n'run, like Mario", "supertux", keywords = "platformer mario"),
+        app("Extreme Tux Racer", GA, "etr", "Downhill sledding race", "extremetuxracer", keywords = "racing"),
+        app("X-Moto", GA, "xmoto", "2D motocross physics game", "xmoto", keywords = "racing physics bike"),
+        app("OpenTTD", GA, "openttd", "Transport tycoon simulation", "openttd", keywords = "simulation tycoon"),
+        app("Widelands", GA, "widelands", "Settlers-style economy strategy", "widelands", keywords = "strategy settlers"),
+        app("Freeciv", GA, "freeciv-client", "Turn-based empire building, like Civilization", "freeciv", "freeciv-client-gtk3", keywords = "civilization strategy"),
+        app("Battle for Wesnoth", GA, "wesnoth", "Turn-based fantasy strategy", null, "wesnoth", keywords = "strategy fantasy"),
+        app("Hedgewars", GA, "hedgewars", "Turn-based artillery, like Worms", "hedgewars", keywords = "worms artillery"),
+        app("Neverball", GA, "neverball", "Tilt the floor to roll the ball", "neverball", keywords = "puzzle ball"),
+        app("Pingus", GA, "pingus", "Save the penguins, like Lemmings", "pingus", keywords = "lemmings puzzle"),
+        app("Chromium B.S.U.", GA, "chromium-bsu", "Fast arcade space shooter", "chromium-bsu", keywords = "shooter arcade"),
+        app("Chocolate Doom", GA, "chocolate-doom", "The classic Doom engine (needs a WAD, e.g. Freedoom)", "chocolate-doom", keywords = "doom fps"),
+        app("GNOME Chess", GA, "org.gnome.Chess", "Chess against the computer", "gnome-chess", keywords = "chess"),
+        app("KPatience", GA, "kpat", "Solitaire card games", "kpat", keywords = "solitaire cards"),
+        app("NetHack", GA, "utilities-terminal", "The classic dungeon crawler (terminal)", "nethack", "nethack-console", keywords = "roguelike rpg"),
+        app("glmark2", GA, "utilities-system-monitor", "OpenGL benchmark: how fast is the GPU?", "glmark2", "glmark2-x11", "glmark2-x11", "benchmark gpu"),
+
+        // ---------------- Emulators & retro ----------------
+        app("PPSSPP", E, "ppsspp", "PlayStation Portable emulator", "ppsspp", null, null, "psp playstation emulator"),
+        app("mGBA", E, "io.mgba.mGBA", "Game Boy Advance emulator", "mgba", "mgba-qt", keywords = "gba gameboy emulator"),
+        app("MAME", E, "mame", "Arcade machine emulator", "mame", keywords = "arcade emulator"),
+        app("RetroArch", E, "retroarch", "All-in-one emulator front end", null, "retroarch", keywords = "emulator nes snes"),
+        app("Mupen64Plus", E, "mupen64plus", "Nintendo 64 emulator", null, "mupen64plus-qt", keywords = "n64 emulator"),
+        app("ScummVM", E, "scummvm", "Play classic point-and-click adventures", "scummvm", keywords = "adventure lucasarts"),
+        app("DOSBox", E, "dosbox", "Play old MS-DOS games", "dosbox", keywords = "dos games"),
+        app("DOSBox-X", E, "dosbox-x", "DOS and Windows 3.x / 9x in one emulator", "dosbox-x", keywords = "dos windows 95 98"),
+
+        // ---------------- Windows apps (Ai'sHub's own Linux) ----------------
+        app("Wine (Hangover)", W, "wine", "Run Windows .exe programs: light apps and older games (x86 emulated with FEX and Box64). Opens .exe files from the file manager.", "hangover", null, null, "windows exe wine games box64 fex"),
+        app("Winetricks", W, "winetricks", "Install Windows runtimes (DirectX, .NET, fonts) into Wine", "winetricks", null, null, "windows wine directx dotnet"),
+        app("Boxedwine", W, "wine", "Old 32-bit Windows games and apps, fully emulated", "boxedwine", null, null, "windows 95 98 old games"),
+        app("QEMU (PC emulator)", W, "qemu", "Run a whole PC system (e.g. Windows from an ISO you own). Very slow on a phone.", "qemu-system-x86-64", null, null, "virtual machine vm windows x86"),
+
+        // ---------------- Web & cloud apps ----------------
+        web("GeForce NOW", C, "geforcenow", "Play PC games you own on Steam, Epic or Ubisoft (Cyberpunk 2077, Assassin's Creed, Fortnite…) streamed from NVIDIA's servers. Opens on the phone.", "https://play.geforcenow.com", android = true, keywords = "cyberpunk assassin's creed steam cloud gaming pc games fortnite"),
+        web("Xbox Cloud Gaming", C, "xbox", "Play Game Pass Ultimate games streamed from Microsoft's servers. Opens on the phone.", "https://www.xbox.com/play", android = true, keywords = "xbox game pass cloud gaming forza halo"),
+        web("Amazon Luna", C, "applications-games", "Cloud gaming with Ubisoft+ channel (Assassin's Creed and more). Opens on the phone.", "https://luna.amazon.com", android = true, keywords = "ubisoft assassin's creed cloud gaming"),
+        web("Boosteroid", C, "applications-games", "Cloud gaming for PC games you own. Opens on the phone.", "https://cloud.boosteroid.com", android = true, keywords = "cloud gaming cyberpunk"),
+        web("Photopea", C, "photopea", "Photoshop-like editor in the browser: opens PSD files", "https://www.photopea.com", keywords = "photoshop psd photo edit", menu = "Graphics;"),
+        web("Figma", C, "figma", "Interface and graphic design", "https://www.figma.com", keywords = "design ui xd", menu = "Graphics;"),
+        web("Canva", C, "applications-graphics", "Easy designs: posts, posters, presentations", "https://www.canva.com", keywords = "design poster", menu = "Graphics;"),
+        web("Microsoft 365", C, "ms-office", "Word, Excel and PowerPoint online", "https://www.office.com", keywords = "word excel powerpoint office microsoft", menu = "Office;"),
+        web("Google Docs", C, "google-docs", "Documents, sheets and slides online", "https://docs.google.com", keywords = "docs sheets slides google", menu = "Office;"),
+        web("VS Code for the Web", C, "vscode", "Visual Studio Code in the browser", "https://vscode.dev", keywords = "vscode code editor", menu = "Development;"),
+        web("draw.io", C, "drawio", "Diagrams and flowcharts", "https://app.diagrams.net", keywords = "diagram visio flowchart", menu = "Graphics;"),
+        web("Excalidraw", C, "excalidraw", "Hand-drawn style whiteboard", "https://excalidraw.com", keywords = "whiteboard sketch", menu = "Graphics;"),
+        web("Spotify", C, "spotify", "Music streaming", "https://open.spotify.com", keywords = "music", menu = "AudioVideo;"),
+        web("YouTube", C, "youtube", "Videos", "https://www.youtube.com", keywords = "video", menu = "AudioVideo;"),
+        web("WhatsApp Web", C, "whatsapp", "WhatsApp on the desktop", "https://web.whatsapp.com", keywords = "chat messenger", menu = "Network;Chat;"),
+        web("Discord", C, "discord", "Voice and text chat", "https://discord.com/app", keywords = "chat voice gaming", menu = "Network;Chat;")
     )
+
+    /** What people look for that only runs on Windows / big PCs, and what to use here instead. */
+    val ALTERNATIVES: List<Alternative> = listOf(
+        Alternative(
+            listOf("cyberpunk", "assassin", "gta", "grand theft", "call of duty", "valorant", "fortnite", "elden", "red dead", "witcher", "fifa", "ea fc", "pubg", "apex", "counter", "cs2", "far cry", "battlefield", "forza", "halo", "spider-man", "god of war", "starfield", "steam"),
+            "Big PC games can't run on the phone's Linux",
+            "Games like Cyberpunk 2077 and Assassin's Creed are paid Windows games for x86 PCs with a large graphics card, sold through Steam, Epic or Ubisoft. A phone's Linux desktop has neither, so no app store can install them here. You can still play the ones you own on this phone by streaming them from the cloud, or try the free Linux games below.",
+            listOf("GeForce NOW", "Xbox Cloud Gaming", "Amazon Luna", "Boosteroid", "SuperTuxKart", "0 A.D.", "OpenArena")
+        ),
+        Alternative(
+            listOf("photoshop", "lightroom", "illustrator", "adobe", "premiere", "after effects", "coreldraw", "indesign", "paint.net"),
+            "Adobe apps are Windows and macOS only",
+            "Photoshop, Lightroom, Illustrator and Premiere are paid Adobe apps for Windows and macOS. They are not sold for Linux and don't run on a phone. These do the same jobs, and Photopea even opens PSD files.",
+            listOf("Photopea", "GIMP", "Krita", "Darktable", "Inkscape", "Kdenlive", "Scribus")
+        ),
+        Alternative(
+            listOf("ms office", "microsoft office", "word", "excel", "powerpoint", "outlook", "onenote", "visio"),
+            "Microsoft Office",
+            "Microsoft Office is for Windows and macOS. LibreOffice opens and saves Word, Excel and PowerPoint files, and Microsoft 365 works in the browser.",
+            listOf("LibreOffice", "Microsoft 365", "Google Docs", "Thunderbird", "CherryTree", "draw.io")
+        ),
+        Alternative(
+            listOf("autocad", "solidworks", "fusion", "sketchup", "maya", "3ds max", "cinema 4d", "c4d", "zbrush"),
+            "3D and CAD",
+            "These are paid Windows programs. Blender and FreeCAD do the same work; they come from Debian, Kali or Ubuntu (install one in Linux distributions first).",
+            listOf("Blender", "FreeCAD", "OpenSCAD")
+        ),
+        Alternative(
+            listOf("fl studio", "ableton", "cubase", "logic pro", "pro tools"),
+            "Music production",
+            "These are paid Windows / macOS studios. These are free and run here.",
+            listOf("LMMS", "Ardour", "Audacity", "Mixxx", "MuseScore")
+        ),
+        Alternative(
+            listOf("exe", "windows", ".exe", "notepad++", "winrar", "windows app"),
+            "Windows programs",
+            "Wine (Hangover) runs many light Windows programs and older games in Ai'sHub's own Linux; big modern apps and games usually don't work.",
+            listOf("Wine (Hangover)", "Winetricks", "Boxedwine", "File Roller", "Remmina")
+        )
+    )
+
+    fun named(name: String): App? = APPS.firstOrNull { it.name == name }
+
+    /** The alternatives that answer [query] (e.g. "photoshop", "cyberpunk 2077"). */
+    fun alternativesFor(query: String): List<Alternative> {
+        val q = query.trim().lowercase()
+        if (q.length < 3) return emptyList()
+        return ALTERNATIVES.filter { alt ->
+            alt.keywords.any { k ->
+                // whole words ("word" is not in "password"), or the start of a longer name while typing ("photosh")
+                Regex("(^|[^a-z0-9])" + Regex.escape(k) + "($|[^a-z0-9])").containsMatchIn(q) || (q.length >= 4 && k.length > q.length && k.startsWith(q))
+            }
+        }
+    }
 }

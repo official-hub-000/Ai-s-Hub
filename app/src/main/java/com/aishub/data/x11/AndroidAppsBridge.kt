@@ -43,6 +43,7 @@ object AndroidAppsBridge {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var watcher: Job? = null
     private val packageName = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+")
+    private val webAddress = Regex("https://[A-Za-z0-9.-]+(/[A-Za-z0-9./?=_:#&%~+,;@-]*)?")
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -198,10 +199,14 @@ object AndroidAppsBridge {
         }
     }
 
-    /** Opens the launcher app [pkg] (a request from the desktop). */
+    /** Opens the launcher app [pkg], or the https address [pkg] in the phone's browser (a request from the desktop). */
     private suspend fun open(context: Context, pkg: String) {
-        if (!packageName.matches(pkg)) return
-        val intent = context.packageManager.getLaunchIntentForPackage(pkg) ?: return
+        val intent = when {
+            // a web app that opens on the phone (cloud gaming): https addresses only
+            webAddress.matches(pkg) -> Intent(Intent.ACTION_VIEW, android.net.Uri.parse(pkg)).addCategory(Intent.CATEGORY_BROWSABLE)
+            packageName.matches(pkg) -> context.packageManager.getLaunchIntentForPackage(pkg) ?: return
+            else -> return
+        }
         withContext(Dispatchers.Main) {
             runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                 .onFailure { Log.w(TAG, "Could not open $pkg: ${it.message}") }
