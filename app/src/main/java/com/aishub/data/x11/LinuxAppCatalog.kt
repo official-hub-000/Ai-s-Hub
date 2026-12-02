@@ -12,7 +12,7 @@ object LinuxAppCatalog {
     enum class Category(val label: String) {
         INTERNET("Internet"), OFFICE("Office"), GRAPHICS("Graphics & 3D"), MEDIA("Sound & video"),
         DEVELOPMENT("Development"), SCIENCE("Science & education"), UTILITIES("Utilities"), GAMES("Games"),
-        EMULATORS("Emulators & retro"), WINDOWS("Windows apps"), CLOUD("Web & cloud apps")
+        EMULATORS("Emulators & retro"), ONLINE("Free online & cloud games"), WINDOWS("Windows apps"), CLOUD("Web apps")
     }
 
     data class App(
@@ -29,8 +29,11 @@ object LinuxAppCatalog {
         /** The web app opens in the phone's browser (cloud gaming), not in the Linux one. */
         val android: Boolean = false,
         /** The web app's menu categories (freedesktop names). */
-        val menu: String = "Network;"
+        val menu: String = "Network;",
+        /** What it costs, shown on its row ("Free", "Paid subscription"…); null: free software. */
+        val price: String? = null
     ) {
+        val isPaid: Boolean get() = price?.startsWith("Paid") == true
         val id: String get() = name.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-')
         val isWeb: Boolean get() = web != null
         fun matches(q: String): Boolean = q.isNotBlank() && listOf(name, description, keywords, termux.orEmpty(), debian.orEmpty())
@@ -54,8 +57,8 @@ object LinuxAppCatalog {
         termux: String?, debian: String? = termux, ubuntu: String? = debian, keywords: String = ""
     ) = App(name, category, icon, description, termux, debian, ubuntu, keywords)
 
-    private fun web(name: String, category: Category, icon: String, description: String, url: String, android: Boolean = false, keywords: String = "", menu: String = "Network;") =
-        App(name, category, icon, description, null, null, null, keywords, web = url, android = android, menu = if (android) "Game;" else menu)
+    private fun web(name: String, category: Category, icon: String, description: String, url: String, android: Boolean = false, keywords: String = "", menu: String = "Network;", price: String? = null) =
+        App(name, category, icon, description, null, null, null, keywords, web = url, android = android, menu = if (android) "Game;" else menu, price = price)
 
     private val I = Category.INTERNET
     private val O = Category.OFFICE
@@ -68,6 +71,7 @@ object LinuxAppCatalog {
     private val E = Category.EMULATORS
     private val W = Category.WINDOWS
     private val C = Category.CLOUD
+    private val ON = Category.ONLINE
 
     val APPS: List<App> = listOf(
         // ---------------- Internet ----------------
@@ -225,6 +229,17 @@ object LinuxAppCatalog {
         app("GNOME Chess", GA, "org.gnome.Chess", "Chess against the computer", "gnome-chess", keywords = "chess"),
         app("KPatience", GA, "kpat", "Solitaire card games", "kpat", keywords = "solitaire cards"),
         app("NetHack", GA, "utilities-terminal", "The classic dungeon crawler (terminal)", "nethack", "nethack-console", keywords = "roguelike rpg"),
+        app("Red Eclipse", GA, "redeclipse", "Fast free arena shooter with parkour", "redeclipse", null, null, "fps shooter arena"),
+        app("Lugaru", GA, "applications-games", "3D ninja rabbit fighting adventure", "lugaru", keywords = "action fighting 3d"),
+        app("Trigger Rally", GA, "applications-games", "3D rally car racing", "trigger-rally", keywords = "racing rally car"),
+        app("LinCity-NG", GA, "applications-games", "Build a city, like SimCity", "lincity-ng", keywords = "simcity city builder simulation"),
+        app("FreedroidRPG", GA, "freedroidrpg", "Sci-fi action role-playing game", "freedroidrpg", keywords = "rpg diablo action"),
+        app("Dungeon Crawl Stone Soup", GA, "crawl", "Deep, classic dungeon adventure", "crawl", keywords = "roguelike rpg dungeon"),
+        app("Angband", GA, "utilities-terminal", "Classic dungeon crawler (terminal)", "angband", keywords = "roguelike rpg"),
+        app("GNOME Sudoku", GA, "org.gnome.Sudoku", "Sudoku puzzles", "gnome-sudoku", keywords = "sudoku puzzle"),
+        app("Mahjongg", GA, "org.gnome.Mahjongg", "Mahjong solitaire", "gnome-mahjongg", keywords = "mahjong puzzle"),
+        app("KMines", GA, "kmines", "Minesweeper", "kmines", keywords = "minesweeper"),
+        app("Tux Paint", GA, "tuxpaint", "Drawing for kids", "tuxpaint", keywords = "kids paint draw"),
         app("glmark2", GA, "utilities-system-monitor", "OpenGL benchmark: how fast is the GPU?", "glmark2", "glmark2-x11", "glmark2-x11", "benchmark gpu"),
 
         // ---------------- Emulators & retro ----------------
@@ -244,10 +259,18 @@ object LinuxAppCatalog {
         app("QEMU (PC emulator)", W, "qemu", "Run a whole PC system (e.g. Windows from an ISO you own). Very slow on a phone.", "qemu-system-x86-64", null, null, "virtual machine vm windows x86"),
 
         // ---------------- Web & cloud apps ----------------
-        web("GeForce NOW", C, "geforcenow", "Play PC games you own on Steam, Epic or Ubisoft (Cyberpunk 2077, Assassin's Creed, Fortnite…) streamed from NVIDIA's servers. Opens on the phone.", "https://play.geforcenow.com", android = true, keywords = "cyberpunk assassin's creed steam cloud gaming pc games fortnite"),
-        web("Xbox Cloud Gaming", C, "xbox", "Play Game Pass Ultimate games streamed from Microsoft's servers. Opens on the phone.", "https://www.xbox.com/play", android = true, keywords = "xbox game pass cloud gaming forza halo"),
-        web("Amazon Luna", C, "applications-games", "Cloud gaming with Ubisoft+ channel (Assassin's Creed and more). Opens on the phone.", "https://luna.amazon.com", android = true, keywords = "ubisoft assassin's creed cloud gaming"),
-        web("Boosteroid", C, "applications-games", "Cloud gaming for PC games you own. Opens on the phone.", "https://cloud.boosteroid.com", android = true, keywords = "cloud gaming cyberpunk"),
+        web("GeForce NOW (free tier)", ON, "geforcenow", "Free plan: 1-hour sessions (start again right away), a short ad and a queue first, 1080p. Plays free-to-play PC games (Fortnite, Warframe, Destiny 2…) and the games you claim free on Epic or Steam. Opens on the phone; not in every country.", "https://play.geforcenow.com", android = true, keywords = "cyberpunk assassin's creed steam epic cloud gaming pc games fortnite free", price = "Free (1-hour sessions, ads)"),
+        web("Fortnite on Xbox Cloud", ON, "xbox", "Fortnite streamed free with a free Microsoft account: no Game Pass, 1-hour sessions. Opens on the phone; in the 29 countries Xbox Cloud Gaming serves.", "https://www.xbox.com/play", android = true, keywords = "fortnite xbox cloud gaming free", price = "Free (Fortnite)"),
+        web("Epic Games free games", ON, "epic-games", "Epic gives away PC games every week, often big ones. Claim them for free and they stay yours forever; play them through GeForce NOW's free tier. Opens on the phone.", "https://store.epicgames.com/free-games", android = true, keywords = "free games epic giveaway assassin's creed gta", price = "Free"),
+        web("Krunker", ON, "applications-games", "Fast first-person shooter in the browser, no install or account", "https://krunker.io", android = true, keywords = "fps shooter browser free", price = "Free"),
+        web("Shell Shockers", ON, "applications-games", "Egg-themed multiplayer shooter in the browser", "https://shellshock.io", android = true, keywords = "fps shooter browser free", price = "Free"),
+        web("Poki", ON, "applications-games", "Thousands of free browser games: racing, action, puzzles", "https://poki.com", android = true, keywords = "browser games free racing action", price = "Free"),
+        web("CrazyGames", ON, "applications-games", "Thousands of free browser games, many in 3D", "https://www.crazygames.com", android = true, keywords = "browser games free 3d", price = "Free"),
+        web("itch.io free games", ON, "itch", "Free indie games; many play right in the browser", "https://itch.io/games/free", android = true, keywords = "indie games free", price = "Free"),
+        web("Lichess", ON, "chess", "Free chess online, no ads", "https://lichess.org", android = true, keywords = "chess free", price = "Free"),
+        web("Xbox Cloud Gaming", ON, "xbox", "The whole Game Pass catalog streamed. Opens on the phone.", "https://www.xbox.com/play", android = true, keywords = "xbox game pass cloud gaming forza halo", price = "Paid subscription (Game Pass)"),
+        web("Amazon Luna", ON, "applications-games", "Cloud gaming with the Ubisoft+ channel (Assassin's Creed and more). Opens on the phone.", "https://luna.amazon.com", android = true, keywords = "ubisoft assassin's creed cloud gaming", price = "Paid subscription"),
+        web("Boosteroid", ON, "applications-games", "Cloud gaming for PC games you own. Opens on the phone.", "https://cloud.boosteroid.com", android = true, keywords = "cloud gaming cyberpunk", price = "Paid subscription"),
         web("Photopea", C, "photopea", "Photoshop-like editor in the browser: opens PSD files", "https://www.photopea.com", keywords = "photoshop psd photo edit", menu = "Graphics;"),
         web("Figma", C, "figma", "Interface and graphic design", "https://www.figma.com", keywords = "design ui xd", menu = "Graphics;"),
         web("Canva", C, "applications-graphics", "Easy designs: posts, posters, presentations", "https://www.canva.com", keywords = "design poster", menu = "Graphics;"),
@@ -265,10 +288,10 @@ object LinuxAppCatalog {
     /** What people look for that only runs on Windows / big PCs, and what to use here instead. */
     val ALTERNATIVES: List<Alternative> = listOf(
         Alternative(
-            listOf("cyberpunk", "assassin", "gta", "grand theft", "call of duty", "valorant", "fortnite", "elden", "red dead", "witcher", "fifa", "ea fc", "pubg", "apex", "counter", "cs2", "far cry", "battlefield", "forza", "halo", "spider-man", "god of war", "starfield", "steam"),
+            listOf("cyberpunk", "assassin", "free games", "free game", "game", "games", "gta", "grand theft", "call of duty", "valorant", "fortnite", "elden", "red dead", "witcher", "fifa", "ea fc", "pubg", "apex", "counter", "cs2", "far cry", "battlefield", "forza", "halo", "spider-man", "god of war", "starfield", "steam"),
             "Big PC games can't run on the phone's Linux",
-            "Games like Cyberpunk 2077 and Assassin's Creed are paid Windows games for x86 PCs with a large graphics card, sold through Steam, Epic or Ubisoft. A phone's Linux desktop has neither, so no app store can install them here. You can still play the ones you own on this phone by streaming them from the cloud, or try the free Linux games below.",
-            listOf("GeForce NOW", "Xbox Cloud Gaming", "Amazon Luna", "Boosteroid", "SuperTuxKart", "0 A.D.", "OpenArena")
+            "Games like Cyberpunk 2077 and Assassin's Creed are paid Windows games for x86 PCs with a large graphics card. A phone's Linux has neither, so no store can install them here. Free ways to play: GeForce NOW's free tier streams free-to-play PC games and the games Epic gives away every week (claim them, they stay yours), Fortnite is free on Xbox Cloud, browser shooters like Krunker need nothing, and the Linux games below are free and offline.",
+            listOf("GeForce NOW (free tier)", "Epic Games free games", "Fortnite on Xbox Cloud", "Krunker", "Red Eclipse", "SuperTuxKart", "0 A.D.", "OpenArena")
         ),
         Alternative(
             listOf("photoshop", "lightroom", "illustrator", "adobe", "premiere", "after effects", "coreldraw", "indesign", "paint.net"),

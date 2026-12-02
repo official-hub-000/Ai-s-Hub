@@ -329,7 +329,15 @@ private class RowEnv(
 @Composable
 private fun FeaturedTab(env: RowEnv, cardBg: Color, cardBorder: BorderStroke) {
     var filter by rememberSaveable { mutableStateOf("ALL") }
+    var freeOnly by rememberSaveable { mutableStateOf(true) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Free only", fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                Text("Hide the few services that need a paid subscription", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+            }
+            Switch(checked = freeOnly, onCheckedChange = { freeOnly = it })
+        }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             FilterChip(selected = filter == "ALL", onClick = { filter = "ALL" }, label = { Text("All") })
             LinuxAppCatalog.Category.entries.forEach { c ->
@@ -339,22 +347,23 @@ private fun FeaturedTab(env: RowEnv, cardBg: Color, cardBorder: BorderStroke) {
         if (filter == "ALL") {
             // the honest answer to "where are Photoshop, Cyberpunk 2077, Assassin's Creed…"
             PageCard(cardBg, cardBorder) {
-                CardTitle(Icons.Outlined.SportsEsports, "Looking for PC games or Windows apps?")
-                Hint("Big Windows games (Cyberpunk 2077, Assassin's Creed, GTA…) and Adobe apps (Photoshop, Premiere) need an x86 Windows PC and are sold by their makers, so no store can install them on a phone's Linux. Play the games you own through cloud gaming, run light Windows programs with Wine, or use the free apps that do the same job.")
+                CardTitle(Icons.Outlined.SportsEsports, "Want big PC games for free?")
+                Hint("Paid Windows games (Cyberpunk 2077, Assassin's Creed, GTA…) and Adobe apps can't be installed on a phone's Linux. Free ways to play: GeForce NOW's free tier (1-hour sessions with a short ad) streams free-to-play PC games and the games Epic gives away free every week, Fortnite is free on Xbox Cloud, browser games need nothing, and 60+ Linux games here are free and work offline. Everything in this store is free, except three paid cloud services hidden by \"Free only\".")
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { filter = LinuxAppCatalog.Category.CLOUD.name }) { Text("Cloud gaming") }
+                    OutlinedButton(onClick = { filter = LinuxAppCatalog.Category.ONLINE.name }) { Text("Free online games") }
                     OutlinedButton(onClick = { filter = LinuxAppCatalog.Category.WINDOWS.name }) { Text("Windows apps") }
                     OutlinedButton(onClick = { filter = LinuxAppCatalog.Category.GAMES.name }) { Text("Free games") }
                 }
             }
         }
         for (category in LinuxAppCatalog.Category.entries.filter { filter == "ALL" || filter == it.name }) {
-            val apps = LinuxAppCatalog.APPS.filter { it.category == category }
+            val apps = LinuxAppCatalog.APPS.filter { it.category == category && !(freeOnly && it.isPaid) }
             Text(category.label, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(top = 4.dp).semantics { heading() })
             when (category) {
                 LinuxAppCatalog.Category.WINDOWS -> Hint("Wine runs light Windows programs and older games in Ai'sHub's own Linux (not in the Ubuntu chroot or the distributions). Modern big games and Adobe apps don't run.")
-                LinuxAppCatalog.Category.CLOUD -> Hint("Launchers in the desktop's menu. Cloud gaming opens in the phone's browser (much smoother than inside Linux); you need an account and, for most, the games themselves or a subscription.")
+                LinuxAppCatalog.Category.ONLINE -> Hint("Launchers in the desktop's menu that open in the phone's browser (much smoother than inside Linux, and they need the desktop running). Cloud gaming needs a free account and works in some countries only; GeForce NOW and Xbox may not serve yours.")
+                LinuxAppCatalog.Category.CLOUD -> Hint("Launchers in the desktop's menu. They open in the Linux browser: install Firefox or Chromium first.")
                 else -> {}
             }
             PageCard(cardBg, cardBorder) {
@@ -370,7 +379,8 @@ private fun CatalogRow(app: LinuxAppCatalog.App, env: RowEnv) {
     val s = env.s
     if (app.isWeb) {
         val on = app.id in s.webApps
-        AppRowLayout(app.icon, app.name, app.description, if (app.android) "Opens on the phone" else "Web app") {
+        AppRowLayout(app.icon, app.name, app.description, listOfNotNull(app.price, if (app.android) "opens on the phone" else "web app").joinToString(" · "),
+            tagColor = if (app.isPaid) Amber else null) {
             if (on) OutlinedButton(enabled = !env.busy, onClick = { env.askWeb(app) }, contentPadding = PaddingValues(horizontal = 12.dp)) { Text("Remove", fontSize = 12.5.sp) }
             else Button(enabled = !env.busy, onClick = { DesktopExtras.addWebApp(app) }, contentPadding = PaddingValues(horizontal = 14.dp)) { Text("Add", fontSize = 12.5.sp) }
         }
@@ -403,14 +413,14 @@ private fun CatalogRow(app: LinuxAppCatalog.App, env: RowEnv) {
 }
 
 @Composable
-private fun AppRowLayout(icon: String, name: String, description: String, tag: String?, action: @Composable () -> Unit) {
+private fun AppRowLayout(icon: String, name: String, description: String, tag: String?, tagColor: Color? = null, action: @Composable () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         AppIcon(icon)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(name, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(description, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), maxLines = 3, overflow = TextOverflow.Ellipsis)
-            if (tag != null) Text(tag, fontSize = 11.sp, color = MaterialTheme.colorScheme.primary)
+            Text(description, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), maxLines = 6, overflow = TextOverflow.Ellipsis)
+            if (tag != null) Text(tag, fontSize = 11.sp, color = tagColor ?: MaterialTheme.colorScheme.primary)
         }
         Spacer(Modifier.width(8.dp))
         action()
