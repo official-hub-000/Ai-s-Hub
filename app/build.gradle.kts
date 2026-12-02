@@ -154,8 +154,7 @@ android {
 
     // the glibc runtime of this build's CPU (assets/glibc-min-<abi>.tar.xz)
     sourceSets.getByName("main").assets.srcDir("src/abi/$targetAbi/assets")
-    // a beta release is "AiShub Beta" on the home screen (src/beta/res); debug builds stay "AiShub Dev"
-    if (isBetaBuild) sourceSets.getByName("release").res.srcDir("src/beta/res")
+    // every build, beta or debug, is named just "Ai'sHub" (the owner's rule: never "Ai'sHub Beta" or "Ai'sHub Dev")
 
     signingConfigs {
         create("release") {
