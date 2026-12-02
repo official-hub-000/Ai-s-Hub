@@ -373,5 +373,55 @@ def agentfree():
     oc.terminate()
 
 
+# ---------------------------------------------------------------------------------------------- free-claude-code gateways
+
+FCC = [
+    ("ZenMux", "https://zenmux.ai/api/v1", ["z-ai/glm-4.7-flash-free", "deepseek/deepseek-v4-flash-free"]),
+    ("TokenRouter", "https://api.tokenrouter.com/v1", ["moonshotai/kimi-k3-free", "z-ai/glm-5.3-free"]),
+    ("NaraRoute", "https://router.bynara.id/v1", ["kimi-k3-free"]),
+    ("OrcaRouter", "https://api.orcarouter.ai/v1", ["deepseek/deepseek-v4-flash-free", "orcarouter/free"]),
+    ("xKiro", "https://api.xkiro.com/v1", ["qwen/qwen3.7-flash:free"]),
+    ("UnoRouter", "https://api.unorouter.com/v1", ["deepseek-v4-flash:free", "glm-4.5-flash:free"]),
+    ("Kenari", "https://kenari.id/v1", ["glm-4-7-flash:free"]),
+    ("TokenHarbor", "https://tokenharbor.ai/v1", ["deepseek-v4-flash:free"]),
+    ("Bothub", "https://openai.bothub.ru/v1", ["gemma-4-31b-it:free"]),
+    ("CommandCode", "https://api.commandcode.ai/provider/v1", ["stealth/glyph-cluster:free"]),
+    ("InferAll", "https://api.inferall.ai/v1", ["z-ai/glm-5.3-flash"]),
+    ("Agnes", "https://apihub.agnes-ai.com/v1", ["agnes-3.0-flash"]),
+    ("OpenRouter", "https://openrouter.ai/api/v1", ["openrouter/free"]),
+    ("NVIDIA", "https://integrate.api.nvidia.com/v1", ["nvidia/nemotron-3-ultra-550b-a55b"]),
+    ("HF router", "https://router.huggingface.co/v1", ["Qwen/Qwen3-Coder-480B-A35B-Instruct:fastest"]),
+    ("Ollama Cloud", "https://ollama.com/v1", ["qwen3-coder:480b"]),
+    ("Poolside", "https://inference.poolside.ai/v1", ["poolside/laguna-xs-2.1"]),
+    ("Pendra", "https://api.pendra.ai/api/v1", ["glm-4.7-flash"]),
+]
+
+
+def fcc():
+    """Which free-claude-code free gateways answer without a key (models list, chat, tools)."""
+    tool = [{"type": "function", "function": {"name": "get_weather", "description": "Weather of a city",
+             "parameters": {"type": "object", "properties": {"city": {"type": "string"}}, "required": ["city"]}}}]
+    rows = []
+    for name, base, models in FCC:
+        st, body = http("GET", base + "/models", timeout=20)
+        try:
+            data = json.loads(body).get("data", [])
+            fr = [m.get("id", "") for m in data if "free" in m.get("id", "").lower()]
+            lst = f"models {st}: {len(data)} ({len(fr)} free: {', '.join(fr[:12])})"
+        except Exception:
+            lst = f"models {st}: {body[:80]!r}"
+        res = []
+        for model in models:
+            t = time.time()
+            st, body = http("POST", base + "/chat/completions", {
+                "model": model, "messages": [{"role": "user", "content": "What is the weather in Paris? Use the tool."}],
+                "tools": tool, "max_tokens": 200}, timeout=60)
+            ok = "OK" if st == 200 and '"choices"' in body else "ERR"
+            res.append(f"{model}: {ok} {st} {time.time() - t:.0f}s {body[:110]!r}")
+        rows.append(f"{name} | {lst[:300]} | " + " ; ".join(res))
+    for i in range(0, len(rows), 3):
+        note(f"fcc {i // 3}", "\n".join(rows[i:i + 3]))
+
+
 if __name__ == "__main__":
-    {"free": free, "catalog": catalog, "offline": offline, "agentfree": agentfree}[sys.argv[1]]()
+    {"free": free, "catalog": catalog, "offline": offline, "agentfree": agentfree, "fcc": fcc}[sys.argv[1]]()

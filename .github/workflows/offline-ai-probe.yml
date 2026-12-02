@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       only:
-        description: "free | agent | offline | all"
+        description: "free | agent | offline | fcc | all"
         default: all
 
 permissions:
@@ -23,6 +23,14 @@ jobs:
         run: mkdir -p /tmp/oc && cd /tmp/oc && npm pack @opencode/cli-linux-x64 >/dev/null && tar xzf opencode-cli-linux-x64-*.tgz && ./package/bin/opencode --version
       - name: Every keyless free model in an OpenCode chat
         run: python3 scripts/offline_probe.py agentfree
+
+  fcc-gateways:
+    if: inputs.only == 'fcc'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: free-claude-code gateways without a key
+        run: python3 scripts/offline_probe.py fcc
 
   free-endpoints:
     if: inputs.only == 'free' || inputs.only == 'all'
