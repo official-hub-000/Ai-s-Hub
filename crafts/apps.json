@@ -1,0 +1,371 @@
+{
+  "apps": [
+    {
+      "id": "craft",
+      "package": "aishub-craft",
+      "name": "Ai'sHub Craft Anything",
+      "upstream": "https://github.com/storytold/craft-anything",
+      "repo": "craft-anything",
+      "rev": "6c7d1f07f9f33643714bd203e1e004f04481f28e",
+      "cargo_package": "craft-anything",
+      "binary": "craft-anything",
+      "upstream_names": [
+        "Craft Anything"
+      ],
+      "upstream_app_id": "ai.storyteller.craft-anything",
+      "app_id": "com.aishub.craft",
+      "generic": "Software Explorer",
+      "comment": "Find out how any software works, then craft your own",
+      "categories": "Development;Debugger;",
+      "mime": "",
+      "catalog": "DEVELOPMENT",
+      "keywords": "ai clone reverse engineer agent build app"
+    },
+    {
+      "id": "photo",
+      "package": "aishub-photo",
+      "name": "Ai'sHub Photo",
+      "upstream": "https://github.com/storytold/photocraft",
+      "repo": "photocraft",
+      "rev": "a255cbb7d46cfb85d3a208672995774ad0855720",
+      "cargo_package": "photocraft",
+      "binary": "photocraft",
+      "upstream_names": [
+        "PhotoCraft",
+        "Photocraft"
+      ],
+      "upstream_app_id": "ai.storyteller.photocraft",
+      "app_id": "com.aishub.photo",
+      "generic": "Image Editor",
+      "comment": "Edit photos and layered PSD documents",
+      "categories": "Graphics;2DGraphics;RasterGraphics;Photography;",
+      "mime": "application/x-photocraft;image/x-paintnet;image/openraster;application/x-krita;image/vnd.adobe.photoshop;image/x-psd;image/x-psb;image/png;image/jpeg;image/tiff;image/webp;image/gif;image/bmp;image/x-tga;image/x-icon;image/vnd.microsoft.icon;image/x-portable-anymap;image/x-portable-bitmap;image/x-portable-graymap;image/x-portable-pixmap;image/x-exr;image/vnd.radiance;image/avif;image/qoi;",
+      "catalog": "GRAPHICS",
+      "keywords": "photoshop gimp photo image edit psd layers paint retouch"
+    },
+    {
+      "id": "vector",
+      "package": "aishub-vector",
+      "name": "Ai'sHub Vector",
+      "upstream": "https://github.com/storytold/vectorcraft",
+      "repo": "vectorcraft",
+      "rev": "f3d8dee1d21671f2aa8fbde7143a8fec05d799ea",
+      "cargo_package": "vectorcraft",
+      "binary": "vectorcraft",
+      "upstream_names": [
+        "VectorCraft",
+        "Vector Craft"
+      ],
+      "upstream_app_id": "ai.storyteller.vectorcraft",
+      "app_id": "com.aishub.vector",
+      "generic": "Vector Graphics Editor",
+      "comment": "Draw and edit vector illustrations, SVG and PDF",
+      "categories": "Graphics;2DGraphics;VectorGraphics;",
+      "mime": "image/svg+xml;application/pdf;application/x-vectorcraft;image/svg+xml-compressed;application/illustrator;application/x-ai-template;image/png;image/jpeg;image/gif;image/webp;image/tiff;image/bmp;application/x-vectorcraft-template;image/vnd.dxf;image/emf;image/wmf;image/x-eps;application/x-affinity;",
+      "catalog": "GRAPHICS",
+      "keywords": "illustrator inkscape vector svg coreldraw logo"
+    },
+    {
+      "id": "film",
+      "package": "aishub-film",
+      "name": "Ai'sHub Film",
+      "upstream": "https://github.com/storytold/filmcraft",
+      "repo": "filmcraft",
+      "rev": "6f5be3cb9419cf66b53b24415aaed47a1e416bdc",
+      "cargo_package": "filmcraft",
+      "binary": "filmcraft",
+      "upstream_names": [
+        "FilmCraft"
+      ],
+      "upstream_app_id": "ai.storyteller.filmcraft",
+      "app_id": "com.aishub.film",
+      "generic": "Video Editor",
+      "comment": "Edit video, color and sound",
+      "categories": "AudioVideo;Video;AudioVideoEditing;",
+      "mime": "application/x-filmcraft;video/mp4;video/x-m4v;video/quicktime;video/x-matroska;video/webm;video/vnd.avi;video/x-msvideo;application/mxf;video/mp2t;video/mpeg;video/3gpp;",
+      "catalog": "MEDIA",
+      "keywords": "premiere kdenlive shotcut video editor movie davinci"
+    },
+    {
+      "id": "light",
+      "package": "aishub-light",
+      "name": "Ai'sHub Light",
+      "upstream": "https://github.com/storytold/lightcraft",
+      "repo": "lightcraft",
+      "rev": "45344537c0f90062a7d19efe8c620f578c5095ea",
+      "cargo_package": "lightcraft",
+      "binary": "lightcraft",
+      "upstream_names": [
+        "LightCraft"
+      ],
+      "upstream_app_id": "ai.storyteller.lightcraft",
+      "app_id": "com.aishub.light",
+      "generic": "Photo Library and Raw Developer",
+      "comment": "Organise photos and develop raw files, non-destructively",
+      "categories": "Graphics;2DGraphics;RasterGraphics;Photography;",
+      "mime": "image/heic;image/heif;image/jpeg;image/png;image/tiff;image/webp;image/x-adobe-dng;image/x-sony-arw;image/x-canon-cr2;image/x-canon-cr3;image/x-nikon-nef;image/x-fuji-raf;image/x-olympus-orf;image/x-panasonic-rw2;image/x-panasonic-rw;image/x-pentax-pef;",
+      "catalog": "GRAPHICS",
+      "keywords": "lightroom darktable rawtherapee raw photo library"
+    },
+    {
+      "id": "pdf",
+      "package": "aishub-pdf",
+      "name": "Ai'sHub PDF",
+      "upstream": "https://github.com/storytold/pdfcraft",
+      "repo": "pdfcraft",
+      "rev": "0f0aeda1e8e7ccd39a31d211bb1ac2015237b82f",
+      "cargo_package": "pdfcraft",
+      "binary": "pdfcraft",
+      "upstream_names": [
+        "PdfCraft",
+        "PDFCraft"
+      ],
+      "upstream_app_id": "ai.storyteller.pdfcraft",
+      "app_id": "com.aishub.pdf",
+      "generic": "PDF Editor",
+      "comment": "Read, organize, combine, split and secure PDFs",
+      "categories": "Office;Viewer;",
+      "mime": "application/pdf;",
+      "catalog": "OFFICE",
+      "keywords": "acrobat pdf reader editor merge split sign"
+    },
+    {
+      "id": "effects",
+      "package": "aishub-effects",
+      "name": "Ai'sHub Effects",
+      "upstream": "https://github.com/storytold/effectcraft",
+      "repo": "effectcraft",
+      "rev": "a11548f9096fc4b557cb131b2b833e27ae871897",
+      "cargo_package": "effectcraft",
+      "binary": "effectcraft",
+      "upstream_names": [
+        "EffectCraft"
+      ],
+      "upstream_app_id": "ai.storyteller.effectcraft",
+      "app_id": "com.aishub.effects",
+      "generic": "Motion Graphics Editor",
+      "comment": "Motion graphics and visual effects compositor",
+      "categories": "AudioVideo;Video;Graphics;2DGraphics;",
+      "mime": "",
+      "catalog": "MEDIA",
+      "keywords": "after effects motion graphics vfx compositing natron"
+    },
+    {
+      "id": "animate",
+      "package": "aishub-animate",
+      "name": "Ai'sHub Animate",
+      "upstream": "https://github.com/storytold/anicraft",
+      "repo": "anicraft",
+      "rev": "0e1fa1937db92a1d893aaebca496ce941769a44d",
+      "cargo_package": "anicraft",
+      "binary": "anicraft",
+      "upstream_names": [
+        "AniCraft",
+        "Ani Craft"
+      ],
+      "upstream_app_id": "ai.storyteller.anicraft",
+      "app_id": "com.aishub.animate",
+      "generic": "Animation Studio",
+      "comment": "Draw and animate 2D vector art on a timeline",
+      "categories": "Graphics;2DGraphics;VectorGraphics;",
+      "mime": "application/x-anicraft;application/x-fla;application/x-xfl;",
+      "catalog": "GRAPHICS",
+      "keywords": "animate flash animation cartoon synfig pencil2d"
+    },
+    {
+      "id": "design",
+      "package": "aishub-design",
+      "name": "Ai'sHub Design",
+      "upstream": "https://github.com/storytold/designcraft",
+      "repo": "designcraft",
+      "rev": "128e042feed23e93d2ad4f8c9d6bde496db2b63b",
+      "cargo_package": "designcraft",
+      "binary": "designcraft",
+      "upstream_names": [
+        "DesignCraft",
+        "Designcraft",
+        "DEsignCraft"
+      ],
+      "upstream_app_id": "ai.storyteller.designcraft",
+      "app_id": "com.aishub.design",
+      "generic": "Page Layout",
+      "comment": "Lay out magazines, books and print documents",
+      "categories": "Graphics;Publishing;",
+      "mime": "application/x-designcraft;application/vnd.adobe.indesign-idml-package;",
+      "catalog": "OFFICE",
+      "keywords": "indesign scribus publisher layout magazine book canva"
+    },
+    {
+      "id": "fig",
+      "package": "aishub-fig",
+      "name": "Ai'sHub Fig",
+      "upstream": "https://github.com/storytold/figcraft",
+      "repo": "figcraft",
+      "rev": "5975fa0dedcb4ad10f646d238ccfb76abd269b2b",
+      "cargo_package": "figcraft",
+      "binary": "figcraft",
+      "upstream_names": [
+        "FigCraft"
+      ],
+      "upstream_app_id": "ai.storyteller.figcraft",
+      "app_id": "com.aishub.fig",
+      "generic": "Interface Design Tool",
+      "comment": "Design and prototype user interfaces",
+      "categories": "Graphics;2DGraphics;VectorGraphics;X-Design;",
+      "mime": "application/x-figcraft;image/svg+xml;image/png;image/jpeg;application/x-sketch;application/x-fig-design;application/x-jam-board;x-scheme-handler/figcraft;",
+      "catalog": "GRAPHICS",
+      "keywords": "figma ui ux design prototype penpot interface"
+    },
+    {
+      "id": "texture",
+      "package": "aishub-texture",
+      "name": "Ai'sHub Texture",
+      "upstream": "https://github.com/storytold/texturecraft",
+      "repo": "texturecraft",
+      "rev": "041ad62453c93760218dbab25342e022c971e9b7",
+      "cargo_package": "texturecraft",
+      "binary": "texturecraft",
+      "upstream_names": [
+        "TextureCraft"
+      ],
+      "upstream_app_id": "ai.storyteller.texturecraft",
+      "app_id": "com.aishub.texture",
+      "generic": "3D Texture Painter",
+      "comment": "Paint PBR textures directly on 3D meshes",
+      "categories": "Graphics;3DGraphics;",
+      "mime": "application/x-texturecraft;model/gltf-binary;model/gltf+json;model/x-fbx;model/vnd.collada+xml;model/x-usd;model/vnd.usda;model/vnd.usdz+zip;model/x-alembic;model/obj;model/x-ply;model/stl;",
+      "catalog": "GRAPHICS",
+      "keywords": "substance painter texture 3d pbr paint"
+    },
+    {
+      "id": "material",
+      "package": "aishub-material",
+      "name": "Ai'sHub Material",
+      "upstream": "https://github.com/storytold/materialcraft",
+      "repo": "materialcraft",
+      "rev": "41cdc4edb311366d5baf7e554cdc92d983b1e1b4",
+      "cargo_package": "materialcraft",
+      "binary": "materialcraft",
+      "upstream_names": [
+        "MaterialCraft"
+      ],
+      "upstream_app_id": "ai.storyteller.materialcraft",
+      "app_id": "com.aishub.material",
+      "generic": "Procedural Material Designer",
+      "comment": "Design procedural PBR materials with node graphs",
+      "categories": "Graphics;3DGraphics;",
+      "mime": "application/x-materialcraft;",
+      "catalog": "GRAPHICS",
+      "keywords": "substance designer material node pbr procedural"
+    },
+    {
+      "id": "word",
+      "package": "aishub-word",
+      "name": "Ai'sHub Word",
+      "upstream": "https://github.com/storytold/wordcraft",
+      "repo": "wordcraft",
+      "rev": "afba11d6e05101424987a97248358d044bf7a12c",
+      "cargo_package": "wordcraft",
+      "binary": "wordcraft",
+      "upstream_names": [
+        "WordCraft",
+        "Wordcraft"
+      ],
+      "upstream_app_id": "ai.storyteller.wordcraft",
+      "app_id": "com.aishub.word",
+      "generic": "Word Processor",
+      "comment": "Write and design documents; open and save Word files",
+      "categories": "Office;WordProcessor;",
+      "mime": "application/vnd.openxmlformats-officedocument.wordprocessingml.document;application/vnd.ms-word.document.macroEnabled.12;application/vnd.openxmlformats-officedocument.wordprocessingml.template;application/vnd.ms-word.template.macroEnabled.12;application/msword;application/msword-template;application/vnd.oasis.opendocument.text;application/rtf;text/rtf;text/markdown;text/x-tex;text/html;",
+      "catalog": "OFFICE",
+      "keywords": "word docx document writer libreoffice abiword office"
+    },
+    {
+      "id": "sound",
+      "package": "aishub-sound",
+      "name": "Ai'sHub Sound",
+      "upstream": "https://github.com/storytold/soundcraft",
+      "repo": "soundcraft",
+      "rev": "a67a0632809021f7745cd20ddfb0ef1389759717",
+      "cargo_package": "soundcraft",
+      "binary": "soundcraft",
+      "upstream_names": [
+        "SoundCraft"
+      ],
+      "upstream_app_id": "ai.storyteller.soundcraft",
+      "app_id": "com.aishub.sound",
+      "generic": "Digital Audio Workstation",
+      "comment": "Record, edit and mix audio and MIDI",
+      "categories": "AudioVideo;Audio;Midi;Mixer;Sequencer;Recorder;",
+      "mime": "application/x-soundcraft-session;audio/x-wav;audio/wav;audio/vnd.wave;audio/x-aiff;audio/aiff;audio/flac;audio/x-flac;audio/mpeg;audio/midi;audio/x-midi;",
+      "catalog": "MEDIA",
+      "keywords": "daw audacity ableton fl studio music audio record mix midi"
+    },
+    {
+      "id": "slides",
+      "package": "aishub-slides",
+      "name": "Ai'sHub Slides",
+      "upstream": "https://github.com/storytold/deckcraft",
+      "repo": "deckcraft",
+      "rev": "e7b67fb029abd56fbf4af1d66af8646c84c36318",
+      "cargo_package": "deckcraft",
+      "binary": "deckcraft",
+      "upstream_names": [
+        "DeckCraft",
+        "SlideCraft"
+      ],
+      "upstream_app_id": "ai.storyteller.deckcraft",
+      "app_id": "com.aishub.slides",
+      "generic": "Presentation",
+      "comment": "Create and present slide decks",
+      "categories": "Office;Presentation;",
+      "mime": "application/x-deckcraft;application/vnd.openxmlformats-officedocument.presentationml.presentation;application/vnd.openxmlformats-officedocument.presentationml.template;application/vnd.openxmlformats-officedocument.presentationml.slideshow;application/vnd.ms-powerpoint;",
+      "catalog": "OFFICE",
+      "keywords": "powerpoint pptx presentation slides keynote impress"
+    },
+    {
+      "id": "cad",
+      "package": "aishub-cad",
+      "name": "Ai'sHub CAD",
+      "upstream": "https://github.com/storytold/cadcraft",
+      "repo": "cadcraft",
+      "rev": "5ef8b342de4161ec8cd39134ece04868bc0b165e",
+      "cargo_package": "cadcraft",
+      "binary": "cadcraft",
+      "upstream_names": [
+        "CADCraft",
+        "CadCraft"
+      ],
+      "upstream_app_id": "ai.storyteller.cadcraft",
+      "app_id": "com.aishub.cad",
+      "generic": "Computer-Aided Design",
+      "comment": "Draft, dimension and plot 2D drawings; open DXF and DWG files",
+      "categories": "Graphics;Engineering;VectorGraphics;",
+      "mime": "image/vnd.dxf;image/vnd.dwg;application/x-dxf;application/acad;",
+      "catalog": "GRAPHICS",
+      "keywords": "autocad dwg dxf cad drafting librecad freecad"
+    },
+    {
+      "id": "sheets",
+      "package": "aishub-sheets",
+      "name": "Ai'sHub Sheets",
+      "upstream": "https://github.com/storytold/gridcraft",
+      "repo": "gridcraft",
+      "rev": "9d00fe9ccad2707262485e11be3d293ba40915a9",
+      "cargo_package": "gridcraft",
+      "binary": "gridcraft",
+      "upstream_names": [
+        "GridCraft",
+        "Gridcraft"
+      ],
+      "upstream_app_id": "ai.storyteller.gridcraft",
+      "app_id": "com.aishub.sheets",
+      "generic": "Spreadsheet",
+      "comment": "Calculate, analyse and chart data in workbooks",
+      "categories": "Office;Spreadsheet;",
+      "mime": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;application/vnd.ms-excel.sheet.macroEnabled.12;application/vnd.ms-excel.sheet.binary.macroEnabled.12;application/vnd.oasis.opendocument.spreadsheet;text/csv;text/tab-separated-values;",
+      "catalog": "OFFICE",
+      "keywords": "excel xlsx spreadsheet calc gnumeric"
+    }
+  ]
+}
