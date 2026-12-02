@@ -242,6 +242,8 @@ fun OpenCodeProvidersPage(backend: OpenCodeChatBackend) {
 
     NoSignUpFreeCard(backend)
 
+    FreeKeyGatewaysCard(backend)
+
     FreeProvidersCard(byId) { signingIn = it }
 
     ModelsCard(backend)
@@ -757,6 +759,145 @@ private fun FreeProvidersCard(byId: Map<String, OpenCodeAuth.Integration>, onCon
                 }
             }
         }
+    }
+}
+
+private fun freeKeyHint(id: String): String = when (id) {
+    "nararoute" -> L.opencode.providers.freeKeyNararoute
+    "xkiro" -> L.opencode.providers.freeKeyXkiro
+    "zenmux" -> L.opencode.providers.freeKeyZenmux
+    "tokenrouter" -> L.opencode.providers.freeKeyTokenrouter
+    "cloudflare" -> L.opencode.providers.freeKeyCloudflare
+    "codestral" -> L.opencode.providers.freeKeyCodestral
+    "cohere" -> L.opencode.providers.freeKeyCohere
+    "unorouter" -> L.opencode.providers.freeKeyUnorouter
+    "kenari" -> L.opencode.providers.freeKeyKenari
+    "tokenharbor" -> L.opencode.providers.freeKeyTokenharbor
+    "bothub" -> L.opencode.providers.freeKeyBothub
+    else -> L.opencode.providers.freeKeyCommandcode
+}
+
+/**
+ * Free AI with a free key (the free gateways of free-claude-code and a few more): "Get free key" opens the page that
+ * makes one, "Add" asks for it (and Cloudflare's account id), tries it on a real chat and adds only the free models.
+ */
+@Composable
+private fun FreeKeyGatewaysCard(backend: OpenCodeChatBackend) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var saved by remember { mutableStateOf<List<com.aishub.data.agent.opencode.OpenCodeCustomProvider>>(emptyList()) }
+    var busy by remember { mutableStateOf<String?>(null) }
+    var asking by remember { mutableStateOf<com.aishub.data.agent.opencode.FreeNoKeyProviders.Preset?>(null) }
+    LaunchedEffect(Unit) { backend.client.customProviders().onSuccess { saved = it } }
+
+    fun addGateway(preset: com.aishub.data.agent.opencode.FreeNoKeyProviders.Preset, key: String?, account: String?) {
+        busy = preset.id
+        scope.launch {
+            com.aishub.data.agent.opencode.FreeNoKeyProviders.add(backend.client, preset, key, account)
+                .onSuccess { n ->
+                    toast(L.opencode.providers.noSignUpAdded(n, preset.name))
+                    backend.refreshModels()
+                }
+                .onFailure { toast(L.opencode.providers.noSignUpFailed(it.message), ok = false) }
+            backend.client.customProviders().onSuccess { saved = it }
+            busy = null
+        }
+    }
+
+    ClaudeCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            com.aishub.ui.components.AnimatedIcon(Icons.Outlined.Key, null, tint = Color(0xFF22C55E), modifier = Modifier.size(20.dp), seed = "free-key-gateways")
+            Spacer(Modifier.width(8.dp))
+            Text(L.opencode.providers.freeKeyTitle, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.weight(1f))
+            FreeBadge()
+        }
+        Text(
+            L.opencode.providers.freeKeyAbout, fontSize = 11.5.sp, lineHeight = 15.sp,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), modifier = Modifier.padding(top = 4.dp)
+        )
+        com.aishub.data.agent.opencode.FreeNoKeyProviders.WITH_KEY.forEach { preset ->
+            val added = com.aishub.data.agent.opencode.FreeNoKeyProviders.saved(saved, preset)
+            HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(preset.name, fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp)
+                if (added != null) {
+                    Spacer(Modifier.width(6.dp))
+                    Icon(Icons.Outlined.CheckCircle, L.opencode.providers.connected, tint = OpenCodeAccent, modifier = Modifier.size(14.dp))
+                }
+            }
+            Text(
+                freeKeyHint(preset.id) + (added?.let { " · " + L.opencode.providers.noSignUpModels(it.models.size) } ?: ""),
+                fontSize = 11.sp, lineHeight = 14.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
+            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = {
+                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(preset.keyUrl)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                }) { Text(L.opencode.providers.getFreeKey, fontSize = 12.sp) }
+                if (busy == preset.id) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = OpenCodeAccent)
+                else {
+                    if (added != null) {
+                        TextButton(enabled = busy == null, onClick = { addGateway(preset, null, null) }) {
+                            Text(L.opencode.providers.noSignUpUpdate, fontSize = 12.sp)
+                        }
+                    }
+                    TextButton(enabled = busy == null, onClick = { asking = preset }) {
+                        Text(if (added != null) L.opencode.providers.freeKeyNewKey else L.opencode.providers.noSignUpAdd, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                    if (added != null) {
+                        TextButton(enabled = busy == null, onClick = {
+                            scope.launch {
+                                backend.client.deleteCustomProvider(added.id)
+                                    .onSuccess { backend.refreshModels() }
+                                    .onFailure { toast(L.opencode.providers.couldNotDisconnectMessage(it.message), ok = false) }
+                                backend.client.customProviders().onSuccess { saved = it }
+                            }
+                        }) { Text(L.common.remove, fontSize = 12.sp, color = MaterialTheme.colorScheme.error) }
+                    }
+                }
+            }
+        }
+    }
+
+    asking?.let { preset ->
+        var key by remember(preset.id) { mutableStateOf("") }
+        var account by remember(preset.id) { mutableStateOf("") }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { asking = null },
+            title = { Text(L.opencode.providers.freeKeyPasteTitle(preset.name)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(L.opencode.providers.freeKeyPasteHint, fontSize = 12.sp, lineHeight = 16.sp)
+                    TextButton(onClick = {
+                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(preset.keyUrl)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                    }) {
+                        Icon(Icons.AutoMirrored.Outlined.OpenInNew, null, Modifier.size(16.dp)); Spacer(Modifier.width(6.dp))
+                        Text(L.opencode.providers.getFreeKey, fontSize = 12.sp)
+                    }
+                    if (preset.needsAccount) {
+                        OutlinedTextField(
+                            value = account, onValueChange = { account = it.trim() }, singleLine = true,
+                            label = { Text(L.opencode.providers.freeKeyAccount) }, modifier = Modifier.fillMaxWidth()
+                        )
+                        Text(L.opencode.providers.freeKeyAccountHint, fontSize = 11.sp, lineHeight = 14.sp,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                    }
+                    OutlinedTextField(
+                        value = key, onValueChange = { key = it.trim() }, singleLine = true,
+                        label = { Text(L.common.apiKey) },
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = key.isNotBlank() && (!preset.needsAccount || account.isNotBlank()),
+                    onClick = { asking = null; addGateway(preset, key, account.takeIf { preset.needsAccount }) }
+                ) { Text(L.opencode.providers.noSignUpAdd, fontWeight = FontWeight.SemiBold) }
+            },
+            dismissButton = { TextButton(onClick = { asking = null }) { Text(L.common.cancel) } }
+        )
     }
 }
 
