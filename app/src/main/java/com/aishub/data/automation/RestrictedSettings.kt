@@ -43,6 +43,10 @@ object RestrictedSettings {
         }
     }
 
+    /** Xiaomi, Redmi, POCO (MIUI / HyperOS): their App info page is the Security app's, often without the ⋮ option. */
+    val isXiaomi: Boolean
+        get() = Build.MANUFACTURER.equals("Xiaomi", true) || Build.BRAND.lowercase() in setOf("xiaomi", "redmi", "poco")
+
     fun isBlocked(context: Context): Boolean = state(context).let { it == State.BLOCKED || it == State.MENU_SHOWN }
 
     private fun start(context: Context, intent: Intent): Boolean =
@@ -62,6 +66,8 @@ object RestrictedSettings {
     fun openAndroidAppInfo(context: Context) {
         val uri = packageUri(context)
         val tries = listOf(
+            // without the action first: Xiaomi swaps the App info action for its Security app's page
+            Intent().setClassName("com.android.settings", "com.android.settings.applications.InstalledAppDetailsTop").setData(uri),
             Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, uri).setClassName("com.android.settings", "com.android.settings.applications.InstalledAppDetailsTop"),
             Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, uri).setClassName("com.android.settings", "com.android.settings.applications.InstalledAppDetails"),
             Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, uri).setPackage("com.android.settings"),
