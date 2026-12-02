@@ -879,7 +879,7 @@ fun SettingsDialog(
                         onOpenAdbConnect = { currentSection = SettingsSection.ADB_CONNECT },
                         onNavigate = { currentSection = it }
                     )
-                    SettingsSection.LINUX_APP_STORE -> LinuxAppStoreScreen(cardBg = cardBg, cardBorder = cardBorder)
+                    SettingsSection.LINUX_APP_STORE -> LinuxAppStoreScreen(cardBg = cardBg, cardBorder = cardBorder, onNavigate = { currentSection = it })
                     SettingsSection.LINUX_DISTROS -> LinuxDistrosScreen(cardBg = cardBg, cardBorder = cardBorder)
                     SettingsSection.ANDROID_ON_DESKTOP -> AndroidOnDesktopScreen(cardBg = cardBg, cardBorder = cardBorder)
                     SettingsSection.DESKTOP_TOOLS -> DesktopToolsScreen(cardBg = cardBg, cardBorder = cardBorder)

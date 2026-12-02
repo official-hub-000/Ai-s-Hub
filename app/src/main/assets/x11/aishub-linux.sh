@@ -161,7 +161,34 @@ cmd_store_install() {
     termux_repos
     say "Installing $*…"
     apt_install "$@"
+    for p in "$@"; do after_install "$p"; done
     say "✓ Installed $*"
+}
+
+# Launchers some packages need to show up in the menu
+after_install() {
+    case "$RUNTIME:$1" in
+        termux:hangover|termux:hangover-wine) wine_launchers ;;
+    esac
+    return 0
+}
+after_remove() {
+    case "$RUNTIME:$1" in
+        termux:hangover|termux:hangover-wine) rm -rf "$UH/.local/share/applications/aishub-wine" ;;
+    esac
+    return 0
+}
+
+# Wine (Hangover) lives in $PREFIX/opt/hangover-wine, out of the menu's sight: its own launchers, and .exe files open with it
+wine_launchers() {
+    local d="$UH/.local/share/applications/aishub-wine" w="$P/bin/hangover-wine"
+    [ -x "$w" ] || return 0
+    mkdir -p "$d"
+    printf '[Desktop Entry]\nType=Application\nName=Windows programs (Wine)\nComment=Browse and start Windows programs\nExec=%s explorer\nIcon=wine\nTerminal=false\nCategories=System;Emulator;\n' "$w" > "$d/wine-explorer.desktop"
+    printf '[Desktop Entry]\nType=Application\nName=Wine configuration\nComment=Windows version, graphics and drives of Wine\nExec=%s winecfg\nIcon=winecfg\nTerminal=false\nCategories=System;Emulator;Settings;\n' "$w" > "$d/wine-config.desktop"
+    printf '[Desktop Entry]\nType=Application\nName=Run with Wine\nComment=Start a Windows program\nExec=%s start /unix %%f\nIcon=wine\nTerminal=false\nNoDisplay=true\nMimeType=application/x-ms-dos-executable;application/x-msdownload;application/vnd.microsoft.portable-executable;application/x-msi;application/x-ms-shortcut;\n' "$w" > "$d/wine-run.desktop"
+    command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$UH/.local/share/applications" >/dev/null 2>&1
+    say "Wine is in the menu (System). Double-tap a .exe file in the file manager to start it."
 }
 
 PROTECTED=" bash apt dpkg coreutils termux-tools termux-exec termux-keyring dbus aishub-termux-x11 sudo systemd libc6 base-files "
@@ -177,6 +204,7 @@ cmd_store_remove() {
     # shellcheck disable=SC2086
     apt-get remove -y $KEEP "$p" || die "Could not remove $p"
     apt-get autoremove -y >/dev/null 2>&1
+    after_remove "$p"
     say "✓ Removed $p"
 }
 
@@ -680,6 +708,79 @@ cmd_session_prep() {
 
 # ---------------- main ----------------
 
+# ---------------- web apps (launchers that open a website) ----------------
+
+WEBDIR="$UH/.local/share/applications/aishub-web"
+
+# ~/.local/bin/aishub-android-open: asks Ai'sHub to open an Android app or a web address on the phone (the same file
+# Ai'sHub writes when it adds Android apps to the desktop)
+android_open_helper() {
+    local f="$UH/.local/bin/aishub-android-open" dir
+    [ -x "$f" ] && return 0
+    if [ "$RUNTIME" = termux ]; then dir="$P/tmp/aishub-launch"; mkdir -p "$dir"; else dir=/tmp/.X11-unix; fi
+    mkdir -p "$UH/.local/bin"
+    {
+        printf '#!%s\n' "$SH"
+        printf "# Ai'sHub: opens an Android app from the Linux desktop (Ai'sHub picks the request up and starts the app)\n"
+        printf '[ -n "${1:-}" ] || exit 2\n'
+        printf "f='%s'/.aishub-launch-\$\$-\$(date +%%s)\n" "$dir"
+        printf 'printf '"'"'%%s\\n'"'"' "$1" > "$f.part" && mv -f "$f.part" "$f"\n'
+    } > "$f"
+    chmod 755 "$f"
+}
+
+web_open_helper() {
+    local f="$UH/.local/bin/aishub-web-open"
+    mkdir -p "$UH/.local/bin"
+    cat > "$f" <<EOF
+#!$SH
+# Ai'sHub: opens a web app, in a Linux browser or (android) in the phone's browser
+url="\${1:-}"; where="\${2:-linux}"
+[ -n "\$url" ] || exit 2
+if [ "\$where" = android ] && [ -x "$UH/.local/bin/aishub-android-open" ]; then
+    exec "$UH/.local/bin/aishub-android-open" "\$url"
+fi
+for b in firefox firefox-esr chromium chromium-browser epiphany falkon netsurf-gtk netsurf dillo; do
+    command -v "\$b" >/dev/null 2>&1 && exec "\$b" "\$url"
+done
+[ -x "$UH/.local/bin/aishub-android-open" ] && exec "$UH/.local/bin/aishub-android-open" "\$url"
+exec xdg-open "\$url"
+EOF
+    chmod 755 "$f"
+}
+
+cmd_webapp_list() {
+    local f
+    for f in "$WEBDIR"/*.desktop; do
+        [ -f "$f" ] || continue
+        printf 'WEB\t%s\n' "$(basename "$f" .desktop)"
+    done
+}
+
+# webapp-add ID NAME URL ICON android|linux CATEGORIES
+cmd_webapp_add() {
+    [ $# -ge 5 ] || die "Usage: webapp-add id name url icon android|linux [categories]"
+    local id="$1" name="$2" url="$3" icon="$4" where="$5" cats="${6:-Network;}"
+    case "$id" in ''|*[!a-z0-9-]*) die "Not a web app id: $id" ;; esac
+    case "$url" in https://*) ;; *) die "Only https addresses: $url" ;; esac
+    case "$url$icon$cats" in *[!A-Za-z0-9./?=_:#\&@~+,\;-]*) die "Unsupported characters in $url" ;; esac
+    case "$where" in android|linux) ;; *) die "android or linux, not $where" ;; esac
+    name="$(printf '%s' "$name" | tr -d '\n\r')"
+    android_open_helper
+    web_open_helper
+    mkdir -p "$WEBDIR"
+    printf '[Desktop Entry]\nType=Application\nName=%s\nComment=%s\nExec=%s %s %s\nIcon=%s\nTerminal=false\nCategories=%s\n' \
+        "$name" "Web app ($url)" "$UH/.local/bin/aishub-web-open" "$url" "$where" "$icon" "$cats" > "$WEBDIR/$id.desktop"
+    say "✓ $name is in the desktop's menu"
+}
+
+cmd_webapp_remove() {
+    local id="${1:-}"
+    case "$id" in ''|*[!a-z0-9-]*) die "Not a web app id: $id" ;; esac
+    rm -f "$WEBDIR/$id.desktop"
+    say "✓ Removed"
+}
+
 CMD="${1:-help}"
 [ $# -gt 0 ] && shift
 case "$CMD" in
@@ -706,10 +807,13 @@ case "$CMD" in
     profile-set) cmd_profile_set "$@" ;;
     profile-status) cmd_profile_status ;;
     session-prep) cmd_session_prep "$@" ;;
+    webapp-list) cmd_webapp_list ;;
+    webapp-add) cmd_webapp_add "$@" ;;
+    webapp-remove) cmd_webapp_remove "$@" ;;
     *)
         say "Ai'sHub Linux desktop toolkit. Commands: gpu-status gpu-install gpu-test store-search store-installed"
         say "store-status store-install store-remove distro-status distro-install distro-remove distro-sync distro"
         say "snapshot-create snapshot-list snapshot-restore snapshot-delete storage storage-clean profile-deps"
-        say "profile-set profile-status session-prep"
+        say "profile-set profile-status session-prep webapp-list webapp-add webapp-remove"
         [ "$CMD" = help ] || exit 2 ;;
 esac

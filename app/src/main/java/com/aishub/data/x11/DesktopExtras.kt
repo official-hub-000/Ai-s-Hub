@@ -83,6 +83,8 @@ object DesktopExtras {
         val installedApps: List<StoreApp> = emptyList(),
         val installedLoading: Boolean = false,
         val featuredInstalled: Set<String> = emptySet(),
+        /** Ids of the web apps on the desktop. */
+        val webApps: Set<String> = emptySet(),
         val snapshots: List<Snapshot> = emptyList(),
         val storage: Map<String, Long> = emptyMap(),
         val storageLoading: Boolean = false,
@@ -457,8 +459,13 @@ object DesktopExtras {
             val p = l.split('\t')
             if (p.size >= 5 && p[0] == "APP") StoreApp(p[1], p[2], p[3], p[4], installed = true) else null
         }
+        val web = run(listOf("webapp-list"), root = false, timeoutSeconds = 30).lines.mapNotNull { l ->
+            val p = l.split('\t')
+            if (p.size >= 2 && p[0] == "WEB") p[1] else null
+        }.toSet()
         _state.update {
             it.copy(
+                webApps = web,
                 featuredInstalled = status.filterValues { v -> v == "yes" }.keys,
                 installedApps = installed,
                 installedLoading = false
@@ -487,6 +494,36 @@ object DesktopExtras {
             _state.update { it.copy(results = results, searching = false) }
             if (!r.ok && results.isEmpty()) report(r.error(), isError = true)
         }
+    }
+
+    /**
+     * Where [app] can be installed besides the current target: "host" (AiShub's own Linux, or the Ubuntu chroot) or
+     * a distribution id, the ones that are installed first.
+     */
+    fun otherTargets(app: LinuxAppCatalog.App): List<String> {
+        if (app.isWeb) return emptyList()
+        val s = _state.value
+        val all = buildList {
+            if (if (chroot != null) app.ubuntu != null else app.termux != null) add("host")
+            if (app.debian != null) { add("debian"); add("kali") }
+            if (app.ubuntu != null) add("ubuntu")
+        }.filter { it != s.storeTarget && (it == "host" || s.distrosSupported) }
+        return all.sortedBy { if (it == "host" || it in s.distros) 0 else 1 }
+    }
+
+    /** Puts the web app [app] in the desktop's menu (in AiShub's own Linux or the Ubuntu chroot, whatever the target). */
+    fun addWebApp(app: LinuxAppCatalog.App) = runWork(Work.STORE, "Adding ${app.name}…") {
+        val url = app.web ?: return@runWork
+        if (step(listOf("webapp-add", app.id, app.name, url, app.icon, if (app.android) "android" else "linux", app.menu), root = false, timeoutSeconds = 60)) {
+            report(if (app.android) "${app.name} is in the desktop's menu (Games). It opens in the phone's browser; it works best with the desktop open."
+                else "${app.name} is in the desktop's menu. It opens in the Linux browser (install Firefox or Chromium first).")
+        }
+        refreshStore().join()
+    }
+
+    fun removeWebApp(app: LinuxAppCatalog.App) = runWork(Work.STORE, "Removing ${app.name}…") {
+        if (step(listOf("webapp-remove", app.id), root = false, timeoutSeconds = 60)) report("${app.name} was removed from the menu.")
+        refreshStore().join()
     }
 
     fun install(pkg: String, name: String = pkg) = runWork(Work.STORE, "Installing $name…") {
