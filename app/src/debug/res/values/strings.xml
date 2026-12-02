@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- debug builds (ai.aishubd) install next to the release app: a different name to tell them apart -->
-    <string name="app_name">Ai\'sHub Dev</string>
+    <!-- debug builds (ai.aishubd) install next to the release app, still named just Ai'sHub (never "Dev" or "Beta") -->
+    <string name="app_name">Ai\'sHub</string>
 </resources>
