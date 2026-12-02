@@ -140,12 +140,23 @@ fun AndroidAutomationScreen(cardBg: Color, cardBorder: BorderStroke, onOpenAdbCo
                             L.settings.androidAutomation.android13BlocksThisForApps,
                             fontSize = 12.sp
                         )
+                        // the ⋮ option only appears after Android has shown its "Restricted setting" dialog once: try the switch
+                        // first; Xiaomi's own App info page often lacks the option, so Android's page is offered too
                         TextButton(contentPadding = PaddingValues(0.dp), onClick = {
-                            runCatching {
-                                context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
-                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                            }
-                        }) { Text(L.settings.androidAutomation.openAppInfo) }
+                            com.aishub.data.automation.RestrictedSettings.openAccessibilitySwitch(context)
+                        }) { Text(L.settings.androidAutomation.restrictedStep1) }
+                        TextButton(contentPadding = PaddingValues(0.dp), onClick = {
+                            if (com.aishub.data.automation.RestrictedSettings.isXiaomi) com.aishub.data.automation.RestrictedSettings.openAndroidAppInfo(context)
+                            else com.aishub.data.automation.RestrictedSettings.openAppInfo(context)
+                        }) { Text(L.settings.androidAutomation.restrictedStep2) }
+                        TextButton(contentPadding = PaddingValues(0.dp), onClick = {
+                            if (com.aishub.data.automation.RestrictedSettings.isXiaomi) com.aishub.data.automation.RestrictedSettings.openAppInfo(context)
+                            else com.aishub.data.automation.RestrictedSettings.openAndroidAppInfo(context)
+                        }) { Text(L.settings.androidAutomation.restrictedOtherAppInfo) }
+                        Text(L.settings.androidAutomation.restrictedNoOption, fontSize = 12.sp)
+                        if (!accessReady) TextButton(contentPadding = PaddingValues(0.dp), onClick = onOpenAdbConnect) {
+                            Text(L.settings.androidAutomation.restrictedAdb)
+                        }
                     }
                 }
             } else {
