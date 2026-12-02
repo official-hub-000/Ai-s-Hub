@@ -23,6 +23,10 @@ on:
       arches:
         description: 'Architectures ("aarch64 x86_64", or one)'
         default: aarch64 x86_64
+      source_only:
+        description: 'Only make the source archives (no build)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -45,6 +49,7 @@ jobs:
         env:
           APPS: ${{ inputs.apps }}
           ARCHES: ${{ inputs.arches }}
+          SOURCE_ONLY: ${{ inputs.source_only }}
         run: |
           python3 - <<'EOF' >> "$GITHUB_OUTPUT"
           import json, os
@@ -53,8 +58,11 @@ jobs:
           if not want or "all" in want:
               want = [a["id"] for a in apps]
           runners = {"aarch64": "ubuntu-22.04-arm", "x86_64": "ubuntu-22.04"}
+          arches = os.environ.get("ARCHES", "aarch64 x86_64").split()
+          if os.environ.get("SOURCE_ONLY") == "true":
+              arches = ["aarch64"]
           inc = [{"id": a["id"], "arch": arch, "runner": runners[arch]}
-                 for a in apps if a["id"] in want for arch in os.environ.get("ARCHES", "aarch64 x86_64").split() if arch in runners]
+                 for a in apps if a["id"] in want for arch in arches if arch in runners]
           print("matrix=" + json.dumps({"include": inc}))
           EOF
           cat "$GITHUB_OUTPUT"
@@ -90,6 +98,7 @@ jobs:
           df -h / /mnt 2>/dev/null || df -h /
 
       - name: Linux libraries
+        if: ${{ !inputs.source_only }}
         run: |
           sudo apt-get update -q
           sudo apt-get install -y --no-install-recommends build-essential pkg-config cmake nasm clang libclang-dev git \
@@ -119,32 +128,43 @@ jobs:
 
       - name: Build and package
         id: build
+        if: ${{ !inputs.source_only }}
         run: bash crafts/build.sh "$ID" src out
 
       - name: Source archive with its dependencies
         if: matrix.arch == 'aarch64'
         continue-on-error: true
         run: |
+          mkdir -p out
+          PKG="aishub-$ID"
           cd src
           mkdir -p .cargo
-          cargo vendor --locked vendor-crates > /tmp/vendor.toml
-          { echo; echo "# added by Ai'sHub: build offline from vendor-crates/"; cat /tmp/vendor.toml; } >> .cargo/config.toml
+          # every dependency inside the archive, so it builds offline; when cargo can't vendor them all (two sources
+          # of one crate version), the archive holds the source alone and cargo downloads them as usual
+          if cargo vendor --locked --versioned-dirs vendor-crates > /tmp/vendor.toml 2> /tmp/vendor.err; then
+            { echo; echo "# added by Ai'sHub: build offline from vendor-crates/"; cat /tmp/vendor.toml; } >> .cargo/config.toml
+            NAME="$PKG-source.tar.xz"
+          else
+            echo "::warning::$ID: cargo vendor failed, source archive without dependencies: $(grep -m3 -iE 'error|duplicate' /tmp/vendor.err | tr '\n' ' ' | cut -c1-400)"
+            rm -rf vendor-crates
+            NAME="$PKG-source.tar.xz"
+          fi
           cd ..
-          PKG="aishub-$ID"
           mv src "$PKG-source"
-          tar -C . --exclude="$PKG-source/target" -cf - "$PKG-source" | xz -T0 -6 > "out/$PKG-source.tar.xz"
+          tar -C . --exclude="$PKG-source/target" -cf - "$PKG-source" | xz -T0 -6 > "out/$NAME"
           mv "$PKG-source" src
           ls -la out/
-          SIZE=$(stat -c %s "out/$PKG-source.tar.xz")
-          if [ "$SIZE" -gt 1900000000 ]; then echo "::warning::source archive too large ($SIZE bytes), left out"; rm "out/$PKG-source.tar.xz"; fi
+          SIZE=$(stat -c %s "out/$NAME")
+          if [ "$SIZE" -gt 1900000000 ]; then echo "::warning::source archive too large ($SIZE bytes), left out"; rm "out/$NAME"; fi
 
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd out
-          sha256sum * > "aishub-$ID-${{ matrix.arch }}-sha256.txt"
-          cat "aishub-$ID-${{ matrix.arch }}-sha256.txt"
+          SUMS="aishub-$ID-${{ matrix.arch }}${{ inputs.source_only && '-source' || '' }}-sha256.txt"
+          sha256sum * > "$SUMS"
+          cat "$SUMS"
           for i in 1 2 3; do gh release upload "$TAG" * --clobber && break; sleep 20; done
           echo "::notice::aishub-$ID ${{ matrix.arch }} ${{ steps.build.outputs.version }}: $(ls | tr '\n' ' ')"
 
