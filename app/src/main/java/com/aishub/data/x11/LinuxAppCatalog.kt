@@ -10,7 +10,7 @@ package com.aishub.data.x11
  */
 object LinuxAppCatalog {
     enum class Category(val label: String) {
-        INTERNET("Internet"), OFFICE("Office"), GRAPHICS("Graphics & 3D"), MEDIA("Sound & video"),
+        AISHUB("Ai'sHub apps"), INTERNET("Internet"), OFFICE("Office"), GRAPHICS("Graphics & 3D"), MEDIA("Sound & video"),
         DEVELOPMENT("Development"), SCIENCE("Science & education"), UTILITIES("Utilities"), GAMES("Games"),
         EMULATORS("Emulators & retro"), ONLINE("Free online & cloud games"), WINDOWS("Windows apps"), CLOUD("Web apps")
     }
@@ -45,10 +45,15 @@ object LinuxAppCatalog {
 
     private const val PAPIRUS = "https://cdn.jsdelivr.net/gh/PapirusDevelopmentTeam/papirus-icon-theme@master/Papirus/64x64/apps/"
 
-    /** The icon [name] (an Icon= value of a launcher, or a path) as a Papirus picture URL. */
+    /** Ai'sHub's own app icons, in the APK (assets/aishub-apps, drawn by crafts/icons/make_icons.py). */
+    private const val OWN_ICONS = "file:///android_asset/aishub-apps/"
+
+    /** The icon [name] (an Icon= value of a launcher, or a path) as a Papirus picture URL, or Ai'sHub's own. */
     fun iconUrl(name: String): String? {
         val base = name.substringAfterLast('/').removeSuffix(".png").removeSuffix(".svg").removeSuffix(".xpm").trim()
         if (base.isEmpty() || !Regex("[A-Za-z0-9._+-]+").matches(base)) return null
+        if (base.startsWith("aishub-")) return "$OWN_ICONS$base.svg"
+        if (base.startsWith("com.aishub.")) return "$OWN_ICONS${base.replace("com.aishub.", "aishub-")}.svg"
         return "$PAPIRUS$base.svg"
     }
 
@@ -59,6 +64,10 @@ object LinuxAppCatalog {
 
     private fun web(name: String, category: Category, icon: String, description: String, url: String, android: Boolean = false, keywords: String = "", menu: String = "Network;", price: String? = null) =
         App(name, category, icon, description, null, null, null, keywords, web = url, android = android, menu = if (android) "Game;" else menu, price = price)
+
+    /** One of Ai'sHub's own apps: a .deb from this repository's release "crafts" (Debian, Kali and Ubuntu). */
+    private fun own(id: String, name: String, description: String, keywords: String) =
+        App(name, Category.AISHUB, "aishub-$id", description, null, "aishub-$id", "aishub-$id", keywords)
 
     private val I = Category.INTERNET
     private val O = Category.OFFICE
@@ -74,6 +83,25 @@ object LinuxAppCatalog {
     private val ON = Category.ONLINE
 
     val APPS: List<App> = listOf(
+        // ---------------- Ai'sHub apps (crafts/apps.json; built by .github/workflows/crafts.yml) ----------------
+        own("photo", "Ai'sHub Photo", "Photo editor with layers, masks, brushes and type; opens and saves Photoshop PSD files", "photoshop gimp paint.net pinta photo image edit psd layers retouch paint"),
+        own("light", "Ai'sHub Light", "Photo library and RAW developer, non-destructive (like Lightroom)", "lightroom darktable rawtherapee raw photo library develop shotwell"),
+        own("vector", "Ai'sHub Vector", "Vector drawing: illustrations, logos, SVG and PDF (like Illustrator)", "illustrator inkscape coreldraw vector svg logo"),
+        own("fig", "Ai'sHub Fig", "Design and prototype app and website interfaces (like Figma)", "figma penpot ui ux design prototype interface"),
+        own("design", "Ai'sHub Design", "Page layout for magazines, books, flyers and print (like InDesign)", "indesign scribus publisher layout magazine book flyer"),
+        own("animate", "Ai'sHub Animate", "Draw and animate 2D vector art on a timeline", "animate flash animation cartoon synfig pencil2d"),
+        own("effects", "Ai'sHub Effects", "Motion graphics and visual effects compositing (like After Effects)", "after effects natron motion graphics vfx compositing"),
+        own("film", "Ai'sHub Film", "Video editor: cut, color and sound (like Premiere)", "premiere kdenlive shotcut openshot capcut vegas davinci video edit movie"),
+        own("sound", "Ai'sHub Sound", "Record, edit and mix audio and MIDI: a full music studio (DAW)", "fl studio ableton audacity lmms ardour daw music audio record mix midi beat"),
+        own("word", "Ai'sHub Word", "Word processor: write and design documents, opens and saves Word files", "word docx document writer libreoffice abiword office microsoft"),
+        own("sheets", "Ai'sHub Sheets", "Spreadsheets: calculate, analyse and chart data; opens Excel files", "excel xlsx spreadsheet calc gnumeric libreoffice office microsoft"),
+        own("slides", "Ai'sHub Slides", "Create and present slide decks (like PowerPoint)", "powerpoint pptx presentation slides keynote impress libreoffice office"),
+        own("pdf", "Ai'sHub PDF", "Read, organize, combine, split, sign and secure PDFs", "pdf reader viewer editor acrobat merge split sign evince okular"),
+        own("cad", "Ai'sHub CAD", "2D drafting: draw, dimension and plot; opens DXF and DWG files (like AutoCAD)", "autocad dwg dxf cad drafting librecad engineering"),
+        own("texture", "Ai'sHub Texture", "Paint PBR textures directly on 3D models (like Substance Painter)", "substance painter texture 3d pbr paint model"),
+        own("material", "Ai'sHub Material", "Design procedural PBR materials with node graphs (like Substance Designer)", "substance designer material node pbr procedural 3d"),
+        own("craft", "Ai'sHub Craft Anything", "Find out how any website, app or game works, then have AI build your own version", "ai clone reverse engineer agent build app website game"),
+
         // ---------------- Internet ----------------
         app("Firefox", I, "firefox", "Fast, private web browser from Mozilla", "firefox", "firefox-esr", null, "browser web"),
         app("Chromium", I, "chromium", "The open-source browser behind Google Chrome", "chromium", "chromium", null, "chrome browser google"),
@@ -95,18 +123,8 @@ object LinuxAppCatalog {
         app("Akregator", I, "akregator", "News feed reader (RSS)", "akregator", keywords = "rss news feed"),
 
         // ---------------- Office ----------------
-        app("LibreOffice", O, "libreoffice-startcenter", "Documents, spreadsheets and presentations (Word, Excel, PowerPoint files)", "libreoffice", keywords = "word excel powerpoint office docx xlsx pptx microsoft"),
-        app("AbiWord", O, "abiword", "A light word processor", "abiword", keywords = "word document"),
-        app("Gnumeric", O, "gnumeric", "A light spreadsheet", "gnumeric", keywords = "excel spreadsheet"),
         app("Calibre", O, "calibre-gui", "E-book library, reader and converter", "calibre", keywords = "ebook epub kindle book reader"),
         app("GnuCash", O, "gnucash", "Personal and small business accounting", "gnucash", keywords = "money finance accounting budget"),
-        app("Scribus", O, "scribus", "Desktop publishing: flyers, magazines, books", null, "scribus", keywords = "publisher indesign layout"),
-        app("Evince", O, "evince", "PDF and document viewer", "evince", keywords = "pdf reader"),
-        app("Okular", O, "okular", "KDE's document viewer with notes", "okular", keywords = "pdf reader"),
-        app("Atril", O, "atril", "MATE's PDF viewer", "atril", keywords = "pdf reader"),
-        app("MuPDF", O, "mupdf", "A tiny, fast PDF viewer", "mupdf", "mupdf", keywords = "pdf reader"),
-        app("Xpdf", O, "xpdf", "Classic PDF viewer", "xpdf", keywords = "pdf reader"),
-        app("Zathura", O, "zathura", "Keyboard-driven PDF viewer", "zathura", keywords = "pdf reader vim"),
         app("Xournal++", O, "xournalpp", "Handwritten notes and PDF annotation", "xournalpp", keywords = "notes handwriting pdf sign stylus"),
         app("CherryTree", O, "cherrytree", "Hierarchical notes", "cherrytree", keywords = "notes notebook onenote"),
         app("Ghostwriter", O, "ghostwriter", "Distraction-free Markdown writing", "ghostwriter", keywords = "markdown writer"),
@@ -116,20 +134,13 @@ object LinuxAppCatalog {
         app("FeatherPad", O, "featherpad", "A light Qt text editor", "featherpad", keywords = "text editor notepad"),
 
         // ---------------- Graphics & 3D ----------------
-        app("GIMP", G, "gimp", "Photo editing and image painting (the free Photoshop)", "gimp", keywords = "photoshop photo image edit paint"),
         app("Krita", G, "krita", "Digital painting and drawing", "krita", keywords = "paint draw photoshop procreate art"),
-        app("Inkscape", G, "inkscape", "Vector drawing (SVG), like Illustrator", "inkscape", keywords = "illustrator vector svg coreldraw logo"),
         app("Blender", G, "blender", "3D modeling, animation and rendering (in Debian, Kali or Ubuntu)", null, "blender", keywords = "3d model animation render maya cinema4d"),
         app("FreeCAD", G, "freecad", "3D CAD for engineering and 3D printing", null, "freecad", keywords = "cad autocad solidworks 3d print engineering"),
         app("OpenSCAD", G, "openscad", "3D CAD by writing code", "openscad", keywords = "cad 3d print"),
-        app("Darktable", G, "darktable", "RAW photo workflow, like Lightroom", "darktable", keywords = "lightroom raw photo"),
-        app("RawTherapee", G, "rawtherapee", "RAW photo developer", "rawtherapee", keywords = "lightroom raw photo"),
-        app("Pinta", G, "pinta", "Simple image editing, like Paint.NET", null, "pinta", keywords = "paint.net paint image"),
-        app("KolourPaint", G, "kolourpaint", "A simple paint program, like MS Paint", "kolourpaint", keywords = "mspaint paint draw"),
         app("MyPaint", G, "mypaint", "Painting with natural brushes", null, "mypaint", keywords = "paint draw art"),
         app("Hugin", G, "hugin", "Stitch photos into panoramas", "hugin", keywords = "panorama photo"),
         app("Dia", G, "dia", "Diagrams and flowcharts, like Visio", "dia", keywords = "visio diagram flowchart uml"),
-        app("Shotwell", G, "shotwell", "Photo library", null, "shotwell", keywords = "photos gallery"),
         app("Gwenview", G, "gwenview", "KDE's image viewer", "gwenview", keywords = "image viewer photos"),
         app("Eye of GNOME", G, "org.gnome.eog", "GNOME's image viewer", "eog", keywords = "image viewer photos"),
         app("Ristretto", G, "ristretto", "A quick image viewer", "ristretto", keywords = "image viewer photos"),
@@ -140,14 +151,8 @@ object LinuxAppCatalog {
         app("mpv", M, "mpv", "A minimal, fast media player", "mpv", keywords = "video player"),
         app("Celluloid", M, "io.github.celluloid_player.Celluloid", "A friendly video player (mpv)", "celluloid", keywords = "video player"),
         app("Parole", M, "org.xfce.parole", "XFCE's media player", "parole", keywords = "video player"),
-        app("Kdenlive", M, "kdenlive", "Video editor, like Premiere", "kdenlive", keywords = "video edit premiere vegas capcut"),
-        app("Shotcut", M, "shotcut", "Video editor", "shotcut", keywords = "video edit premiere"),
-        app("OpenShot", M, "openshot", "Easy video editor", null, "openshot-qt", keywords = "video edit"),
         app("HandBrake", M, "fr.handbrake.ghb", "Convert and shrink videos", "handbrake", "handbrake", keywords = "video convert compress"),
         app("OBS Studio", M, "obs", "Screen recording and streaming", "obs-studio", keywords = "record stream twitch youtube"),
-        app("Audacity", M, "audacity", "Record and edit audio", "audacity", keywords = "audio edit record"),
-        app("LMMS", M, "lmms", "Make music, like FL Studio", null, "lmms", keywords = "fl studio music daw beat"),
-        app("Ardour", M, "ardour", "Professional audio recording (DAW)", "ardour", keywords = "daw music record protools"),
         app("Mixxx", M, "mixxx", "DJ software", "mixxx", keywords = "dj music mix"),
         app("MuseScore", M, "musescore", "Write sheet music", "musescore", keywords = "music notation sheet"),
         app("Audacious", M, "audacious", "A light music player", "audacious", keywords = "music player winamp"),
@@ -271,8 +276,6 @@ object LinuxAppCatalog {
         web("Xbox Cloud Gaming", ON, "xbox", "The whole Game Pass catalog streamed. Opens on the phone.", "https://www.xbox.com/play", android = true, keywords = "xbox game pass cloud gaming forza halo", price = "Paid subscription (Game Pass)"),
         web("Amazon Luna", ON, "applications-games", "Cloud gaming with the Ubisoft+ channel (Assassin's Creed and more). Opens on the phone.", "https://luna.amazon.com", android = true, keywords = "ubisoft assassin's creed cloud gaming", price = "Paid subscription"),
         web("Boosteroid", ON, "applications-games", "Cloud gaming for PC games you own. Opens on the phone.", "https://cloud.boosteroid.com", android = true, keywords = "cloud gaming cyberpunk", price = "Paid subscription"),
-        web("Photopea", C, "photopea", "Photoshop-like editor in the browser: opens PSD files", "https://www.photopea.com", keywords = "photoshop psd photo edit", menu = "Graphics;"),
-        web("Figma", C, "figma", "Interface and graphic design", "https://www.figma.com", keywords = "design ui xd", menu = "Graphics;"),
         web("Canva", C, "applications-graphics", "Easy designs: posts, posters, presentations", "https://www.canva.com", keywords = "design poster", menu = "Graphics;"),
         web("Microsoft 365", C, "ms-office", "Word, Excel and PowerPoint online", "https://www.office.com", keywords = "word excel powerpoint office microsoft", menu = "Office;"),
         web("Google Docs", C, "google-docs", "Documents, sheets and slides online", "https://docs.google.com", keywords = "docs sheets slides google", menu = "Office;"),
@@ -294,28 +297,28 @@ object LinuxAppCatalog {
             listOf("GeForce NOW (free tier)", "Epic Games free games", "Fortnite on Xbox Cloud", "Krunker", "Red Eclipse", "SuperTuxKart", "0 A.D.", "OpenArena")
         ),
         Alternative(
-            listOf("photoshop", "lightroom", "illustrator", "adobe", "premiere", "after effects", "coreldraw", "indesign", "paint.net"),
+            listOf("photoshop", "lightroom", "illustrator", "adobe", "premiere", "after effects", "coreldraw", "indesign", "paint.net", "figma", "substance", "acrobat", "animate"),
             "Adobe apps are Windows and macOS only",
-            "Photoshop, Lightroom, Illustrator and Premiere are paid Adobe apps for Windows and macOS. They are not sold for Linux and don't run on a phone. These do the same jobs, and Photopea even opens PSD files.",
-            listOf("Photopea", "GIMP", "Krita", "Darktable", "Inkscape", "Kdenlive", "Scribus")
+            "Photoshop, Lightroom, Illustrator, Premiere and After Effects are paid Adobe apps for Windows and macOS. They are not sold for Linux and don't run on a phone. Ai'sHub's own apps do the same jobs for free, and Ai'sHub Photo opens PSD files. They run in Debian, Kali or Ubuntu.",
+            listOf("Ai'sHub Photo", "Ai'sHub Light", "Ai'sHub Vector", "Ai'sHub Film", "Ai'sHub Effects", "Ai'sHub Design", "Ai'sHub Fig", "Ai'sHub PDF", "Krita")
         ),
         Alternative(
             listOf("ms office", "microsoft office", "word", "excel", "powerpoint", "outlook", "onenote", "visio"),
             "Microsoft Office",
-            "Microsoft Office is for Windows and macOS. LibreOffice opens and saves Word, Excel and PowerPoint files, and Microsoft 365 works in the browser.",
-            listOf("LibreOffice", "Microsoft 365", "Google Docs", "Thunderbird", "CherryTree", "draw.io")
+            "Microsoft Office is for Windows and macOS. Ai'sHub Word, Sheets and Slides open Word, Excel and PowerPoint files (in Debian, Kali or Ubuntu), and Microsoft 365 works in the browser.",
+            listOf("Ai'sHub Word", "Ai'sHub Sheets", "Ai'sHub Slides", "Ai'sHub PDF", "Microsoft 365", "Google Docs", "Thunderbird", "draw.io")
         ),
         Alternative(
             listOf("autocad", "solidworks", "fusion", "sketchup", "maya", "3ds max", "cinema 4d", "c4d", "zbrush"),
             "3D and CAD",
-            "These are paid Windows programs. Blender and FreeCAD do the same work; they come from Debian, Kali or Ubuntu (install one in Linux distributions first).",
-            listOf("Blender", "FreeCAD", "OpenSCAD")
+            "These are paid Windows programs. Ai'sHub CAD opens DWG and DXF drawings, Blender and FreeCAD do 3D, and Ai'sHub Texture and Material make 3D textures; they run in Debian, Kali or Ubuntu (install one in Linux distributions first).",
+            listOf("Ai'sHub CAD", "Blender", "FreeCAD", "Ai'sHub Texture", "Ai'sHub Material", "OpenSCAD")
         ),
         Alternative(
-            listOf("fl studio", "ableton", "cubase", "logic pro", "pro tools"),
+            listOf("fl studio", "ableton", "cubase", "logic pro", "pro tools", "audacity", "daw"),
             "Music production",
-            "These are paid Windows / macOS studios. These are free and run here.",
-            listOf("LMMS", "Ardour", "Audacity", "Mixxx", "MuseScore")
+            "These are paid Windows / macOS studios. Ai'sHub Sound is a free studio for recording, editing and mixing audio and MIDI (in Debian, Kali or Ubuntu).",
+            listOf("Ai'sHub Sound", "Mixxx", "MuseScore")
         ),
         Alternative(
             listOf("exe", "windows", ".exe", "notepad++", "winrar", "windows app"),

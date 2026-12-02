@@ -156,13 +156,48 @@ cmd_store_status() {
 
 cmd_store_install() {
     [ $# -gt 0 ] || die "No package given"
-    local p
+    local p apt_pk=""
     for p in "$@"; do valid_pkg "$p"; done
-    termux_repos
-    say "Installing $*…"
-    apt_install "$@"
-    for p in "$@"; do after_install "$p"; done
+    for p in "$@"; do
+        if is_own_app "$p"; then own_app_install "$p"; else apt_pk="$apt_pk $p"; fi
+    done
+    if [ -n "$apt_pk" ]; then
+        termux_repos
+        say "Installing${apt_pk}…"
+        # shellcheck disable=SC2086
+        apt_install $apt_pk
+        for p in $apt_pk; do after_install "$p"; done
+    fi
     say "✓ Installed $*"
+}
+
+# Ai'sHub's own apps (Ai'sHub Photo, Word, Sound…): Debian packages kept in Ai'sHub's GitHub release "crafts",
+# built from crafts/ in the Ai'sHub repository. They are glibc programs: Debian, Kali, Ubuntu and the Ubuntu chroot.
+OWN_APPS=" aishub-photo aishub-light aishub-vector aishub-fig aishub-design aishub-animate aishub-effects aishub-film aishub-sound aishub-word aishub-sheets aishub-slides aishub-pdf aishub-cad aishub-texture aishub-material aishub-craft "
+OWN_RELEASE="https://github.com/official-hub-000/Ai-s-Hub/releases/download/crafts"
+is_own_app() { case "$OWN_APPS" in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
+own_app_install() {
+    local p="$1" arch f
+    [ "$RUNTIME" = termux ] && die "$p runs in Debian, Kali or Ubuntu: install one in Linux distributions, then install it there"
+    arch="$(dpkg --print-architecture)"
+    case "$arch" in arm64|amd64) ;; *) die "$p is built for arm64 and amd64 only (this is $arch)" ;; esac
+    if ! command -v curl >/dev/null 2>&1 && ! command -v wget >/dev/null 2>&1; then
+        say "Installing curl…"
+        apt_install curl ca-certificates
+    fi
+    f="$(mktemp -d /tmp/aishub-app.XXXXXX)/${p}_${arch}.deb"
+    say "Downloading $p from Ai'sHub's releases…"
+    if command -v curl >/dev/null 2>&1; then
+        curl -fL --retry 3 --connect-timeout 30 -o "$f" "$OWN_RELEASE/${p}_${arch}.deb" || die "Could not download $p (check the internet connection)"
+    else
+        wget -q -O "$f" "$OWN_RELEASE/${p}_${arch}.deb" || die "Could not download $p (check the internet connection)"
+    fi
+    chmod 644 "$f"; chmod 755 "$(dirname "$f")"
+    say "Installing $p and the libraries it needs…"
+    apt_update
+    # shellcheck disable=SC2086
+    apt-get install -y --no-install-recommends $KEEP "$f" || { rm -rf "$(dirname "$f")"; die "Could not install $p"; }
+    rm -rf "$(dirname "$f")"
 }
 
 # Launchers some packages need to show up in the menu

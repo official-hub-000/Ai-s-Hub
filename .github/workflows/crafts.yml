@@ -1,0 +1,178 @@
+# Builds the Ai'sHub apps (crafts/apps.json: Ai'sHub Photo, Vector, Film, Light, PDF, Effects, Animate, Design, Fig,
+# Texture, Material, Word, Sound, Slides, CAD, Sheets and Craft Anything) and keeps them in this repository's
+# release "crafts", where the Linux App Store of the X11 desktop downloads them from:
+#
+#   aishub-<id>_arm64.deb / aishub-<id>_amd64.deb          Debian, Ubuntu and Kali package (the store installs it)
+#   aishub-<id>-linux-aarch64.tar.gz / -linux-x86_64.tar.gz  the same files as a plain archive
+#   aishub-<id>-source.tar.xz                              the rebranded source with every dependency (cargo vendor):
+#                                                          it builds offline, with `cargo build --release --offline`
+#
+# Each app is the ArtCraft app of the same kind (MIT OR Apache-2.0) at the commit apps.json pins, rebranded by
+# crafts/rebrand.py; LICENSE and NOTICE files are kept and REBRANDED.md lists the changes.
+#
+# Run it from Actions ("Run workflow"); `apps` picks some (e.g. "photo word"), `all` builds every one. The release is
+# never marked "latest", so the repository's latest release stays the Android app.
+name: Ai'sHub apps (Linux)
+
+on:
+  workflow_dispatch:
+    inputs:
+      apps:
+        description: 'Apps to build (ids from crafts/apps.json separated by spaces, or "all")'
+        default: all
+      arches:
+        description: 'Architectures ("aarch64 x86_64", or one)'
+        default: aarch64 x86_64
+
+permissions:
+  contents: write
+
+concurrency:
+  group: crafts-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  TAG: crafts
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: m
+        env:
+          APPS: ${{ inputs.apps }}
+          ARCHES: ${{ inputs.arches }}
+        run: |
+          python3 - <<'EOF' >> "$GITHUB_OUTPUT"
+          import json, os
+          apps = json.load(open("crafts/apps.json"))["apps"]
+          want = os.environ.get("APPS", "all").split()
+          if not want or "all" in want:
+              want = [a["id"] for a in apps]
+          runners = {"aarch64": "ubuntu-22.04-arm", "x86_64": "ubuntu-22.04"}
+          inc = [{"id": a["id"], "arch": arch, "runner": runners[arch]}
+                 for a in apps if a["id"] in want for arch in os.environ.get("ARCHES", "aarch64 x86_64").split() if arch in runners]
+          print("matrix=" + json.dumps({"include": inc}))
+          EOF
+          cat "$GITHUB_OUTPUT"
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Ai'sHub apps for Linux" \
+            --notes "Ai'sHub's own Linux apps, installed by the Linux App Store of the X11 desktop. Built by the \"Ai'sHub apps (Linux)\" workflow." --latest=false
+
+  build:
+    needs: prepare
+    name: ${{ matrix.id }} (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
+    env:
+      ID: ${{ matrix.id }}
+      CARGO_TERM_COLOR: never
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_RELEASE_DEBUG: '0'
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '16'
+      CARGO_NET_GIT_FETCH_WITH_CLI: 'true'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost || true
+          df -h / /mnt 2>/dev/null || df -h /
+
+      - name: Linux libraries
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y --no-install-recommends build-essential pkg-config cmake nasm clang libclang-dev git \
+            libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libx11-dev libx11-xcb-dev libxcb1-dev libxcursor-dev \
+            libxrandr-dev libxi-dev libfontconfig1-dev libfreetype-dev libgl1-mesa-dev libegl1-mesa-dev libvulkan-dev \
+            libasound2-dev libgtk-3-dev libssl-dev libudev-dev libdbus-1-dev librsvg2-bin dpkg-dev xz-utils
+
+      - name: Rust
+        run: |
+          command -v rustup >/dev/null || curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
+      - name: Source (pinned commit, rebranded)
+        run: |
+          read -r REPO REV < <(python3 -c "import json; a=[x for x in json.load(open('crafts/apps.json'))['apps'] if x['id']=='$ID'][0]; print(a['upstream'], a['rev'])")
+          mkdir -p src && cd src
+          git init -q && git remote add origin "$REPO"
+          git fetch -q --depth 1 origin "$REV" && git checkout -q FETCH_HEAD
+          rm -rf .git
+          python3 ../crafts/rebrand.py . "$ID"
+          rustup show active-toolchain || rustup toolchain install stable --profile minimal
+          # target on the bigger disk when there is one
+          ROOT_FREE=$(df -k --output=avail / | tail -1); MNT_FREE=$(df -k --output=avail /mnt 2>/dev/null | tail -1 || echo 0)
+          if [ "${MNT_FREE:-0}" -gt "$ROOT_FREE" ] && sudo mkdir -p /mnt/target && sudo chown "$USER" /mnt/target; then
+            echo "CARGO_TARGET_DIR=/mnt/target" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build and package
+        id: build
+        run: bash crafts/build.sh "$ID" src out
+
+      - name: Source archive with its dependencies
+        if: matrix.arch == 'aarch64'
+        continue-on-error: true
+        run: |
+          cd src
+          mkdir -p .cargo
+          cargo vendor --locked vendor-crates > /tmp/vendor.toml
+          { echo; echo "# added by Ai'sHub: build offline from vendor-crates/"; cat /tmp/vendor.toml; } >> .cargo/config.toml
+          cd ..
+          PKG="aishub-$ID"
+          mv src "$PKG-source"
+          tar -C . --exclude="$PKG-source/target" -cf - "$PKG-source" | xz -T0 -6 > "out/$PKG-source.tar.xz"
+          mv "$PKG-source" src
+          ls -la out/
+          SIZE=$(stat -c %s "out/$PKG-source.tar.xz")
+          if [ "$SIZE" -gt 1900000000 ]; then echo "::warning::source archive too large ($SIZE bytes), left out"; rm "out/$PKG-source.tar.xz"; fi
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd out
+          sha256sum * > "aishub-$ID-${{ matrix.arch }}-sha256.txt"
+          cat "aishub-$ID-${{ matrix.arch }}-sha256.txt"
+          for i in 1 2 3; do gh release upload "$TAG" * --clobber && break; sleep 20; done
+          echo "::notice::aishub-$ID ${{ matrix.arch }} ${{ steps.build.outputs.version }}: $(ls | tr '\n' ' ')"
+
+  notes:
+    needs: build
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - > notes.md <<'EOF'
+          import json, subprocess
+          assets = {a["name"] for a in json.loads(subprocess.check_output(["gh", "release", "view", "crafts", "--json", "assets"]))["assets"]}
+          base = "https://github.com/official-hub-000/Ai-s-Hub/releases/download/crafts/"
+          print("Ai'sHub's own Linux apps. Install them from the X11 desktop: Settings → X11 Desktop → Linux App Store "
+                "(in Debian, Kali or Ubuntu), or download a package below and install it with `sudo apt install ./<file>.deb`.\n")
+          print("| App | What it does | Phone / ARM (aarch64) | PC (x86_64) | Source |\n|---|---|---|---|---|")
+          for a in json.load(open("crafts/apps.json"))["apps"]:
+              p = a["package"]
+              cell = lambda f: f"[{f.split('_')[-1] if f.endswith('.deb') else 'tar.gz'}]({base}{f})" if f in assets else "–"
+              arm = " · ".join(x for x in [cell(f"{p}_arm64.deb"), cell(f"{p}-linux-aarch64.tar.gz")] if x != "–") or "–"
+              pc = " · ".join(x for x in [cell(f"{p}_amd64.deb"), cell(f"{p}-linux-x86_64.tar.gz")] if x != "–") or "–"
+              src = f"[source]({base}{p}-source.tar.xz)" if f"{p}-source.tar.xz" in assets else "–"
+              print(f"| **{a['name']}** | {a['comment']} | {arm} | {pc} | {src} |")
+          print("\nBased on the ArtCraft apps (MIT OR Apache-2.0): every package keeps their LICENSE and NOTICE files in "
+                "/usr/share/doc/aishub-<id>/, with REBRANDED.md listing what Ai'sHub changed.")
+          EOF
+          cat notes.md
+          gh release edit crafts --notes-file notes.md --latest=false

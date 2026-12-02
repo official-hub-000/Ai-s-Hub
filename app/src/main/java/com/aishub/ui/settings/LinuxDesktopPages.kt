@@ -361,6 +361,7 @@ private fun FeaturedTab(env: RowEnv, cardBg: Color, cardBorder: BorderStroke) {
             Text(category.label, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(top = 4.dp).semantics { heading() })
             when (category) {
+                LinuxAppCatalog.Category.AISHUB -> Hint("Ai'sHub's own apps for photos, video, sound, office, PDF, design and CAD. They run in Debian, Kali or Ubuntu (Linux distributions) and in the Ubuntu chroot, and download from Ai'sHub's GitHub releases. Without a GPU they draw with Mesa's software renderer, so big documents can be slow.")
                 LinuxAppCatalog.Category.WINDOWS -> Hint("Wine runs light Windows programs and older games in Ai'sHub's own Linux (not in the Ubuntu chroot or the distributions). Modern big games and Adobe apps don't run.")
                 LinuxAppCatalog.Category.ONLINE -> Hint("Launchers in the desktop's menu that open in the phone's browser (much smoother than inside Linux, and they need the desktop running). Cloud gaming needs a free account and works in some countries only; GeForce NOW and Xbox may not serve yours.")
                 LinuxAppCatalog.Category.CLOUD -> Hint("Launchers in the desktop's menu. They open in the Linux browser: install Firefox or Chromium first.")
@@ -556,7 +557,7 @@ fun LinuxDistrosScreen(cardBg: Color, cardBorder: BorderStroke) {
                     if (installed) Pill("Installed", QuotaGreen)
                 }
                 Hint(when (d.id) {
-                    "debian" -> "Stable and light: the most compatible choice for desktop apps (Firefox ESR, LibreOffice, GIMP…). About 50 MB to start."
+                    "debian" -> "Stable and light: the most compatible choice for desktop apps (Ai'sHub apps, Firefox ESR, Krita…). About 50 MB to start."
                     "kali" -> "Debian-based, with Kali's security tools repository: install nmap, wireshark, metasploit-framework, burpsuite… from the Linux App Store. About 60 MB to start."
                     else -> "Ubuntu 24.04 LTS: the most common Linux, with the most guides. About 40 MB to start."
                 })
