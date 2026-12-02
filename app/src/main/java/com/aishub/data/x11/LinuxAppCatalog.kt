@@ -11,7 +11,7 @@ package com.aishub.data.x11
 object LinuxAppCatalog {
     enum class Category(val label: String) {
         AISHUB("Ai'sHub apps"), INTERNET("Internet"), OFFICE("Office"), GRAPHICS("Graphics & 3D"), MEDIA("Sound & video"),
-        DEVELOPMENT("Development"), SCIENCE("Science & education"), UTILITIES("Utilities"), GAMES("Games"),
+        DEVELOPMENT("Development"), ANDROID_MOD("Android modding"), SCIENCE("Science & education"), UTILITIES("Utilities"), GAMES("Games"),
         EMULATORS("Emulators & retro"), ONLINE("Free online & cloud games"), WINDOWS("Windows apps"), CLOUD("Web apps")
     }
 
@@ -74,6 +74,7 @@ object LinuxAppCatalog {
     private val G = Category.GRAPHICS
     private val M = Category.MEDIA
     private val D = Category.DEVELOPMENT
+    private val AM = Category.ANDROID_MOD
     private val S = Category.SCIENCE
     private val U = Category.UTILITIES
     private val GA = Category.GAMES
@@ -182,6 +183,31 @@ object LinuxAppCatalog {
         app("Go", D, "utilities-terminal", "The Go language (terminal)", "golang", keywords = "golang"),
         app("Rust", D, "utilities-terminal", "The Rust language (terminal)", "rust", "rustc", keywords = "cargo rustc"),
         app("Git", D, "utilities-terminal", "Version control (terminal)", "git", keywords = "github version control"),
+
+        // ---------------- Android modding (most are terminal tools; Apktool also installs the apkmod helper) ----------------
+        app("Apktool", AM, "apktool", "Decode an APK into smali code and readable resources, edit it, build it again. Adds the apkmod helper: decode, rebuild and sign in one command (terminal)", "apktool", keywords = "apk mod decompile smali recompile rebuild reverse engineering apkmod mt manager apk editor"),
+        app("JADX decompiler", AM, "jadx-gui", "Turn an APK's or DEX file's code back into readable Java: a window to browse and search it (JADX GUI) and the jadx command", "jadx-x", null, null, "java decompiler apk dex jadx-gui source code reverse engineering"),
+        app("APKEditor", AM, "apk-editor-studio", "Merge split APKs (.apks, .xapk, .apkm) into one installable APK; decode, build and protect resources (terminal)", "apkeditor", null, null, "split apk merge xapk apks apkm antisplit resources"),
+        app("apksigner", AM, "seahorse", "Sign APKs with your own key and check who signed an APK (terminal)", "apksigner", keywords = "sign apk signature keystore v2 v3"),
+        app("AAPT", AM, "android-sdk", "Read an APK's package name, version, permissions and icons: aapt dump badging (terminal)", "aapt", keywords = "apk info manifest badging aapt2 permissions"),
+        app("Smali / baksmali", AM, "applications-development", "Assemble and disassemble Android DEX code (terminal)", null, "smali", keywords = "smali baksmali dex assembler"),
+        app("dex2jar", AM, "sun-java", "Convert DEX files to JAR to open them in any Java decompiler (terminal)", "dex2jar", null, null, "dex jar convert d2j"),
+        app("Procyon decompiler", AM, "java", "Java decompiler for JAR and class files, good with modern Java (terminal)", "procyon-decompiler", null, null, "java decompiler jar class"),
+        app("D8 (DEX compiler)", AM, "android-studio", "Compile Java class files into Android DEX code, from the Android SDK (terminal)", "d8", null, null, "dex compile android sdk dx r8"),
+        app("ADB and fastboot", AM, "android-file-transfer", "Android Debug Bridge and fastboot: install APKs, shell, logcat, flash partitions; connects to phones over Wi-Fi (wireless debugging) (terminal)", "android-tools", "android-sdk-platform-tools", "android-sdk-platform-tools", "adb fastboot platform tools logcat sideload flash wireless debugging"),
+        app("scrcpy", AM, "kdeconnect", "Show and control an Android phone's screen on the desktop, over ADB", "scrcpy", keywords = "screen mirror control android adb"),
+        app("apkeep", AM, "applications-utilities", "Download APKs from Google Play, APKPure, F-Droid and Huawei AppGallery (terminal)", "apkeep", null, null, "download apk play store apkpure fdroid"),
+        app("Payload Dumper", AM, "firmware-manager", "Extract boot, system and vendor images from an OTA update's payload.bin (terminal)", "payload-dumper-go", null, null, "ota payload.bin firmware rom extract boot.img magisk"),
+        app("mkbootimg / unpackbootimg", AM, "firmware-manager", "Unpack and repack boot.img: kernels, ramdisks, Magisk patching (terminal)", "mkbootimg", keywords = "boot.img kernel ramdisk magisk unpack repack rom"),
+        app("EROFS tools", AM, "org.gnome.DiskUtility", "Extract and build EROFS system images of modern Android ROMs: extract.erofs, mkfs.erofs (terminal)", "erofs-utils", keywords = "erofs system image rom extract super.img"),
+        app("Sparse image tools", AM, "gnome-disks", "simg2img and img2simg: convert Android sparse images (system.img, super.img) (terminal)", null, "android-sdk-libsparse-utils", keywords = "simg2img img2simg sparse system.img super.img rom"),
+        app("Binwalk", AM, "utilities-system-monitor", "Find and extract files and file systems hidden in firmware images (terminal)", "binwalk", keywords = "firmware analysis extract rom"),
+        app("radare2", AM, "utilities-terminal", "Reverse engineering framework: disassemble and patch native .so libraries (terminal)", "radare2", null, null, "disassembler native so lib arm64 patch reverse engineering r2"),
+        app("Rizin", AM, "cutter", "Reverse engineering framework (radare2 fork): disassemble, debug and patch binaries (terminal)", "rizin", null, null, "disassembler native so arm64 patch reverse engineering"),
+        app("Frida", AM, "utilities-terminal", "Hook and trace running Android apps (needs a rooted phone) (terminal)", "frida", null, null, "hook instrumentation trace root dynamic analysis"),
+        app("Androguard", AM, "applications-development", "Analyze APKs from Python: permissions, code, call graphs (terminal)", null, "androguard", keywords = "apk analysis python static"),
+        app("hexedit", AM, "okteta", "Edit any file byte by byte (terminal)", "hexedit", keywords = "hex binary patch"),
+        app("7-Zip", AM, "accessories-archiver", "Open and make APK, XAPK, OBB, ZIP and 7z archives (terminal: 7z)", "7zip", keywords = "zip 7z apk xapk obb archive extract"),
 
         // ---------------- Science & education ----------------
         app("Stellarium", S, "stellarium", "Planetarium: the night sky in 3D", null, "stellarium", keywords = "astronomy stars sky"),
@@ -319,6 +345,12 @@ object LinuxAppCatalog {
             "Music production",
             "These are paid Windows / macOS studios. Ai'sHub Sound is a free studio for recording, editing and mixing audio and MIDI (in Debian, Kali or Ubuntu).",
             listOf("Ai'sHub Sound", "Mixxx", "MuseScore")
+        ),
+        Alternative(
+            listOf("mt manager", "apk editor", "apk editor pro", "lucky patcher", "apk easy tool", "apktool m", "np manager", "mod apk", "modding", "apk mod", "jadx", "decompile"),
+            "Android modding",
+            "MT Manager, NP Manager and APK Editor are Android apps. On the desktop the same work is done with Apktool (decode, edit, rebuild), JADX (read the code), APKEditor (merge split APKs) and apksigner. The apkmod helper that comes with Apktool does it in one step: apkmod d app.apk, edit, apkmod b app. Only modify apps you have the right to.",
+            listOf("Apktool", "JADX decompiler", "APKEditor", "apksigner", "AAPT", "ADB and fastboot", "Payload Dumper")
         ),
         Alternative(
             listOf("exe", "windows", ".exe", "notepad++", "winrar", "windows app"),

@@ -163,6 +163,7 @@ cmd_store_install() {
     done
     if [ -n "$apt_pk" ]; then
         termux_repos
+        for p in $apt_pk; do needs_root_repo "$p" && termux_root_repo; done
         say "Installing${apt_pk}…"
         # shellcheck disable=SC2086
         apt_install $apt_pk
@@ -200,18 +201,142 @@ own_app_install() {
     rm -rf "$(dirname "$f")"
 }
 
+# Termux's root repository: tools that are only useful on rooted phones (Frida) or that work with system images
+needs_root_repo() { [ "$RUNTIME" = termux ] && case " frida frida-python erofs-utils " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
+termux_root_repo() {
+    installed root-repo && return 0
+    apt_update
+    # shellcheck disable=SC2086
+    apt-get install -y $KEEP root-repo || die "Could not turn on the root repository"
+    APT_READY=""
+    apt_update
+}
+
 # Launchers some packages need to show up in the menu
 after_install() {
     case "$RUNTIME:$1" in
         termux:hangover|termux:hangover-wine) wine_launchers ;;
+        termux:jadx-x) jadx_launcher ;;
+        *:apktool) apkmod_install ;;
     esac
     return 0
 }
 after_remove() {
     case "$RUNTIME:$1" in
         termux:hangover|termux:hangover-wine) rm -rf "$UH/.local/share/applications/aishub-wine" ;;
+        termux:jadx-x|termux:jadx) rm -f "$UH/.local/share/applications/aishub-jadx-gui.desktop" ;;
+        *:apktool) rm -f "$(apkmod_bin)" "$(apps_dir)/aishub-apkmod.desktop" ;;
     esac
     return 0
+}
+
+# where launchers and Ai'sHub's helper commands go: the user's menu in Termux, the system's elsewhere
+apps_dir() { if [ "$RUNTIME" = termux ]; then echo "$UH/.local/share/applications"; else echo /usr/share/applications; fi; }
+apkmod_bin() { if [ "$RUNTIME" = termux ]; then echo "$P/bin/apkmod"; else echo /usr/local/bin/apkmod; fi; }
+
+jadx_launcher() {
+    local d="$UH/.local/share/applications"
+    command -v jadx-gui >/dev/null 2>&1 || return 0
+    mkdir -p "$d"
+    printf '[Desktop Entry]\nType=Application\nName=JADX GUI\nComment=Read the Java code of APK, DEX and JAR files\nExec=jadx-gui %%f\nIcon=jadx-gui\nTerminal=false\nCategories=Development;\nMimeType=application/vnd.android.package-archive;application/java-archive;\n' > "$d/aishub-jadx-gui.desktop"
+    command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$d" >/dev/null 2>&1
+    say "JADX GUI is in the menu (Development). Open an .apk with it."
+}
+
+# apkmod: Ai'sHub's APK modding helper (decode, rebuild, sign, merge split APKs, decompile), installed with Apktool
+apkmod_install() {
+    local b d
+    b="$(apkmod_bin)"; d="$(apps_dir)"
+    mkdir -p "$(dirname "$b")" "$d"
+    cat > "$b" <<'APKMOD'
+#!/bin/sh
+# apkmod - Ai'sHub's APK modding helper. Part of Ai'sHub (GPL-3.0-or-later).
+set -e
+KS="${APKMOD_KEYSTORE:-$HOME/.aishub-apkmod/apkmod.keystore}"
+PASS="${APKMOD_PASSWORD:-android}"
+say() { printf '%s\n' "$*"; }
+die() { printf 'x %s\n' "$*" >&2; exit 1; }
+need() { command -v "$1" >/dev/null 2>&1 || die "$1 is missing: install $2 from the Linux App Store (Android modding)"; }
+usage() {
+    cat <<USAGE
+apkmod - decode, edit, rebuild and sign Android apps (Ai'sHub)
+
+  apkmod d app.apk [folder]   decode app.apk into a folder (smali code, resources, AndroidManifest.xml)
+  apkmod b folder             build the folder into folder-mod.apk, then align and sign it (ready to install)
+  apkmod s app.apk            sign an APK with your apkmod key (app-signed.apk)
+  apkmod merge app.apks       merge a split APK (.apks, .xapk, .apkm) into one APK, then sign it
+  apkmod java app.apk         decompile to readable Java (app-java/), needs JADX
+  apkmod info app.apk         package name, version, permissions (needs AAPT)
+  apkmod verify app.apk       who signed an APK
+  apkmod install app.apk      install on a phone connected with ADB (adb connect first)
+
+Your signing key: $KS (password: \$APKMOD_PASSWORD, default "android").
+Keep it: an app signed with another key can't update the one you installed. Only modify apps you have the right to.
+USAGE
+}
+key() {
+    [ -f "$KS" ] && return 0
+    need keytool "Java (OpenJDK 21) (in Development)"
+    mkdir -p "$(dirname "$KS")"
+    keytool -genkeypair -keystore "$KS" -storepass "$PASS" -keypass "$PASS" -alias apkmod -keyalg RSA -keysize 2048 \
+        -validity 10000 -dname "CN=apkmod, O=AisHub" >/dev/null 2>&1 || die "Could not make a signing key"
+    say "Made your signing key: $KS"
+}
+sign() {
+    in="$1"; out="${2:-${1%.apk}-signed.apk}"
+    [ -f "$in" ] || die "No such file: $in"
+    need apksigner apksigner
+    key
+    tmp="$out.aligned"
+    if command -v zipalign >/dev/null 2>&1; then zipalign -f -p 4 "$in" "$tmp"; else cp "$in" "$tmp"; fi
+    apksigner sign --ks "$KS" --ks-pass "pass:$PASS" --key-pass "pass:$PASS" --ks-key-alias apkmod --out "$out" "$tmp"
+    rm -f "$tmp" "$out.idsig"
+    say "Signed: $out"
+}
+cmd="${1:-help}"; [ $# -gt 0 ] && shift
+case "$cmd" in
+    d|decode)
+        [ -n "${1:-}" ] || die "Which APK? apkmod d app.apk"
+        need apktool Apktool
+        dir="${2:-${1%.*}}"
+        apktool d -f "$1" -o "$dir"
+        say "Decoded into $dir/ - edit it, then: apkmod b $dir" ;;
+    b|build)
+        [ -d "${1:-}" ] || die "Which folder? apkmod b folder"
+        need apktool Apktool
+        f="${1%/}"
+        apktool b "$f" -o "$f-unsigned.apk"
+        sign "$f-unsigned.apk" "$f-mod.apk"
+        rm -f "$f-unsigned.apk"
+        say "Ready to install: $f-mod.apk (uninstall the original app first: the signature is different)" ;;
+    s|sign) [ -n "${1:-}" ] || die "Which APK?"; sign "$1" "${2:-}" ;;
+    merge|m)
+        [ -n "${1:-}" ] || die "Which split APK? apkmod merge app.apks"
+        need apkeditor APKEditor
+        o="${1%.*}-merged.apk"
+        apkeditor m -i "$1" -o "$o" -f
+        sign "$o" "${1%.*}-merged-signed.apk"
+        rm -f "$o" ;;
+    java|jadx)
+        [ -n "${1:-}" ] || die "Which APK?"
+        need jadx "JADX decompiler"
+        jadx -d "${1%.*}-java" "$1" || true
+        say "Java code in ${1%.*}-java/" ;;
+    info)
+        [ -n "${1:-}" ] || die "Which APK?"
+        if command -v aapt >/dev/null 2>&1; then aapt dump badging "$1" | grep -E "^(package|sdkVersion|targetSdkVersion|application-label:|uses-permission|native-code)"
+        elif command -v aapt2 >/dev/null 2>&1; then aapt2 dump badging "$1"
+        else die "AAPT is missing: install AAPT from the Linux App Store"; fi ;;
+    verify) [ -n "${1:-}" ] || die "Which APK?"; need apksigner apksigner; apksigner verify --print-certs -v "$1" ;;
+    install) [ -n "${1:-}" ] || die "Which APK?"; need adb "ADB and fastboot"; adb install -r "$1" ;;
+    help|-h|--help) usage ;;
+    *) usage; exit 1 ;;
+esac
+APKMOD
+    chmod 755 "$b"
+    printf '[Desktop Entry]\nType=Application\nName=APK Mod Kit\nComment=Decode, edit, rebuild and sign Android apps (apkmod)\nExec=sh -c "apkmod help; echo; exec bash"\nIcon=apktool\nTerminal=true\nCategories=Development;\n' > "$d/aishub-apkmod.desktop"
+    command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$d" >/dev/null 2>&1
+    say "apkmod is ready: type apkmod in a terminal, or open APK Mod Kit in the menu (Development)."
 }
 
 # Wine (Hangover) lives in $PREFIX/opt/hangover-wine, out of the menu's sight: its own launchers, and .exe files open with it
