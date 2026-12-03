@@ -587,7 +587,6 @@ class OpenCodeTranscript(var sessionId: String = "") {
             "tool calling is not supported", "tool calling not supported", "does not support tools", "tools are not supported",
             "tools is not supported", "tool use is not supported", "does not support tool", "support tool use",
             "function calling is not", "does not support function calling", "tool_choice is not supported", "tools not supported",
-            // OVHcloud: "feature 'tool calls' is not currently supported"
             "tool calls' is not", "tool calls is not", "tool calls are not", "tool calls not supported", "does not support tool calls"
         ).any { text.contains(it) }
     }

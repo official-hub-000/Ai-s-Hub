@@ -236,12 +236,8 @@ object RunManager {
         val header = "printf '\\033[1;32m▶ %s\\033[0m\\n' ${quote(command)}"
         if (AuthPreferences.remoteShell) {
             val prefs = AuthPreferences(context)
-            val (host, port, user, pass) = runBlocking(Dispatchers.IO) {
-                listOf(
-                    prefs.termuxSshHost.first(), prefs.termuxSshPort.first().toString(),
-                    prefs.termuxSshUser.first(), prefs.termuxSshPass.first()
-                )
-            }
+            // one read of all four settings, not four flow collections: this runs on the thread that started the run
+            val ssh = runBlocking(Dispatchers.IO) { prefs.termuxSshConfigOnce() }
             val tmux = "aishub-run-" + id.take(8)
             val cd = if (dir != null) "cd ${quote(dir)} || exit 1; " else ""
             // Typed into the session's shell: the exit marker carries the code, then the shell (and the tmux session) ends
@@ -252,10 +248,10 @@ object RunManager {
                 initialTitle = name,
                 context = context,
                 isSsh = true,
-                sshHost = host,
-                sshPort = port.toIntOrNull() ?: 22,
-                sshUser = user,
-                sshPass = pass,
+                sshHost = ssh.host,
+                sshPort = ssh.port,
+                sshUser = ssh.user,
+                sshPass = ssh.pass,
                 tmuxSessionName = tmux,
                 initialCommand = typed,
                 showExitNotice = false

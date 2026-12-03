@@ -35,6 +35,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.aishub.i18n.L
 
@@ -119,6 +120,14 @@ open class AiShubService : Service(), LifecycleOwner, ViewModelStoreOwner, Saved
 
         runStartForeground()
         observeTerminalSessions()
+        // keeps the Android Automation accessibility service on: Android turns it off by itself (battery killer,
+        // the maker's Security app) shortly after the user turns it on — see AndroidAutomation.keepAliveTick
+        serviceScope.launch {
+            while (true) {
+                delay(5_000)
+                runCatching { com.aishub.data.automation.AndroidAutomation.keepAliveTick(this@AiShubService) }
+            }
+        }
         com.aishub.data.remote.AndroidLocalBridgeServer.instance.start(this)
     }
 

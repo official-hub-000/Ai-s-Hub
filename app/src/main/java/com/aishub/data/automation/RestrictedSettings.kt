@@ -47,6 +47,20 @@ object RestrictedSettings {
     val isXiaomi: Boolean
         get() = Build.MANUFACTURER.equals("Xiaomi", true) || Build.BRAND.lowercase() in setOf("xiaomi", "redmi", "poco")
 
+    /**
+     * Xiaomi's Security app: the autostart allow-list (without it HyperOS stops the service again right after the
+     * user turns it on) and, on the same pages, the per-app battery saver. Falls back to the phone's App info page.
+     */
+    fun openAutostartSettings(context: Context) {
+        val uri = packageUri(context)
+        val tries = listOf(
+            Intent().setClassName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"),
+            Intent("miui.intent.action.APP_PERM_EDITOR").setPackage("com.miui.securitycenter").setData(uri),
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, uri)
+        )
+        tries.firstOrNull { start(context, it) }
+    }
+
     fun isBlocked(context: Context): Boolean = state(context).let { it == State.BLOCKED || it == State.MENU_SHOWN }
 
     private fun start(context: Context, intent: Intent): Boolean =

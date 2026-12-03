@@ -28,6 +28,8 @@ import com.aishub.data.adb.DeviceAccess
 import com.aishub.data.adb.RootShell
 import com.aishub.data.adb.ShizukuShell
 import com.aishub.data.automation.AndroidAutomation
+import com.aishub.data.automation.RestrictedSettings
+import com.aishub.data.service.AiShubService
 import com.aishub.theme.QuotaGreen
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -49,10 +51,14 @@ fun AndroidAutomationScreen(cardBg: Color, cardBorder: BorderStroke, onOpenAdbCo
 
     var running by remember { mutableStateOf(AndroidAutomation.isServiceRunning()) }
     var enabledInSettings by remember { mutableStateOf(AndroidAutomation.isServiceEnabledInSettings(context)) }
+    var keepAlive by remember { mutableStateOf(AndroidAutomation.keepAlive(context)) }
+    val pm = remember { context.getSystemService(android.os.PowerManager::class.java) }
+    var batteryAllowed by remember { mutableStateOf(pm?.isIgnoringBatteryOptimizations(context.packageName) == true) }
     LaunchedEffect(Unit) {
         while (true) {
             running = AndroidAutomation.isServiceRunning()
             enabledInSettings = AndroidAutomation.isServiceEnabledInSettings(context)
+            batteryAllowed = pm?.isIgnoringBatteryOptimizations(context.packageName) == true
             delay(1000)
         }
     }
@@ -99,6 +105,71 @@ fun AndroidAutomationScreen(cardBg: Color, cardBorder: BorderStroke, onOpenAdbCo
                 Column(Modifier.weight(1f)) {
                     Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     Text(subtitle, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                }
+            }
+        }
+
+        // Keeps the service on: Android turns it off by itself (battery saver, Security app) right after the user
+        // turns it on — the watchdog in AiShubService puts it back while this is on and shell access is ready
+        Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = cardBg), border = cardBorder) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(L.settings.androidAutomation.keepAliveTitle, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Text(L.settings.androidAutomation.keepAliveAbout, fontSize = 11.5.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                }
+                Spacer(Modifier.width(10.dp))
+                Switch(
+                    checked = keepAlive,
+                    onCheckedChange = {
+                        keepAlive = it
+                        AndroidAutomation.setKeepAlive(context, it)
+                    }
+                )
+            }
+        }
+
+        // Battery optimization is what stops the service minutes after it was turned on
+        if (!batteryAllowed) {
+            Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = cardBg), border = cardBorder) {
+                Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(Amber.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Outlined.BatteryFull, null, tint = Amber, modifier = Modifier.size(22.dp))
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(L.settings.androidAutomation.batteryTitle, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        Text(L.settings.androidAutomation.batteryAbout, fontSize = 11.5.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    OutlinedButton(onClick = { AiShubService.requestDisableBatteryOptimizations(context) }) {
+                        Text(L.settings.androidAutomation.batteryAllow, fontSize = 12.sp)
+                    }
+                }
+            }
+        } else {
+            Text(
+                L.settings.androidAutomation.batteryAllowed,
+                fontSize = 11.5.sp, color = QuotaGreen,
+                modifier = Modifier.padding(horizontal = 4.dp)
+            )
+        }
+
+        // Xiaomi's Security app kills the service again unless the app is allow-listed there
+        if (RestrictedSettings.isXiaomi) {
+            Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = cardBg), border = cardBorder) {
+                Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(Amber.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Outlined.Security, null, tint = Amber, modifier = Modifier.size(22.dp))
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(L.settings.androidAutomation.xiaomiAutostartTitle, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        Text(L.settings.androidAutomation.xiaomiAutostartAbout, fontSize = 11.5.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    OutlinedButton(onClick = { RestrictedSettings.openAutostartSettings(context) }) {
+                        Text(L.settings.androidAutomation.xiaomiOpenSecurity, fontSize = 12.sp)
+                    }
                 }
             }
         }
@@ -160,7 +231,11 @@ fun AndroidAutomationScreen(cardBg: Color, cardBorder: BorderStroke, onOpenAdbCo
                     }
                 }
             } else {
-                OutlinedButton(onClick = { AndroidAutomation.openAccessibilitySettings(context) }) { Text(L.settings.androidAutomation.turnOffInAccessibility) }
+                OutlinedButton(onClick = {
+                    // the watchdog would turn the service right back on: give the user a minute to do the off/on dance
+                    AndroidAutomation.pauseKeepAlive(60_000)
+                    AndroidAutomation.openAccessibilitySettings(context)
+                }) { Text(L.settings.androidAutomation.turnOffInAccessibility) }
             }
         }
 
