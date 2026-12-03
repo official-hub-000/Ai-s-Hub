@@ -448,8 +448,9 @@ object X11DesktopManager {
     fun installDesktop() = runTask(Task.DESKTOP) {
         val desktop = _state.value.desktop
         chroot?.let { install ->
-            // KDE takes its recommended parts too: without them the session starts and paints nothing (a black screen)
-            val recommends = if (desktop == Desktop.KDE) "" else "--no-install-recommends "
+            // KDE and Cinnamon take their recommended parts too: without them the session starts and paints
+            // nothing (a black screen)
+            val recommends = if (desktop == Desktop.KDE || desktop == Desktop.CINNAMON) "" else "--no-install-recommends "
             chrootTask(install, L.x11.desktopManager.installingLabelInTheUbuntuChroot(desktop.label),
                 "export DEBIAN_FRONTEND=noninteractive; apt-get update && apt-get install -y $recommends$KEEP_CONFIGS ${ubuntuPackages(desktop)}",
                 asRoot = true, timeoutSeconds = 3600)
@@ -588,6 +589,18 @@ object X11DesktopManager {
                 refreshNow()
                 return@runTask
             }
+            // Cinnamon: the session process stays alive while its shell never comes up (its GL context fails),
+            // which would show a black screen forever — fail with the log instead, like KDE
+            if (desktop == Desktop.CINNAMON && !awaitProcess("cinnamon", SHELL_TIMEOUT_MS)) {
+                val tail = xLogTail()
+                if (tail.isNotEmpty()) {
+                    appendLog(L.x11.desktopManager.endOfLogFile(LOG_FILE))
+                    tail.forEach(::appendLog)
+                }
+                report(L.x11.desktopManager.theDesktopShellNeverStarted(desktop.label) + " " + reasonHint(tail), isError = true)
+                refreshNow()
+                return@runTask
+            }
             appendLog(L.x11.desktopManager.labelRunningOnDisplayDisplay(desktop.label, DISPLAY))
         }
         AndroidAppsBridge.ensureWatching(appContext)
@@ -675,6 +688,19 @@ object X11DesktopManager {
                     tail.forEach(::appendLog)
                 }
                 report(L.x11.desktopManager.labelStoppedRightAfterStartingThe(desktop.label), isError = true)
+                return false
+            }
+            // Cinnamon: same as on Termux — the session process lives while its shell may never come up (its
+            // GL context fails): say so with the session log instead of leaving a black screen
+            if (desktop == Desktop.CINNAMON && !awaitProcess("cinnamon", SHELL_TIMEOUT_MS)) {
+                val shellTail = ChrootSetup.asUser(appContext, install,
+                    "tail -n 40 ~/.cache/aishub-x11-session.log 2>/dev/null").out
+                if (shellTail.isNotEmpty()) {
+                    appendLog(L.x11.desktopManager.endOfCacheAishubX11Session)
+                    shellTail.forEach(::appendLog)
+                }
+                report(L.x11.desktopManager.theDesktopShellNeverStarted(desktop.label), isError = true)
+                refreshNow()
                 return false
             }
         }
@@ -766,8 +792,12 @@ object X11DesktopManager {
 
     /** Whether the chroot's user runs [session] (procps' pgrep; without it, assumed running). */
     private suspend fun chrootSessionRunning(install: ChrootInstall, session: String): Boolean {
+        // pgrep -x refuses patterns longer than 15 characters (cinnamon-session is 16 and never matches), so the
+        // truncated name that /proc/<pid>/comm actually holds is tried too
         val r = ChrootSetup.asUser(appContext, install,
-            "if command -v pgrep >/dev/null 2>&1; then pgrep -u \$(id -u) -x $session >/dev/null && echo yes || echo no; else echo yes; fi")
+            "if command -v pgrep >/dev/null 2>&1; then " +
+                "{ pgrep -u \$(id -u) -x $session >/dev/null || pgrep -u \$(id -u) -x \$(printf %.15s $session) >/dev/null; } " +
+                "&& echo yes || echo no; else echo yes; fi")
         return r.out.lastOrNull()?.trim() == "yes"
     }
 

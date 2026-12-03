@@ -322,6 +322,19 @@ object DesktopExtras {
                     "(command -v openbox >/dev/null 2>&1 && exec openbox >/dev/null 2>&1) & exec plasmashell; fi; " +
                     "exec startplasma-x11"
             )
+        // Cinnamon: its shell paints nothing on GPU drivers — Clutter/muffin's GL context fails on Turnip+Zink
+        // (termux-packages#26772) — and without the session identity nemo-desktop drops into its "default
+        // behavior": a black background with only volume icons (termux-packages#25773). Give it the identity
+        // and force Mesa's software path even when the GPU environment is active.
+        X11DesktopManager.Desktop.CINNAMON ->
+            "exec dbus-launch --exit-with-session sh -c " + q(
+                "export XDG_CURRENT_DESKTOP=X-Cinnamon XDG_SESSION_DESKTOP=cinnamon DESKTOP_SESSION=cinnamon " +
+                    "XDG_SESSION_TYPE=x11; " +
+                    "export LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe MESA_LOADER_DRIVER_OVERRIDE=swrast " +
+                    "MESA_GL_VERSION_OVERRIDE=4.5; " +
+                    "unset VK_ICD_FILENAMES TU_DEBUG ZINK_DESCRIPTORS MESA_VK_WSI_PRESENT_MODE MESA_NO_ERROR; " +
+                    "exec ${desktop.sessionBinary}"
+            )
         else -> "exec dbus-launch --exit-with-session ${desktop.sessionBinary}"
     }
 
