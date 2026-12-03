@@ -76,17 +76,20 @@ object FreeNoKeyProviders {
     val ALL = listOf(KILO)
 
     /** Bumped when [ALL] changes: the app then sets the keyless gateways up again once (adds, refreshes, retires). */
-    const val VERSION = 3
+    const val VERSION = 4
 
     /**
      * Keyless gateways the app added before that do not work in an OpenCode chat: Pollinations' free API takes at most
      * 16,000 characters, less than OpenCode's prompt and tools; LLM7's free allowance, shared by everyone, is used up most
      * of the time ("Your free token allowance has been reached"); OVHcloud's anonymous sandbox timed out on every model
-     * in a real agent chat (2 requests a minute, so a turn with tools never finished).
+     * in a real agent chat (2 requests a minute, so a turn with tools never finished). CommandCode now requires an active
+     * plan or a credit balance ("API keys need an active Command Code plan or a credit balance"), and Mistral's free API
+     * mode ended 2026-11-05 (free keys answer 402; Codestral itself retires 2026-12-31).
      */
     private val RETIRED = listOf(
         "https://text.pollinations.ai/openai", "https://api.llm7.io/v1",
-        "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1"
+        "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1",
+        "https://api.commandcode.ai/provider/v1", "https://codestral.mistral.ai/v1"
     )
 
     fun isRetired(p: OpenCodeCustomProvider): Boolean = RETIRED.any { p.base_url.trimEnd('/').equals(it, ignoreCase = true) }
@@ -116,10 +119,9 @@ object FreeNoKeyProviders {
         "deepseek-v4.1-flash:free",
         "deepseek-v4-flash:free",
         "@cf/openai/gpt-oss-120b",
-        "glm-4-7-flash:free",
-        "nemotron-3-ultra-550b-a55b:free",
-        "codestral-latest"
-    )
+            "glm-4-7-flash:free",
+            "nemotron-3-ultra-550b-a55b:free"
+        )
 
     fun saved(list: List<OpenCodeCustomProvider>, p: Preset): OpenCodeCustomProvider? =
         list.firstOrNull { p.matches(it.base_url) }
@@ -262,9 +264,6 @@ object FreeNoKeyProviders {
                 m("@cf/meta/llama-4-scout-17b-16e-instruct", "Llama 4 Scout (free daily allowance)", 131_000),
                 m("@cf/openai/gpt-oss-20b", "GPT-OSS 20B (free daily allowance)", 128_000, reasoning = true)
             ), onlyListed = true, needsAccount = true),
-        keyed("codestral", "Mistral Codestral Free", "https://codestral.mistral.ai/v1", "https://console.mistral.ai/codestral", listOf(
-            m("codestral-latest", "Codestral (free)")
-        ), onlyListed = true),
         keyed("cohere", "Cohere Free trial", "https://api.cohere.ai/compatibility/v1", "https://dashboard.cohere.com/api-keys", listOf(
             m("command-a-plus-05-2026", "Command A+ (free trial key)"),
             m("north-mini-code-1-0", "North Mini Code (free trial key)"),
@@ -275,8 +274,7 @@ object FreeNoKeyProviders {
             m("nemotron-3-ultra-550b-a55b:free", "NVIDIA Nemotron 3 Ultra (free)", 1_000_000),
             m("glm-4.5-flash:free", "GLM 4.5 Flash (free)", 128_000),
             m("gemma-4-31b-it:free", "Gemma 4 31B (free)"),
-            m("step-3.7-flash:free", "Step 3.7 Flash (free)"),
-            m("codestral-latest:free", "Codestral (free)")
+            m("step-3.7-flash:free", "Step 3.7 Flash (free)")
         ), onlyListed = true),
         keyed("kenari", "Kenari Free", "https://kenari.id/v1", "https://kenari.id", listOf(
             m("glm-4-7-flash:free", "GLM-4.7 Flash (free)", 200_000),
@@ -294,10 +292,6 @@ object FreeNoKeyProviders {
         keyed("bothub", "Bothub Free", "https://openai.bothub.ru/v1", "https://bothub.ru", listOf(
             m("nemotron-3-ultra-550b-a55b:free", "NVIDIA Nemotron 3 Ultra (free)", 1_000_000),
             m("gemma-4-31b-it:free", "Gemma 4 31B (free)")
-        )),
-        keyed("commandcode", "CommandCode Free", "https://api.commandcode.ai/provider/v1", "https://commandcode.ai", listOf(
-            m("stealth/glyph-cluster:free", "Glyph Cluster (free)"),
-            m("recursive/flint-v1.0:free", "Recursive Flint (free)", 262_000)
         ))
     )
 }

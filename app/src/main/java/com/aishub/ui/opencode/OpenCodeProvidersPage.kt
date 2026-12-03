@@ -769,13 +769,12 @@ private fun freeKeyHint(id: String): String = when (id) {
     "zenmux" -> L.opencode.providers.freeKeyZenmux
     "tokenrouter" -> L.opencode.providers.freeKeyTokenrouter
     "cloudflare" -> L.opencode.providers.freeKeyCloudflare
-    "codestral" -> L.opencode.providers.freeKeyCodestral
     "cohere" -> L.opencode.providers.freeKeyCohere
     "unorouter" -> L.opencode.providers.freeKeyUnorouter
     "kenari" -> L.opencode.providers.freeKeyKenari
     "tokenharbor" -> L.opencode.providers.freeKeyTokenharbor
     "bothub" -> L.opencode.providers.freeKeyBothub
-    else -> L.opencode.providers.freeKeyCommandcode
+    else -> L.opencode.providers.freeKeyOther
 }
 
 /**
