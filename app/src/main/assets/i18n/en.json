@@ -509,6 +509,7 @@
     "agent.openCodeChatBackend.couldNotStartTheOpencodeChat": "Could not start the OpenCode chat",
     "agent.openCodeChatBackend.opencodeDidNotRunSlashname": "OpenCode did not run /{slashName}",
     "agent.openCodeChatBackend.opencodeDidNotTakeTheMessage": "OpenCode did not take the message",
+    "agent.openCodeChatBackend.serverLogLines": "Server log:\n{log}",
     "agent.openCodeChatBackend.theModel": "the model",
     "agent.openCodeChatBackend.waitingForTheModelToAnswer": "Waiting for the model to answer… {value} s",
     "agent.openCodeChatBackend.compactingTheConversation": "Compacting the conversation…",

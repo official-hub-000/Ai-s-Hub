@@ -23,6 +23,12 @@ import java.util.concurrent.TimeUnit
 /** OpenCode is turned off on the bridge, or the bridge has no OpenCode support yet. */
 class OpenCodeUnavailableException(message: String, val disabled: Boolean = false, val outdated: Boolean = false) : Exception(message)
 
+/**
+ * A non-2xx answer from OpenCode: its own message, the HTTP code, and the server's error ref (the `err_…` it logs
+ * with the cause) when the body carried one — a crashed handler answers with a500 and that ref, nothing else.
+ */
+class OpenCodeApiException(message: String, val code: Int, val ref: String? = null) : Exception(message)
+
 @Serializable
 data class OpenCodeStatus(
     val success: Boolean = false,
@@ -119,10 +125,9 @@ class OpenCodeBridgeClient(private val bridge: AgyBridgeService = AgyBridgeServi
                 throw OpenCodeUnavailableException("The server was started with OpenCode turned off. Restart it to use OpenCode.", disabled = true)
             }
             if (!resp.isSuccessful) {
-                val msg = runCatching { OpenCodeJson.parseToJsonElement(text).obj() }.getOrNull()
-                    ?.let { it.str("error") ?: it.str("message") }
-                    ?: text.trim().take(200)
-                error(msg.ifBlank { "HTTP ${resp.code}" })
+                val obj = runCatching { OpenCodeJson.parseToJsonElement(text).obj() }.getOrNull()
+                val msg = obj?.let { it.str("error") ?: it.str("message") } ?: text.trim().take(200)
+                throw OpenCodeApiException(msg.ifBlank { "HTTP ${resp.code}" }, resp.code, obj?.str("ref"))
             }
             text
         }
