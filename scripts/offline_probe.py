@@ -374,7 +374,6 @@ FCC = [
     ("Kenari", "https://kenari.id/v1", ["glm-4-7-flash:free"]),
     ("TokenHarbor", "https://tokenharbor.ai/v1", ["deepseek-v4-flash:free"]),
     ("Bothub", "https://openai.bothub.ru/v1", ["gemma-4-31b-it:free"]),
-    ("CommandCode", "https://api.commandcode.ai/provider/v1", ["stealth/glyph-cluster:free"]),
     ("InferAll", "https://api.inferall.ai/v1", ["z-ai/glm-5.3-flash"]),
     ("Agnes", "https://apihub.agnes-ai.com/v1", ["agnes-3.0-flash"]),
     ("OpenRouter", "https://openrouter.ai/api/v1", ["openrouter/free"]),
