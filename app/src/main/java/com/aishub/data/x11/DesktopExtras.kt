@@ -305,14 +305,19 @@ object DesktopExtras {
     private fun q(v: String) = ChrootSetup.quote(v)
 
     /**
-     * The line that starts [desktop]'s session. KDE: plasmashell is restarted once (it often paints nothing at first),
-     * and when kwin's own binary cannot even load (a broken Qt/lib on some installs — the screen would stay black)
-     * the shell runs under openbox instead of startplasma-x11, so the desktop still paints.
+     * The line that starts [desktop]'s session. KDE: plasmashell is restarted once (it often paints nothing at first);
+     * when kwin's own binary cannot even load (a broken Qt/lib — the screen would stay black) the shell runs under
+     * openbox instead of startplasma-x11; and a watchdog fires when nothing came up after a minute — the usual cause
+     * is a hung or corrupt ksycoca cache from an earlier failed attempt — it clears the caches and starts plasmashell
+     * under openbox directly, so a stuck session recovers on its own instead of showing a black screen forever.
      */
     private fun sessionExec(desktop: X11DesktopManager.Desktop): String = when (desktop) {
         X11DesktopManager.Desktop.KDE ->
             "exec dbus-launch --exit-with-session sh -c " + q(
                 "(sleep 5 && pkill -9 plasmashell && plasmashell >/dev/null 2>&1) & " +
+                    "(sleep 60; grep -q -e '/'plasmashell -e '^plasmashell' /proc/[0-9]*/cmdline 2>/dev/null || { " +
+                    "pkill kbuildsycoca; rm -f ~/.cache/ksycoca*; " +
+                    "(command -v openbox >/dev/null 2>&1 && openbox >/dev/null 2>&1) & plasmashell; }) & " +
                     "if command -v kwin_x11 >/dev/null 2>&1 && ! kwin_x11 --version >/dev/null 2>&1; then " +
                     "(command -v openbox >/dev/null 2>&1 && exec openbox >/dev/null 2>&1) & exec plasmashell; fi; " +
                     "exec startplasma-x11"

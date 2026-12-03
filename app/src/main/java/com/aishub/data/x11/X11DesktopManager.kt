@@ -91,8 +91,9 @@ object X11DesktopManager {
     /** After that, how long the desktop must keep running: when its session fails, termux-x11 stops within about a second. */
     private const val SETTLE_MS = 3_000L
 
-    /** How long Start waits for KDE's plasmashell: the X server can be up while the shell never comes up (black screen). */
-    private const val SHELL_TIMEOUT_MS = 30_000L
+    /** How long Start waits for KDE's plasmashell: the X server can be up while the shell never comes up (black screen).
+     * Longer than the session script's own 60-second rescue, so a rescued shell is seen before this gives up. */
+    private const val SHELL_TIMEOUT_MS = 90_000L
 
     /** Lines of the X server's log that mean it stopped because something failed. */
     private val FAILURE_LINE = Regex(
@@ -310,11 +311,11 @@ object X11DesktopManager {
     }
 
     /** The last lines of the X server's log (it grows while a desktop runs, so only its end is read). */
-    private fun xLogTail(maxLines: Int = 20): List<String> {
+    private fun xLogTail(maxLines: Int = 60): List<String> {
         val file = if (chroot != null) File(x11Dir, LOG_FILE) else File(LocalEnvironmentManager.getTmpDir(appContext), LOG_FILE)
         val text = runCatching {
             java.io.RandomAccessFile(file, "r").use { raf ->
-                val from = (raf.length() - 16 * 1024).coerceAtLeast(0)
+                val from = (raf.length() - 64 * 1024).coerceAtLeast(0)
                 val bytes = ByteArray((raf.length() - from).toInt())
                 raf.seek(from)
                 raf.readFully(bytes)
