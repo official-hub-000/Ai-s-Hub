@@ -208,6 +208,7 @@ fun X11DesktopScreen(cardBg: Color, cardBorder: BorderStroke, onOpenAdbConnect: 
                     Desktop.LXQT -> L.settings.x11Desktop.lxqtIsALightQtDesktop
                     Desktop.MATE -> "MATE is the classic GNOME 2 style desktop: simple menus, light on memory. "
                     Desktop.KDE -> "KDE Plasma is the most complete desktop, with many settings and effects. It is the heaviest: best on phones with 8 GB of memory or more. "
+                    Desktop.CINNAMON -> L.settings.x11Desktop.cinnamonIsAFullTraditionalDesktop
                 } + if (state.chroot) L.settings.x11Desktop.itComesFromUbuntuAptAnd else L.settings.x11Desktop.itComesFromX11RepoAnd
             )
             var deleteConfirm by remember { mutableStateOf(false) }

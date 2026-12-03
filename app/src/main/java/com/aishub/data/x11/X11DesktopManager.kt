@@ -109,7 +109,9 @@ object X11DesktopManager {
         LXQT("LXQt", "lxqt qterminal pcmanfm-qt featherpad", "startlxqt"),
         MATE("MATE", "mate mate-terminal", "mate-session"),
         // openbox: the fallback window manager when kwin cannot start (its binary fails to load on some installs)
-        KDE("KDE Plasma", "plasma-desktop konsole dolphin openbox", "startplasma-x11");
+        KDE("KDE Plasma", "plasma-desktop konsole dolphin openbox", "startplasma-x11"),
+        // Cinnamon: a full desktop that does not use KDE's stack (kwin/kded/ksycoca) — the alternative when Plasma does not run
+        CINNAMON("Cinnamon", "cinnamon cinnamon-session", "cinnamon-session");
 
         val startCommand: String get() = "dbus-launch --exit-with-session $sessionBinary"
     }
@@ -437,6 +439,7 @@ object X11DesktopManager {
         Desktop.LXQT -> "lxqt-core openbox qterminal pcmanfm-qt featherpad"
         Desktop.MATE -> "mate-desktop-environment-core mate-terminal"
         Desktop.KDE -> "kde-plasma-desktop konsole dolphin openbox"
+        Desktop.CINNAMON -> "cinnamon cinnamon-session"
     }
 
     private fun ubuntuPackages(desktop: Desktop): String =
