@@ -2,7 +2,12 @@ package com.aishub.ui.components
 
 import android.content.Context
 import android.content.SharedPreferences
-import android.view.Choreographer
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.StartOffset
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -10,11 +15,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -487,40 +490,6 @@ fun DrawScope.drawIconEffects(m: IconMotion, p: Float, tint: Color) {
     }
 }
 
-/**
- * One clock for every animated icon: a single frame loop advances it, and each icon turns it into its own loop
- * position — instead of each icon running its own infinite animation (a page full of icons used to mean dozens of
- * animation coroutines; now it is one frame callback and a modulo per icon, read only while drawing).
- */
-private object IconMotionTicker {
-    /** Frame time in ms: each icon derives its loop position from it ([rememberIconMotionPhase]). */
-    val ms = mutableLongStateOf(0L)
-    private var refs = 0
-    private val choreographer by lazy { Choreographer.getInstance() }
-    private val frame = object : Choreographer.FrameCallback {
-        override fun doFrame(frameTimeNanos: Long) {
-            ms.longValue = frameTimeNanos / 1_000_000L
-            // while any icon is composed: keep asking for frames (none arrive while the app has no window)
-            if (refs > 0) choreographer.postFrameCallback(this)
-        }
-    }
-
-    /** An icon started animating: start the clock when the first one appears. */
-    fun retain() {
-        refs++
-        if (refs == 1) choreographer.postFrameCallback(frame)
-    }
-
-    /** An icon left composition: stop the clock when the last one is gone. */
-    fun release() {
-        refs--
-        if (refs <= 0) {
-            refs = 0
-            choreographer.removeFrameCallback(frame)
-        }
-    }
-}
-
 /** The loop position for an animated icon (0..1), or null when animation is off or the move is NONE. */
 @Composable
 fun rememberIconMotionPhase(motion: IconMotion, seed: String, enabled: Boolean = true): State<Float>? {
@@ -528,17 +497,13 @@ fun rememberIconMotionPhase(motion: IconMotion, seed: String, enabled: Boolean =
     if (!on || !enabled || motion == IconMotion.NONE) return null
     val period = periodOf(motion)
     val offset = remember(seed, period) { (seed.hashCode().toLong() and 0x7fffffff).toInt() % period }
-    DisposableEffect(Unit) {
-        IconMotionTicker.retain()
-        onDispose { IconMotionTicker.release() }
-    }
-    // read straight from the shared clock in the draw/layer blocks: only those redraw each frame, nothing recomposes
-    return remember(period, offset) {
-        object : State<Float> {
-            override val value: Float
-                get() = ((IconMotionTicker.ms.longValue + offset) % period).toFloat() / period
-        }
-    }
+    val t = rememberInfiniteTransition(label = "icon-$seed")
+    return t.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(period, easing = LinearEasing), initialStartOffset = StartOffset(offset)),
+        label = "icon-phase"
+    )
 }
 
 /** Modifier that animates any icon/content with [motion] (no-op while animated icons are off). */
