@@ -86,7 +86,7 @@ class AiShubApplication : Application(), coil.ImageLoaderFactory {
         val authPreferences = com.aishub.data.preferences.AuthPreferences(this)
         // and the four SSH settings a Run start reads on the main thread, off it: the first read of the file is disk I/O
         Thread {
-            kotlinx.coroutines.runCatching {
+            runCatching {
                 kotlinx.coroutines.runBlocking { authPreferences.termuxSshConfigOnce() }
             }
         }.start()
