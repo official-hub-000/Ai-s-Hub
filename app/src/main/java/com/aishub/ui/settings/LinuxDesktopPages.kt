@@ -357,7 +357,10 @@ private fun FeaturedTab(env: RowEnv, cardBg: Color, cardBorder: BorderStroke) {
             }
         }
         for (category in LinuxAppCatalog.Category.entries.filter { filter == "ALL" || filter == it.name }) {
-            val apps = LinuxAppCatalog.APPS.filter { it.category == category && !(freeOnly && it.isPaid) }
+            // remembered: recomposing this screen (a chip, the switch, busy state) must not re-filter the whole catalog
+            val apps = remember(category, freeOnly) {
+                LinuxAppCatalog.APPS.filter { it.category == category && !(freeOnly && it.isPaid) }
+            }
             Text(category.label, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(top = 4.dp).semantics { heading() })
             when (category) {
@@ -456,8 +459,8 @@ private fun BrowseTab(env: RowEnv, cardBg: Color, cardBorder: BorderStroke) {
                 for (name in alt.apps) LinuxAppCatalog.named(name)?.let { CatalogRow(it, env) }
             }
         }
-        val shownByAlternatives = alternatives.flatMap { it.apps }.toSet()
-        val fromCatalog = catalog.filter { it.name !in shownByAlternatives }
+        val shownByAlternatives = remember(alternatives) { alternatives.flatMap { it.apps }.toSet() }
+        val fromCatalog = remember(catalog, shownByAlternatives) { catalog.filter { it.name !in shownByAlternatives } }
         if (fromCatalog.isNotEmpty()) {
             Text("From the catalog", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
             PageCard(cardBg, cardBorder) { for (app in fromCatalog.take(30)) CatalogRow(app, env) }
@@ -481,7 +484,7 @@ private fun BrowseTab(env: RowEnv, cardBg: Color, cardBorder: BorderStroke) {
 @Composable
 private fun InstalledTab(env: RowEnv, cardBg: Color, cardBorder: BorderStroke) {
     val s = env.s
-    val webApps = LinuxAppCatalog.APPS.filter { it.isWeb && it.id in s.webApps }
+    val webApps = remember(s.webApps) { LinuxAppCatalog.APPS.filter { it.isWeb && it.id in s.webApps } }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (s.installedLoading && s.installedApps.isEmpty()) LinearProgressIndicator(Modifier.fillMaxWidth().clip(CircleShape))
         if (!s.installedLoading && s.installedApps.isEmpty() && webApps.isEmpty()) Hint("No desktop apps installed yet.")
@@ -646,8 +649,11 @@ fun AndroidOnDesktopScreen(cardBg: Color, cardBorder: BorderStroke) {
             if (list == null) {
                 LinearProgressIndicator(Modifier.fillMaxWidth().clip(CircleShape))
             } else {
-                val shown = list.filter { filter.isBlank() || it.label.contains(filter, true) || it.pkg.contains(filter, true) }
-                    .sortedBy { it.pkg !in pinned }
+                // remembered: only a keystroke or a pin change re-filters, not every recomposition of this screen
+                val shown = remember(list, filter, pinned) {
+                    list.filter { filter.isBlank() || it.label.contains(filter, true) || it.pkg.contains(filter, true) }
+                        .sortedBy { it.pkg !in pinned }
+                }
                 shown.take(150).forEach { app ->
                     val on = app.pkg in pinned
                     Row(

@@ -902,7 +902,7 @@ private fun FreeKeyGatewaysCard(backend: OpenCodeChatBackend) {
 }
 
 /**
- * Free AI with no account and no key: one tap adds a keyless gateway (Kilo, OVHcloud) with its free models as a custom
+ * Free AI with no account and no key: one tap adds the keyless gateway (Kilo) with its free models as a custom
  * provider, and they show in the model list right away.
  */
 @Composable
@@ -937,7 +937,6 @@ private fun NoSignUpFreeCard(backend: OpenCodeChatBackend) {
                     Text(
                         when (preset.id) {
                             "kilo" -> L.opencode.providers.noSignUpKilo
-                            "ovh" -> L.opencode.providers.noSignUpOvh
                             else -> L.opencode.providers.noSignUpLlm7
                         } +
                             (added?.let { " · " + L.opencode.providers.noSignUpModels(it.models.size) } ?: ""),

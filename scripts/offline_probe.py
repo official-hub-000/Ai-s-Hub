@@ -44,7 +44,6 @@ def http(method, url, body=None, headers=None, timeout=60, auth=None):
 FREE = [
     ("Kilo", "https://api.kilo.ai/api/gateway", ["kilo-auto/free"]),
     ("LLM7", "https://api.llm7.io/v1", ["gpt-oss:20b", "gemma-3-27b", "mistral-Nemo-Instruct-2407"]),
-    ("OVH sandbox", "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1", ["Qwen3.5-397B-A17B"]),
     ("Pollinations", "https://text.pollinations.ai/openai", ["openai"]),
 ]
 
@@ -265,13 +264,6 @@ def agentfree():
         i = m.get("id", "").lower()
         if (i.endswith(":free") or i.endswith("-free") or i.endswith("/free") or i.startswith("stealth/")) and "lyria" not in i and not i.startswith("scaledown/"):
             kilo.append((m["id"], int(m.get("context_length") or 128000)))
-    ovh = []
-    st, body = http("GET", "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/models", timeout=30)
-    import re
-    bad = re.compile(r"(?i)(embed|bge-|tts|whisper|diffusion|guard|translate|summarise|clef|solaria)")
-    for m in json.loads(body).get("data", []) if st == 200 else []:
-        if not bad.search(m.get("id", "")):
-            ovh.append((m["id"], int(m.get("context_length") or m.get("max_model_len") or 32768)))
 
     def models(lst):
         return {mid: {"name": mid, "limit": {"context": ctx}, "capabilities": {"tools": True, "input": ["text"], "output": ["text"]}} for mid, ctx in lst}
@@ -281,8 +273,6 @@ def agentfree():
         "providers": {
             "kilo-free": {"name": "Kilo", "package": "@opencode/ai/providers/openai-compatible",
                           "settings": {"baseURL": "https://api.kilo.ai/api/gateway"}, "models": models(kilo)},
-            "ovh-free": {"name": "OVH", "package": "@opencode/ai/providers/openai-compatible",
-                         "settings": {"baseURL": "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1"}, "models": models(ovh)},
             "lmstudio": {"settings": {"baseURL": ""}},
         },
         "disabled_providers": ["lmstudio"],
@@ -359,7 +349,6 @@ def agentfree():
             time.sleep(gap)
 
     threads = [threading.Thread(target=seq, args=("kilo-free", kilo, 1)),
-               threading.Thread(target=seq, args=("ovh-free", ovh, 30)),
                threading.Thread(target=seq, args=("opencode", zen[:2], 1))]
     for t in threads:
         t.start()

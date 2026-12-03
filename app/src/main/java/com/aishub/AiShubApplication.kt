@@ -83,7 +83,13 @@ class AiShubApplication : Application(), coil.ImageLoaderFactory {
         // Settings → Appearance → Animated icons
         com.aishub.ui.components.IconMotionPrefs.init(this)
         // loads the saved server addresses, Remote mode and the SSH key into memory before anything connects
-        com.aishub.data.preferences.AuthPreferences(this)
+        val authPreferences = com.aishub.data.preferences.AuthPreferences(this)
+        // and the four SSH settings a Run start reads on the main thread, off it: the first read of the file is disk I/O
+        Thread {
+            kotlinx.coroutines.runCatching {
+                kotlinx.coroutines.runBlocking { authPreferences.termuxSshConfigOnce() }
+            }
+        }.start()
         // where chat pictures that arrive as data are kept as files (its trim runs in the background)
         com.aishub.data.media.InlineMediaStore.init(this)
         // the chosen light / dark themes and the custom ones, before the first screen draws

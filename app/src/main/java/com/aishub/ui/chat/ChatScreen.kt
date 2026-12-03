@@ -169,14 +169,14 @@ private fun FollowTail(
     }
 }
 
-/** How often the chat screen takes message updates while the newest message is off screen (see [pacedMessages]). */
+/** How often the chat screen takes message updates (see [pacedMessages]). */
 private const val MESSAGE_PACE_MS = 250L
 
 /**
- * The messages for the chat screen. While [slow] (no row of the newest message is on screen: the user reads older
- * messages while a reply may be streaming), updates are passed on at most every [MESSAGE_PACE_MS], always the newest
- * one: the screen and its list rebuild a few times a second instead of on every streamed word. Passed on at once:
- * every update when not [slow], the first list, another chat's list, a list that got shorter or emptied (edit,
+ * The messages for the chat screen. Updates are passed on at most every [MESSAGE_PACE_MS], always the newest one:
+ * the screen and its list rebuild a few times a second instead of on every streamed word — whether the newest message
+ * is on screen or [slow] (no row of the newest message is on screen: the user reads older messages while a reply may
+ * be streaming). Passed on at once: the first list, another chat's list, a list that got shorter or emptied (edit,
  * rewind, reload), and the newest list the moment [slow] ends. Nothing is ever dropped: the last update always
  * arrives, at most [MESSAGE_PACE_MS] late.
  */
@@ -205,7 +205,7 @@ private fun pacedMessages(
     }
     source.collect { list ->
         val last = sent
-        val urgent = last == null || !slow() || list.isEmpty() || last.isEmpty() || list.size < last.size ||
+        val urgent = last == null || list.isEmpty() || last.isEmpty() || list.size < last.size ||
             list.first().conversationId != last.first().conversationId
         val wait = MESSAGE_PACE_MS - (android.os.SystemClock.uptimeMillis() - sentAt)
         if (urgent || wait <= 0) {

@@ -7,6 +7,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 private val Context.dataStore by preferencesDataStore(name = "auth_prefs")
@@ -567,6 +568,23 @@ class AuthPreferences(private val context: Context) {
     val termuxSshPort: Flow<Int> = context.dataStore.data.map { pcOverride?.sshPort ?: it[TERMUX_SSH_PORT]?.toIntOrNull() ?: 8022 }
     val termuxSshUser: Flow<String> = context.dataStore.data.map { pcOverride?.user ?: it[TERMUX_SSH_USER] ?: "root" }
     val termuxSshPass: Flow<String> = context.dataStore.data.map { if (pcOverride != null) "" else it[TERMUX_SSH_PASS] ?: "root" }
+
+    data class SshConfig(val host: String, val port: Int, val user: String, val pass: String)
+
+    /**
+     * The four SSH settings in one read: a Run start reads them on the main thread, so it must not collect four flows
+     * (the first read of the preferences file is disk I/O). Warmed once at app start, off the main thread.
+     */
+    suspend fun termuxSshConfigOnce(): SshConfig {
+        val p = context.dataStore.data.first()
+        val o = pcOverride
+        return SshConfig(
+            host = o?.host ?: p[TERMUX_SSH_HOST] ?: "127.0.0.1",
+            port = o?.sshPort ?: p[TERMUX_SSH_PORT]?.toIntOrNull() ?: 8022,
+            user = o?.user ?: p[TERMUX_SSH_USER] ?: "root",
+            pass = if (o != null) "" else p[TERMUX_SSH_PASS] ?: "root"
+        )
+    }
     val isTerminalToolEnabled: Flow<Boolean> = context.dataStore.data.map { it[IS_TERMINAL_TOOL_ENABLED] ?: false }
     val isAutoExecuteTerminal: Flow<Boolean> = context.dataStore.data.map { it[AUTO_EXECUTE_TERMINAL] ?: true }
 

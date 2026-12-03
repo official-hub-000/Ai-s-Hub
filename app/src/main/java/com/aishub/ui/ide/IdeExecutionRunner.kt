@@ -39,7 +39,6 @@ import com.termux.terminal.TerminalSession
 import com.termux.view.TerminalView
 import com.termux.view.TerminalViewClient
 import java.util.UUID
-import kotlinx.coroutines.flow.first
 import com.aishub.i18n.L
 
 data class IdeExecutionRequest(
@@ -81,12 +80,8 @@ fun IdeExecutionRunnerSheet(
         val wrappedCmd = "echo -e \"\\033[1;32m▶ $escapedCmd\\033[0m\"; $displayCmd"
         if (remoteRun) {
             val prefs = com.aishub.data.preferences.AuthPreferences(context)
-            val (host, port, user, pass) = kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) {
-                listOf(
-                    prefs.termuxSshHost.first(), prefs.termuxSshPort.first().toString(),
-                    prefs.termuxSshUser.first(), prefs.termuxSshPass.first()
-                )
-            }
+            // one read of all four settings: this runs while composing, on the main thread
+            val ssh = kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) { prefs.termuxSshConfigOnce() }
             val dir = request.workingDir?.takeIf { it.isNotBlank() }
             val cdPart = if (dir != null) "cd '" + dir.replace("'", "'\\''") + "' 2>/dev/null; " else ""
             LocalPtySession(
@@ -94,10 +89,10 @@ fun IdeExecutionRunnerSheet(
                 initialTitle = request.profileName,
                 context = context,
                 isSsh = true,
-                sshHost = host,
-                sshPort = port.toIntOrNull() ?: 22,
-                sshUser = user,
-                sshPass = pass,
+                sshHost = ssh.host,
+                sshPort = ssh.port,
+                sshUser = ssh.user,
+                sshPass = ssh.pass,
                 tmuxSessionName = runSessionName,
                 initialCommand = cdPart + wrappedCmd
             )

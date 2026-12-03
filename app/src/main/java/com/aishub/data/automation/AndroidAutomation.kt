@@ -13,6 +13,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
+import android.os.SystemClock
 import android.provider.Settings
 import android.util.Base64
 import android.util.DisplayMetrics
@@ -87,10 +88,93 @@ object AndroidAutomation {
         DeviceAccess.shell("settings put secure enabled_accessibility_services ${services.joinToString(":")}")
         DeviceAccess.shell("settings put secure accessibility_enabled 1")
         repeat(20) {
-            if (isServiceRunning()) return Result.success(Unit)
+            if (isServiceRunning()) { markEnabledOnce(context); return Result.success(Unit) }
             delay(250)
         }
-        return if (isServiceEnabledInSettings(context)) Result.success(Unit) else Result.failure(IllegalStateException("Android didn't accept the change"))
+        return if (isServiceEnabledInSettings(context)) {
+            markEnabledOnce(context)
+            Result.success(Unit)
+        } else Result.failure(IllegalStateException("Android didn't accept the change"))
+    }
+
+    // ---------------- keep-alive ----------------
+    // Android (battery killer, the maker's Security app) turns the service off by itself shortly after the user turns
+    // it on. The watchdog below puts it back — only for a service the user has actually turned on, and only while
+    // Settings → Android Automation's "Keep it on" switch says so (shell access is needed to write the setting).
+
+    private fun keepAlivePrefs(context: Context) =
+        context.applicationContext.getSharedPreferences("android_automation", Context.MODE_PRIVATE)
+
+    /** Whether the watchdog may turn the service back on (on by default; the switch in Settings → Android Automation). */
+    fun keepAlive(context: Context): Boolean = keepAlivePrefs(context).getBoolean("keep_alive", true)
+
+    fun setKeepAlive(context: Context, on: Boolean) {
+        keepAlivePrefs(context).edit().putBoolean("keep_alive", on).apply()
+    }
+
+    /** Set the first time the service is on: the watchdog never turns it on for the first time, only keeps it on. */
+    private fun markEnabledOnce(context: Context) {
+        val p = keepAlivePrefs(context)
+        if (!p.getBoolean("enabled_once", false)) p.edit().putBoolean("enabled_once", true).apply()
+    }
+
+    private fun enabledOnce(context: Context): Boolean = keepAlivePrefs(context).getBoolean("enabled_once", false)
+
+    /** The watchdog holds off for this long after the user goes to turn the service off by hand (off/on dance). */
+    @Volatile
+    private var pausedUntilMs = 0L
+
+    fun pauseKeepAlive(ms: Long) {
+        pausedUntilMs = SystemClock.elapsedRealtime() + ms
+    }
+
+    /** When the setting says on but Android stopped running the service: the first tick that noticed, for the grace period. */
+    @Volatile
+    private var deadSinceMs = 0L
+
+    @Volatile
+    private var ticking = false
+
+    /**
+     * One watchdog check, safe to call every few seconds: turns the service back on when Android turned the setting
+     * off, and rebinds it (off, then on) when the setting is on but Android isn't running it — the two ways it
+     * "turns itself off" after the user turns it on. Healthy costs two reads; only a broken state touches the shell.
+     */
+    suspend fun keepAliveTick(context: Context) {
+        if (!keepAlive(context) || ticking) return
+        if (SystemClock.elapsedRealtime() < pausedUntilMs) return
+        val enabled = isServiceEnabledInSettings(context)
+        if (enabled) markEnabledOnce(context)
+        else if (!enabledOnce(context)) return // never on: the watchdog only keeps, never starts
+        if (enabled && isServiceRunning()) { deadSinceMs = 0L; return }
+        if (DeviceAccess.notReadyMessage() != null) return // broken, but no shell access to fix it with
+        ticking = true
+        try {
+            if (!enabled) {
+                // the setting itself went off (battery killer, OEM): put the service back
+                enableViaShell(context)
+                return
+            }
+            // on but not running: give Android a few seconds to bind it by itself, then toggle it off and on
+            val now = SystemClock.elapsedRealtime()
+            if (deadSinceMs == 0L) { deadSinceMs = now; return }
+            if (now - deadSinceMs < 10_000) return
+            deadSinceMs = 0L
+            rebindViaShell(context)
+        } finally {
+            ticking = false
+        }
+    }
+
+    /** Off, wait, on: what the user would do by hand when the service is on but Android isn't running it. */
+    private suspend fun rebindViaShell(context: Context): Result<Unit> {
+        val name = component(context).flattenToString()
+        val read = DeviceAccess.shell("settings get secure enabled_accessibility_services")
+        if (read.exitCode != 0) return Result.failure(IllegalStateException(read.output.trim().ifBlank { "settings get failed" }))
+        val others = read.output.trim().split(':').filter { it.isNotBlank() && it != "null" && !it.equals(name, true) }
+        DeviceAccess.shell("settings put secure enabled_accessibility_services ${others.joinToString(":")}")
+        delay(500)
+        return enableViaShell(context)
     }
 
     // ---------------- tool list ----------------

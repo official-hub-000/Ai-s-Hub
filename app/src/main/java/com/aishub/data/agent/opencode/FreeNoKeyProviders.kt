@@ -14,8 +14,8 @@ import okhttp3.RequestBody.Companion.toRequestBody
 /**
  * Free AI that works without an account or key: OpenAI-compatible gateways whose free models answer anonymous
  * requests in a real OpenCode chat (checked by `.github/workflows/offline-ai-probe.yml`, `agentfree`: Kilo answers with
- * tools and no Authorization header at all, and refuses a made-up key: its 12 free models each finished a chat with tools
- * in 3-15 s; OVHcloud's anonymous sandbox answers with its open models too, but at 2 requests a minute). Added as custom providers without a key (the bridge then sends no Authorization
+ * tools and no Authorization header at all, and refuses a made-up key: its 10 free models each finished a chat with
+ * tools in 3-12 s). Added as custom providers without a key (the bridge then sends no Authorization
  * header): by themselves ([autoAdd], [VERSION]), and with one tap in Settings > OpenCode > Providers.
  */
 object FreeNoKeyProviders {
@@ -58,9 +58,7 @@ object FreeNoKeyProviders {
             OpenCodeCustomModel("nvidia/nemotron-3.5-lightning:free", "NVIDIA Nemotron 3.5 Lightning (free)", context_length = 1_000_000),
             OpenCodeCustomModel("nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free", "NVIDIA Nemotron 3 Nano Omni (free)", context_length = 256_000, images = true, reasoning = true),
             OpenCodeCustomModel("baidu/ernie-5.5-flash-preview:free", "Baidu ERNIE 5.5 Flash (free)", context_length = 1_024_000),
-            OpenCodeCustomModel("reflection/beam-free", "Reflection Beam 1.0 (free)", context_length = 1_000_000),
             OpenCodeCustomModel("recursive/flint-v1.0:free", "Recursive Flint (free)", context_length = 262_000),
-            OpenCodeCustomModel("particle-ai/particle-1:free", "Particle-1 (free)", context_length = 1_048_576, images = true),
             OpenCodeCustomModel("liquid/lfm-3-1.7b:free", "LiquidAI LFM3 1.7B (free)", context_length = 262_144),
             OpenCodeCustomModel("stealth/glyph-cluster", "Glyph Cluster (free)", context_length = 256_000),
             OpenCodeCustomModel("openrouter/free", "OpenRouter free router", context_length = 200_000, images = true)
@@ -75,50 +73,21 @@ object FreeNoKeyProviders {
         preferred = "nvidia/nemotron-3.5-super-vl:free"
     )
 
-    /** OVHcloud's anonymous sandbox: what it lists that is not a chat model (embeddings, speech, images, guards, tools). */
-    private val OVH_NOT_CHAT = Regex("(?i)(embed|bge-|tts|whisper|diffusion|guard|translate|summarise|clef|solaria)")
-
-    val OVH = Preset(
-        id = "ovh",
-        name = "OVHcloud Free (no sign-up)",
-        baseUrl = "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1",
-        fallback = listOf(
-            OpenCodeCustomModel("DeepSeek-V4.1-Flash-1017", "DeepSeek V4.1 Flash (free)", context_length = 1_048_576),
-            OpenCodeCustomModel("Qwen3.5-397B-A17B", "Qwen3.5 397B (free)", context_length = 262_144, reasoning = true),
-            OpenCodeCustomModel("gpt-oss-120b", "GPT-OSS 120B (free)", context_length = 131_072, reasoning = true),
-            OpenCodeCustomModel("Qwen3.8-27B", "Qwen3.8 27B (free)", context_length = 262_144),
-            OpenCodeCustomModel("Qwen3.6-27B", "Qwen3.6 27B (free)", context_length = 262_144),
-            OpenCodeCustomModel("qwen3.6-35b-a3b", "Qwen3.6 35B A3B (free)", context_length = 262_144),
-            OpenCodeCustomModel("gemma-4-26b-a4b", "Gemma 4 26B (free)", context_length = 262_144),
-            OpenCodeCustomModel("Meta-Llama-3_3-70B-Instruct", "Llama 3.3 70B (free)", context_length = 131_072),
-            OpenCodeCustomModel("Mistral-Small-3.2-24B-Instruct-2506", "Mistral Small 3.2 (free)", context_length = 131_072),
-            OpenCodeCustomModel("nemotron3-nano-30b", "NVIDIA Nemotron 3 Nano (free)", context_length = 262_144),
-            OpenCodeCustomModel("nemotron3-omni-30b", "NVIDIA Nemotron 3 Omni (free)", context_length = 131_072),
-            OpenCodeCustomModel("qwen3-vl-30b-a3b", "Qwen3 VL 30B (free)", context_length = 32_768, images = true),
-            OpenCodeCustomModel("Qwen2.5-VL-72B-Instruct", "Qwen2.5 VL 72B (free)", context_length = 32_768, images = true),
-            OpenCodeCustomModel("Qwen3.5-9B", "Qwen3.5 9B (free)", context_length = 262_144),
-            OpenCodeCustomModel("gpt-oss-20b", "GPT-OSS 20B (free)", context_length = 131_072, reasoning = true),
-            OpenCodeCustomModel("laguna-xs-2.1", "Laguna XS 2.1 (free)", context_length = 131_072),
-            OpenCodeCustomModel("Olala-v1.0-mini-7A1B", "Olala mini (free)", context_length = 32_768)
-        ),
-        isFree = { !OVH_NOT_CHAT.containsMatchIn(it) },
-        preferred = "DeepSeek-V4.1-Flash-1017",
-        // 2 requests a minute: an OpenCode turn with tools (several requests) took over 100 s with every model in the
-        // CI probe, so it is offered, not added by itself
-        autoAdd = false
-    )
-
-    val ALL = listOf(KILO, OVH)
+    val ALL = listOf(KILO)
 
     /** Bumped when [ALL] changes: the app then sets the keyless gateways up again once (adds, refreshes, retires). */
-    const val VERSION = 2
+    const val VERSION = 3
 
     /**
      * Keyless gateways the app added before that do not work in an OpenCode chat: Pollinations' free API takes at most
      * 16,000 characters, less than OpenCode's prompt and tools; LLM7's free allowance, shared by everyone, is used up most
-     * of the time ("Your free token allowance has been reached").
+     * of the time ("Your free token allowance has been reached"); OVHcloud's anonymous sandbox timed out on every model
+     * in a real agent chat (2 requests a minute, so a turn with tools never finished).
      */
-    private val RETIRED = listOf("https://text.pollinations.ai/openai", "https://api.llm7.io/v1")
+    private val RETIRED = listOf(
+        "https://text.pollinations.ai/openai", "https://api.llm7.io/v1",
+        "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1"
+    )
 
     fun isRetired(p: OpenCodeCustomProvider): Boolean = RETIRED.any { p.base_url.trimEnd('/').equals(it, ignoreCase = true) }
 
@@ -127,18 +96,16 @@ object FreeNoKeyProviders {
      * switch after a failure tries these first ("model" part of the id, without the provider).
      */
     val BEST = listOf(
-        // Kilo, all with tools, seconds per turn (probe run 46742384754)
+        // Kilo, all with tools, seconds per turn (probe run 46948906604)
         "nvidia/nemotron-3.5-super-vl:free",
         "kilo-auto/free",
         "nvidia/nemotron-3-ultra-550b-a55b:free",
-        "reflection/beam-free",
         "openrouter/free",
         "nvidia/nemotron-3.5-lightning:free",
         "baidu/ernie-5.5-flash-preview:free",
         "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
         "stealth/glyph-cluster",
         "recursive/flint-v1.0:free",
-        "particle-ai/particle-1:free",
         "liquid/lfm-3-1.7b:free",
         // free with a free key ([WITH_KEY]): tried after the keyless ones, only when the user added that gateway
         "kimi-k3-free",
