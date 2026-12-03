@@ -928,11 +928,6 @@ fun SettingsDialog(
     } // ProvideBouncyOverscroll
 }
 
-/**
- * The main settings page: rounded groups of rows (no group titles, no descriptions), like a phone's settings app.
- * Antigravity and Claude Code are one row each that open their own page.
- */
-@Composable
 /** Sections the settings search skips: placeholders and pickers that only make sense with an extra id. */
 private val SETTINGS_SEARCH_HIDDEN = setOf(
     SettingsSection.MAIN, SettingsSection.TERMUX_ONLY, SettingsSection.LANGUAGE_TEXTS,
@@ -1015,6 +1010,11 @@ private fun SettingsSearchResults(query: String, cardBg: Color, onNavigate: (Set
     }
 }
 
+/**
+ * The main settings page: rounded groups of rows (no group titles, no descriptions), like a phone's settings app.
+ * Antigravity and Claude Code are one row each that open their own page.
+ */
+@Composable
 private fun MainSettingsMenu(
     themeMode: String,
     isServerOnline: Boolean,
