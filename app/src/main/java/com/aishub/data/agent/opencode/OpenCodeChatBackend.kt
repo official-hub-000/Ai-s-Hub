@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -890,12 +891,24 @@ class OpenCodeChatBackend(
                 }
                 return@launch
             }
-            val r = client.post("/session/${conv.id}/prompt", buildJsonObject {
+            val promptBody = buildJsonObject {
                 put("id", msgId)
                 put("text", promptText.ifBlank { "See the attached file." })
                 if (files.isNotEmpty()) put("files", JsonArray(files))
                 if (slashName != null && slashName in skillIds) put("skills", buildJsonArray { add(buildJsonObject { put("id", slashName) }) })
-            })
+            }
+            var r = client.post("/session/${conv.id}/prompt", promptBody)
+            if (r.isFailure) {
+                // The server's handler can crash before answering (a500 with an err_ ref): confirm the message did
+                // not land — it may have been taken after all — and when it truly was not, try once more, so one
+                // transient crash never loses what the user typed
+                if (messageLanded(conv.id, msgId)) r = Result.success(JsonNull)
+                else if (r.exceptionOrNull() is OpenCodeApiException &&
+                    (r.exceptionOrNull() as OpenCodeApiException).code >= 500) {
+                    delay(1_500)
+                    r = client.post("/session/${conv.id}/prompt", promptBody)
+                }
+            }
             if (r.isFailure) fail(msgId, L.agent.openCodeChatBackend.opencodeDidNotTakeTheMessage, r.exceptionOrNull())
         }
     }
@@ -922,14 +935,35 @@ class OpenCodeChatBackend(
         notes.add("(The attachment ${a.name} could not be sent)")
     }
 
-    private fun fail(msgId: String, title: String, e: Throwable?) {
+    /** Whether the server already has [msgId] in this session (a prompt POST can fail after the message was taken). */
+    private suspend fun messageLanded(sessionId: String, msgId: String): Boolean =
+        client.get("/session/$sessionId/message?limit=200&order=desc").getOrNull()
+            ?.obj()?.a("data").orEmpty().any { it.obj().str("id") == msgId }
+
+    private suspend fun fail(msgId: String, title: String, e: Throwable?) {
         Log.w(TAG, "$title: ${e?.message}")
         transcript.removeLocalPrompt(msgId)
-        transcript.addError(title, e?.message ?: L.agent.openCodeChatBackend.unknownError)
+        transcript.addError(title, errorDetail(e))
         attachedId?.let { running.remove(it) }
         publishConversations()
         emitNow()
         _isStreaming.value = false
+    }
+
+    /**
+     * What the error banner shows: the server's own message and its `err_…` ref, plus the end of the OpenCode
+     * server's log (the bridge keeps the recent lines) — "check server logs" must not be a dead end on a phone,
+     * where the user has no terminal open next to it.
+     */
+    private suspend fun errorDetail(e: Throwable?): String {
+        val base = e?.message ?: L.agent.openCodeChatBackend.unknownError
+        if (e !is OpenCodeApiException) return base
+        // the log is a bonus: a bridge that does not answer within a moment must not hold the banner back
+        val logs = withTimeoutOrNull(3_000) { client.status() }?.getOrNull()?.logs.orEmpty()
+            .filter { it.isNotBlank() }.takeLast(6)
+        val ref = e.ref?.let { " ($it)" } ?: ""
+        return base + ref + if (logs.isEmpty()) "" else
+            "\n" + L.agent.openCodeChatBackend.serverLogLines(logs.joinToString("\n"))
     }
 
     /** Stops a chat's turn, open or not. */
