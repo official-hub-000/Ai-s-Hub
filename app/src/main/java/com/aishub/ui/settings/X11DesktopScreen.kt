@@ -210,7 +210,32 @@ fun X11DesktopScreen(cardBg: Color, cardBorder: BorderStroke, onOpenAdbConnect: 
                     Desktop.KDE -> "KDE Plasma is the most complete desktop, with many settings and effects. It is the heaviest: best on phones with 8 GB of memory or more. "
                 } + if (state.chroot) L.settings.x11Desktop.itComesFromUbuntuAptAnd else L.settings.x11Desktop.itComesFromX11RepoAnd
             )
-            if (!state.desktopOk) {
+            var deleteConfirm by remember { mutableStateOf(false) }
+            if (state.desktop in state.installedDesktops) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(enabled = !busy, onClick = X11DesktopManager::installDesktop) {
+                        Icon(Icons.Outlined.Refresh, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp))
+                        Text(L.settings.x11Desktop.reinstallLabel(state.desktop.label))
+                    }
+                    OutlinedButton(enabled = !busy && !state.running, onClick = { deleteConfirm = true }) {
+                        Icon(Icons.Outlined.Delete, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp))
+                        Text(L.common.delete, color = MaterialTheme.colorScheme.error)
+                    }
+                }
+                if (deleteConfirm) {
+                    AlertDialog(
+                        onDismissRequest = { deleteConfirm = false },
+                        title = { Text(L.settings.x11Desktop.deleteDesktopTitle(state.desktop.label)) },
+                        text = { Text(L.settings.x11Desktop.deleteDesktopText(state.desktop.label)) },
+                        confirmButton = {
+                            TextButton(onClick = { deleteConfirm = false; X11DesktopManager.deleteDesktop() }) {
+                                Text(L.common.delete, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+                            }
+                        },
+                        dismissButton = { TextButton(onClick = { deleteConfirm = false }) { Text(L.common.cancel) } }
+                    )
+                }
+            } else {
                 Button(enabled = !busy, onClick = X11DesktopManager::installDesktop) {
                     Icon(Icons.Outlined.Download, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(L.settings.x11Desktop.installLabel(state.desktop.label))
                 }

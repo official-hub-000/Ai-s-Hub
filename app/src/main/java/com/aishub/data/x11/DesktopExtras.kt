@@ -304,10 +304,19 @@ object DesktopExtras {
 
     private fun q(v: String) = ChrootSetup.quote(v)
 
-    /** The line that starts [desktop]'s session (KDE: plasmashell is restarted once, it often paints nothing at first). */
+    /**
+     * The line that starts [desktop]'s session. KDE: plasmashell is restarted once (it often paints nothing at first),
+     * and when kwin's own binary cannot even load (a broken Qt/lib on some installs — the screen would stay black)
+     * the shell runs under openbox instead of startplasma-x11, so the desktop still paints.
+     */
     private fun sessionExec(desktop: X11DesktopManager.Desktop): String = when (desktop) {
         X11DesktopManager.Desktop.KDE ->
-            "exec dbus-launch --exit-with-session sh -c '(sleep 5 && pkill -9 plasmashell && plasmashell >/dev/null 2>&1) & exec startplasma-x11'"
+            "exec dbus-launch --exit-with-session sh -c " + q(
+                "(sleep 5 && pkill -9 plasmashell && plasmashell >/dev/null 2>&1) & " +
+                    "if command -v kwin_x11 >/dev/null 2>&1 && ! kwin_x11 --version >/dev/null 2>&1; then " +
+                    "(command -v openbox >/dev/null 2>&1 && exec openbox >/dev/null 2>&1) & exec plasmashell; fi; " +
+                    "exec startplasma-x11"
+            )
         else -> "exec dbus-launch --exit-with-session ${desktop.sessionBinary}"
     }
 
@@ -324,6 +333,9 @@ object DesktopExtras {
             append("#!${File(bin, "sh").absolutePath}\n")
             append("# Ai'sHub: starts the Linux desktop session (graphics drivers, touch profile, then the desktop)\n")
             termuxEnv().filterKeys { it != "DEBIAN_FRONTEND" }.forEach { (k, v) -> append("export $k=${q(v)}\n") }
+            // modern desktops (Plasma above all) need XDG_RUNTIME_DIR: a private directory the session can write to
+            append("if [ -z \"\$XDG_RUNTIME_DIR\" ]; then XDG_RUNTIME_DIR=\"\${TMPDIR:-\$PREFIX/tmp}/runtime\"; " +
+                "mkdir -p \"\$XDG_RUNTIME_DIR\" && chmod 700 \"\$XDG_RUNTIME_DIR\"; fi; export XDG_RUNTIME_DIR\n")
             if (toolkit != null) append("[ -f ${q(toolkit)} ] && AISHUB_RUNTIME=termux bash ${q(toolkit)} session-prep ${desktop.name} >/dev/null 2>&1\n")
             gpuEnv().forEach { (k, v) -> append("export $k=${q(v)}\n") }
             if (desktop == X11DesktopManager.Desktop.KDE) {

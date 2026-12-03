@@ -91,6 +91,9 @@ object X11DesktopManager {
     /** After that, how long the desktop must keep running: when its session fails, termux-x11 stops within about a second. */
     private const val SETTLE_MS = 3_000L
 
+    /** How long Start waits for KDE's plasmashell: the X server can be up while the shell never comes up (black screen). */
+    private const val SHELL_TIMEOUT_MS = 30_000L
+
     /** Lines of the X server's log that mean it stopped because something failed. */
     private val FAILURE_LINE = Regex(
         "exited, status=[1-9]|killed by signal|CANNOT LINK EXECUTABLE|Fatal server error|XKB_CONFIG_ROOT is not set|TMPDIR is not set"
@@ -104,7 +107,8 @@ object X11DesktopManager {
         XFCE("XFCE", "xfce4 xfce4-terminal xfce4-whiskermenu-plugin xfce4-notifyd thunar mousepad", "xfce4-session"),
         LXQT("LXQt", "lxqt qterminal pcmanfm-qt featherpad", "startlxqt"),
         MATE("MATE", "mate mate-terminal", "mate-session"),
-        KDE("KDE Plasma", "plasma-desktop konsole dolphin", "startplasma-x11");
+        // openbox: the fallback window manager when kwin cannot start (its binary fails to load on some installs)
+        KDE("KDE Plasma", "plasma-desktop konsole dolphin openbox", "startplasma-x11");
 
         val startCommand: String get() = "dbus-launch --exit-with-session $sessionBinary"
     }
@@ -356,6 +360,22 @@ object X11DesktopManager {
         pid.takeIf { argv0.startsWith("termux-x11 ") }
     }
 
+    /** Waits up to [timeoutMs] for a process whose argv0's base name is exactly [name] (the desktop's processes are ours). */
+    private suspend fun awaitProcess(name: String, timeoutMs: Long): Boolean {
+        val until = System.currentTimeMillis() + timeoutMs
+        while (true) {
+            if (processByName(name)) return true
+            if (System.currentTimeMillis() >= until) return false
+            delay(250)
+        }
+    }
+
+    /** Exact base-name match so the session script's own "pkill -9 plasmashell" line never counts as the shell itself. */
+    private fun processByName(name: String): Boolean = File("/proc").listFiles().orEmpty().any { dir ->
+        val cmdline = runCatching { File(dir, "cmdline").readBytes() }.getOrNull() ?: return@any false
+        String(cmdline, Charsets.UTF_8).split(Char(0)).any { it.substringAfterLast('/') == name }
+    }
+
     // ---------------- step 1: the Termux:X11 app ----------------
 
     /** Downloads AiShub's Termux:X11 build and opens the system installer. */
@@ -407,19 +427,27 @@ object X11DesktopManager {
 
     // ---------------- step 3: a desktop ----------------
 
-    /** Ubuntu's packages of each desktop (without recommends: they would pull a whole Xorg the chroot does not need). */
-    private fun ubuntuPackages(desktop: Desktop): String = when (desktop) {
+    /**
+     * The desktop's own Ubuntu packages: what Delete removes (without recommends, so each desktop stays light).
+     * The shared base (dbus, xkb, icons, fonts) is added by [ubuntuPackages] and stays.
+     */
+    private fun ubuntuDesktopPackages(desktop: Desktop): String = when (desktop) {
         Desktop.XFCE -> "xfce4 xfce4-terminal xfce4-notifyd"
         Desktop.LXQT -> "lxqt-core openbox qterminal pcmanfm-qt featherpad"
         Desktop.MATE -> "mate-desktop-environment-core mate-terminal"
-        Desktop.KDE -> "kde-plasma-desktop konsole dolphin"
-    } + " dbus-x11 xkb-data x11-utils adwaita-icon-theme fonts-dejavu-core"
+        Desktop.KDE -> "kde-plasma-desktop konsole dolphin openbox"
+    }
+
+    private fun ubuntuPackages(desktop: Desktop): String =
+        ubuntuDesktopPackages(desktop) + " dbus-x11 xkb-data x11-utils adwaita-icon-theme fonts-dejavu-core"
 
     fun installDesktop() = runTask(Task.DESKTOP) {
         val desktop = _state.value.desktop
         chroot?.let { install ->
+            // KDE takes its recommended parts too: without them the session starts and paints nothing (a black screen)
+            val recommends = if (desktop == Desktop.KDE) "" else "--no-install-recommends "
             chrootTask(install, L.x11.desktopManager.installingLabelInTheUbuntuChroot(desktop.label),
-                "export DEBIAN_FRONTEND=noninteractive; apt-get update && apt-get install -y --no-install-recommends $KEEP_CONFIGS ${ubuntuPackages(desktop)}",
+                "export DEBIAN_FRONTEND=noninteractive; apt-get update && apt-get install -y $recommends$KEEP_CONFIGS ${ubuntuPackages(desktop)}",
                 asRoot = true, timeoutSeconds = 3600)
             // the keyboard files may be new or updated: copied again at the next start
             xkbDir.deleteRecursively()
@@ -429,6 +457,30 @@ object X11DesktopManager {
             L.x11.desktopManager.updatingInstalledPackagesThenInstalling(desktop.label),
             "apt-get update && apt-get install -y $KEEP_CONFIGS x11-repo && apt-get update && " +
                 "$UPGRADE && apt-get install -y $KEEP_CONFIGS dbus ${desktop.packages}",
+            3600
+        )
+    }
+
+    /**
+     * Deletes the selected desktop: purges its packages and then autoremoves what only they needed, so its storage
+     * comes back (the user keeps one desktop and drops the rest). The shared base packages and the user's files stay.
+     */
+    fun deleteDesktop() = runTask(Task.DESKTOP) {
+        val desktop = _state.value.desktop
+        if (_state.value.running) {
+            report(L.x11.desktopManager.turnOffTheDesktopBeforeDeletingIt, isError = true)
+            return@runTask
+        }
+        chroot?.let { install ->
+            chrootTask(install, L.x11.desktopManager.removingLabelInTheUbuntuChroot(desktop.label),
+                "export DEBIAN_FRONTEND=noninteractive; apt-get remove --purge -y ${ubuntuDesktopPackages(desktop)} && " +
+                    "apt-get autoremove -y",
+                asRoot = true, timeoutSeconds = 3600)
+            return@runTask
+        }
+        shellTask(
+            L.x11.desktopManager.removingLabelAndItsPackages(desktop.label),
+            "apt-get remove --purge -y ${desktop.packages} && apt-get autoremove -y",
             3600
         )
     }
@@ -520,6 +572,18 @@ object X11DesktopManager {
                     return@runTask
                 }
             }
+            // KDE: the X server can stay up while nothing paints (plasmashell never came up): say so with the log
+            // instead of showing a black screen forever
+            if (desktop == Desktop.KDE && !awaitProcess("plasmashell", SHELL_TIMEOUT_MS)) {
+                val tail = xLogTail()
+                if (tail.isNotEmpty()) {
+                    appendLog(L.x11.desktopManager.endOfLogFile(LOG_FILE))
+                    tail.forEach(::appendLog)
+                }
+                report(L.x11.desktopManager.theDesktopShellNeverStarted(desktop.label) + " " + reasonHint(tail), isError = true)
+                refreshNow()
+                return@runTask
+            }
             appendLog(L.x11.desktopManager.labelRunningOnDisplayDisplay(desktop.label, DISPLAY))
         }
         AndroidAppsBridge.ensureWatching(appContext)
@@ -607,6 +671,22 @@ object X11DesktopManager {
                     tail.forEach(::appendLog)
                 }
                 report(L.x11.desktopManager.labelStoppedRightAfterStartingThe(desktop.label), isError = true)
+                return false
+            }
+        }
+
+        // KDE: the X server can be up while nothing paints (plasmashell never came up): say so with the session's
+        // log instead of showing a black screen forever
+        if (desktop == Desktop.KDE) {
+            val until = System.currentTimeMillis() + SHELL_TIMEOUT_MS
+            while (System.currentTimeMillis() < until && !chrootSessionRunning(install, "plasmashell")) delay(250)
+            if (!chrootSessionRunning(install, "plasmashell")) {
+                val tail = ChrootSetup.asUser(appContext, install, "tail -n 20 ~/.cache/aishub-x11-session.log 2>/dev/null").out
+                if (tail.isNotEmpty()) {
+                    appendLog(L.x11.desktopManager.endOfCacheAishubX11Session)
+                    tail.forEach(::appendLog)
+                }
+                report(L.x11.desktopManager.theDesktopShellNeverStarted(desktop.label), isError = true)
                 return false
             }
         }
