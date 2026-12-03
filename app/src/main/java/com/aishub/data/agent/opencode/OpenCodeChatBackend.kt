@@ -144,6 +144,11 @@ class OpenCodeChatBackend(
     val cliJob: StateFlow<OpenCodeCliJob?> = _cliJob.asStateFlow()
 
     private val _connectedProviders = MutableStateFlow<List<String>>(emptyList())
+    /** Providers the user connected a key/account to (sign-in integrations and keyed custom gateways): when the app has to pick another model on its own, theirs come first — the key is what the user connected it for. */
+    private val connectedIds = MutableStateFlow<Set<String>>(emptySet())
+    /** Set when the user connects a provider: the chat's model moves to its free models once the fresh list is in. */
+    @Volatile
+    private var pendingProvider: String? = null
     /** Names of the built-in providers that have a saved key (OpenCode's own free models need none). */
     val connectedProviders: StateFlow<List<String>> = _connectedProviders.asStateFlow()
 
@@ -388,9 +393,15 @@ class OpenCodeChatBackend(
             _isRefreshingModels.value = true
             try {
                 client.get("/integration").getOrNull().obj().a("data")?.let { list ->
-                    _connectedProviders.value = list.mapNotNull { it.obj() }
+                    val connected = list.mapNotNull { it.obj() }
                         .filter { it.a("connections").orEmpty().isNotEmpty() }
-                        .map { it.str("name") ?: it.str("id").orEmpty() }
+                    _connectedProviders.value = connected.map { it.str("name") ?: it.str("id").orEmpty() }
+                    // sign-in integrations + custom gateways saved with a key: the providers whose keys are in use
+                    val ids = connected.mapNotNull { o -> o.str("id")?.takeIf { it.isNotBlank() } }.toMutableSet()
+                    client.customProviders().getOrNull().orEmpty()
+                        .filter { it.has_api_key && it.id.isNotBlank() }
+                        .forEach { ids += it.id }
+                    connectedIds.value = ids
                 }
                 val providerNames = client.get("/provider").getOrNull().obj().a("data").orEmpty()
                     .mapNotNull { p -> p.obj()?.let { OpenCodeProviderInfo(it.str("id") ?: return@mapNotNull null, it.str("name") ?: it.str("id")!!) } }
@@ -506,6 +517,16 @@ class OpenCodeChatBackend(
     }
 
     /**
+     * The user connected [providerId] (a pasted key or a sign-in): the chat moves to its free models as soon as the
+     * fresh list is in, so the key is used right away instead of the chat staying on a busy keyless model. Never a
+     * paid model by itself; a chat already on a paid model stays where it is.
+     */
+    fun selectModelOf(providerId: String) {
+        pendingProvider = providerId
+        refreshModels()
+    }
+
+    /**
      * Puts the turned-on models of [allModels] in the picker, and picks the chat's model again when it is gone:
      * what was picked before (if still there), else OpenCode's default, else the first one.
      */
@@ -519,7 +540,21 @@ class OpenCodeChatBackend(
             else -> null
         }
         val cur = _selectedModelId.value
-        if (cur.isBlank() || list.none { it.id == cur }) {
+        val curOk = cur.isNotBlank() && list.any { it.id == cur }
+        // a provider the user just connected: the chat moves to its free models (never to a paid one by itself)
+        pendingProvider?.let { provider ->
+            pendingProvider = null
+            if (!curOk || _allModels.value.firstOrNull { it.id == cur }?.isFree == true) {
+                list.filter { providerOf(it.id) == provider && it.isFree && it.id !in prefs.brokenModels.value }
+                    .minWithOrNull(compareBy({ rank(it.id) }, { it.displayName.lowercase() }))
+                    ?.let { m ->
+                        _selectedModelId.value = m.id
+                        _variant.value = rememberedVariant(m.id)
+                        return
+                    }
+            }
+        }
+        if (!curOk) {
             val pick = prefs.model.value.takeIf { p -> list.any { it.id == p } }
                 // nothing picked yet: the free model known to work best (OpenCode's default is often a free model whose
                 // shared limit is used up)
@@ -1299,7 +1334,12 @@ class OpenCodeChatBackend(
                     !com.aishub.data.offline.OfflineAi.isOfflineModel(m.id) &&
                     (!otherProvider || providerOf(m.id) != providerOf(failed)) && (!failedFree || m.isFree)
             }
-            .sortedWith(compareBy({ rank(it.id) }, { if (providerOf(it.id) == providerOf(failed)) 1 else 0 }))
+            .sortedWith(compareBy(
+                // a provider the user connected a key to comes first: that key is what they connected it for
+                { if (it.id.substringBefore('/') in connectedIds.value) 0 else 1 },
+                { rank(it.id) },
+                { if (providerOf(it.id) == providerOf(failed)) 1 else 0 }
+            ))
             .firstOrNull()
     }
 

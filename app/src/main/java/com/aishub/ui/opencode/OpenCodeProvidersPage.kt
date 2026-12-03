@@ -289,7 +289,8 @@ fun OpenCodeProvidersPage(backend: OpenCodeChatBackend) {
     signingIn?.let { integ ->
         ProviderSignInSheet(backend, integ, onDismiss = { signingIn = null }) {
             signingIn = null
-            backend.refreshModels()
+            // the key is in: the chat moves to this provider's free models instead of staying on a busy keyless one
+            backend.selectModelOf(integ.id)
             scope.launch { reload() }
         }
     }
@@ -792,14 +793,16 @@ private fun FreeKeyGatewaysCard(backend: OpenCodeChatBackend) {
 
     fun addGateway(preset: com.aishub.data.agent.opencode.FreeNoKeyProviders.Preset, key: String?, account: String?) {
         busy = preset.id
+        val connecting = !key.isNullOrBlank() || !account.isNullOrBlank()
         scope.launch {
-            com.aishub.data.agent.opencode.FreeNoKeyProviders.add(backend.client, preset, key, account)
-                .onSuccess { n ->
-                    toast(L.opencode.providers.noSignUpAdded(n, preset.name))
-                    backend.refreshModels()
-                }
+            val ok = com.aishub.data.agent.opencode.FreeNoKeyProviders.add(backend.client, preset, key, account)
+                .onSuccess { n -> toast(L.opencode.providers.noSignUpAdded(n, preset.name)) }
                 .onFailure { toast(L.opencode.providers.noSignUpFailed(it.message), ok = false) }
+                .isSuccess
             backend.client.customProviders().onSuccess { saved = it }
+            // a fresh key: the chat moves to this gateway's free models right away (a plain refresh otherwise)
+            val added = if (ok && connecting) com.aishub.data.agent.opencode.FreeNoKeyProviders.saved(saved, preset) else null
+            if (added != null && added.id.isNotBlank()) backend.selectModelOf(added.id) else backend.refreshModels()
             busy = null
         }
     }
