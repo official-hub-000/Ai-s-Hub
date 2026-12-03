@@ -18,6 +18,7 @@ import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.selectable
 import com.aishub.theme.isAppInDarkTheme
@@ -932,6 +933,88 @@ fun SettingsDialog(
  * Antigravity and Claude Code are one row each that open their own page.
  */
 @Composable
+/** Sections the settings search skips: placeholders and pickers that only make sense with an extra id. */
+private val SETTINGS_SEARCH_HIDDEN = setOf(
+    SettingsSection.MAIN, SettingsSection.TERMUX_ONLY, SettingsSection.LANGUAGE_TEXTS,
+    SettingsSection.PET_EDIT, SettingsSection.CLAUDE_PAGE, SettingsSection.OPENCODE_PAGE, SettingsSection.CODEX_PAGE
+)
+
+/** Extra words the settings search matches for a page, beyond its own title and subtitle. */
+private val SETTINGS_SEARCH_ALIASES: Map<SettingsSection, String> = mapOf(
+    SettingsSection.UTILITIES to "cache storage clear free up space gigabytes",
+    SettingsSection.X11_DESKTOP to "linux desktop plasma cinnamon xfce mate lxqt display termux x11",
+    SettingsSection.TERMINAL to "shell keyboard ssh fonts cursor colors",
+    SettingsSection.LANGUAGE to "translation bangla bengali hindi urdu",
+    SettingsSection.THEMES to "dark mode light night amoled",
+    SettingsSection.APPEARANCE to "text size font size scale bigger smaller",
+    SettingsSection.DATA_PROTECTION to "clear data app info uninstall shield",
+    SettingsSection.DIAGNOSTICS to "speed slow lag performance network ping",
+    SettingsSection.TROUBLESHOOT to "fix problem broken error not working",
+    SettingsSection.UPDATES to "version upgrade beta",
+    SettingsSection.ABOUT to "version app info license",
+    SettingsSection.HOME_SCREEN to "widgets shortcuts icons",
+    SettingsSection.PETS to "gemmy pet",
+    SettingsSection.OFFLINE_AI to "local model no internet download",
+    SettingsSection.AGENTS to "antigravity claude opencode codex chatgpt gemini ai"
+)
+
+/** The search box on top of the main settings page. */
+@Composable
+private fun SettingsSearchField(query: String, onQuery: (String) -> Unit) {
+    OutlinedTextField(
+        value = query,
+        onValueChange = onQuery,
+        label = { Text(L.settings.dialog.searchSettings) },
+        leadingIcon = { Icon(Icons.Outlined.Search, null) },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+    )
+}
+
+/** What matches the typed text: every settings page whose title, subtitle or keywords contain it, ready to tap into. */
+@Composable
+private fun SettingsSearchResults(query: String, cardBg: Color, onNavigate: (SettingsSection) -> Unit) {
+    val q = query.lowercase()
+    val results = remember(query) {
+        SettingsSection.entries.filter { s ->
+            s !in SETTINGS_SEARCH_HIDDEN &&
+                (s.title + " " + s.subtitle + " " + (SETTINGS_SEARCH_ALIASES[s] ?: "")).lowercase().contains(q)
+        }
+    }
+    val shape = RoundedCornerShape(18.dp)
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        if (results.isEmpty()) {
+            Text(
+                L.settings.dialog.noSearchResults(query),
+                fontSize = 14.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        results.forEach { s ->
+            Column(
+                Modifier.fillMaxWidth().clip(shape).background(cardBg)
+                    .border(BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)), shape)
+                    .clickable { onNavigate(s) }
+                    .padding(horizontal = 14.dp, vertical = 12.dp)
+            ) {
+                Text(s.title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    s.subtitle,
+                    fontSize = 12.5.sp,
+                    lineHeight = 16.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2
+                )
+            }
+        }
+    }
+}
+
 private fun MainSettingsMenu(
     themeMode: String,
     isServerOnline: Boolean,
@@ -1036,6 +1119,16 @@ private fun MainSettingsMenu(
 
     // Android 13+ blocks some permissions for apps installed from a file: a red row on top until it is unblocked
     val restrictedBlocked = rememberRestrictedSettingsBlocked()
+    // Settings search: a box above the list; a typed query swaps the rows for the pages that match it
+    var searchQuery by remember { mutableStateOf("") }
+    if (searchQuery.isNotBlank()) {
+        Column(Modifier.fillMaxSize()) {
+            SettingsSearchField(searchQuery, { searchQuery = it })
+            SettingsSearchResults(searchQuery.trim(), cardBg, onNavigate)
+        }
+        return
+    }
+    SettingsSearchField(searchQuery, { searchQuery = it })
     SettingsRowList(
         scrollState = scrollState,
         cardBg = cardBg,
@@ -1109,8 +1202,8 @@ private fun MainSettingsMenu(
                 // works (Termux Support is Termux-only there), so its row takes the place of the menu
                 if (chrootRunsPhone()) rememberX11Row(onNavigate)
                 else row(SettingsSection.TERMUX_SUPPORT, Icons.Outlined.Cable, c.accentIndigo),
-                // Utilities only shows once it has something in it (its old items are rows of their own now)
-                if (utilityRows(onNavigate).isNotEmpty()) row(SettingsSection.UTILITIES, Icons.Outlined.Handyman, c.accentTeal) else null,
+                // Utilities: the storage & cache tool
+                row(SettingsSection.UTILITIES, Icons.Outlined.Handyman, c.accentTeal),
                 row(SettingsSection.DIAGNOSTICS, Icons.Outlined.Speed, c.success,
                     if (isFloatingDiagnosticsEnabled) L.settings.dialog.hudOn else null, if (isFloatingDiagnosticsEnabled) QuotaGreen else null)
             ),
@@ -1229,15 +1322,90 @@ private fun rememberX11Row(onNavigate: (SettingsSection) -> Unit): SettingsRowIt
     }
 }
 
-/** What Settings → Utilities lists. Empty for now: when it is, the Utilities row is hidden. Add future handy tools here. */
-private fun utilityRows(onNavigate: (SettingsSection) -> Unit): List<SettingsRowItem> = emptyList()
-
 @Composable
 private fun UtilitiesSubScreen(
     cardBg: Color,
     onNavigate: (SettingsSection) -> Unit
 ) {
-    SettingsRowList(cardBg = cardBg, groups = listOf(utilityRows(onNavigate)))
+    val context = LocalContext.current
+    val c = com.aishub.theme.AppColors
+    var cacheSize by remember { mutableStateOf<Long?>(null) }
+    var tick by remember { mutableStateOf(0) }
+    var busy by remember { mutableStateOf(false) }
+    var confirm by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(tick) { cacheSize = com.aishub.data.local.CacheCleaner.sizeBytes(context) }
+    val formatted = cacheSize?.let { com.aishub.data.local.LocalEnvironmentManager.formatFileSize(it) }
+
+    Column(Modifier.fillMaxSize().bouncyVerticalScroll(rememberScrollState()).padding(16.dp)) {
+        Card(
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(containerColor = cardBg),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f))
+        ) {
+            Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Outlined.Storage, null, tint = c.accentTeal, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(L.settings.utilities.storageAndCache, fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
+                }
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    formatted ?: L.settings.utilities.calculatingCache,
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    L.settings.utilities.clearCacheHint,
+                    fontSize = 12.5.sp,
+                    lineHeight = 17.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                message?.let {
+                    Spacer(Modifier.height(8.dp))
+                    Text(it, fontSize = 13.sp, color = c.success, fontWeight = FontWeight.SemiBold)
+                }
+                Spacer(Modifier.height(12.dp))
+                Button(
+                    enabled = !busy,
+                    onClick = { confirm = true },
+                    colors = ButtonDefaults.buttonColors(containerColor = c.warning)
+                ) {
+                    Icon(Icons.Outlined.DeleteSweep, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(if (busy) L.settings.utilities.clearingCache else L.settings.utilities.clearCache)
+                }
+            }
+        }
+    }
+
+    if (confirm) {
+        AlertDialog(
+            onDismissRequest = { confirm = false },
+            title = { Text(L.settings.utilities.confirmClearCache) },
+            text = { Text(L.settings.utilities.confirmClearCacheText) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirm = false
+                    busy = true
+                    message = null
+                    scope.launch {
+                        val freed = com.aishub.data.local.CacheCleaner.clear(context)
+                        busy = false
+                        message = L.settings.utilities.freed(
+                            com.aishub.data.local.LocalEnvironmentManager.formatFileSize(freed)
+                        )
+                        tick++
+                    }
+                }) {
+                    Text(L.settings.utilities.clearCache, color = c.danger, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = { TextButton(onClick = { confirm = false }) { Text(L.common.cancel) } }
+        )
+    }
 }
 
 /** The GitHub row of the main settings page, with the sign-in state. */
