@@ -178,6 +178,7 @@ object LinuxAppCatalog {
         app("Neovim", D, "nvim", "Modern Vim (terminal)", "neovim", keywords = "vim editor terminal"),
         app("Helix", D, "utilities-terminal", "Modern modal editor (terminal)", "helix", null, null, "editor terminal"),
         app("Node.js", D, "utilities-terminal", "JavaScript runtime (terminal)", "nodejs", keywords = "javascript npm"),
+        app("OmniRoute", D, "network-server", "AI gateway: one OpenAI-compatible endpoint for 375 providers and 1,400+ models, with smart routing, quota-aware fallback and caching; runs on the phone, dashboard in the browser (terminal)", "omniroute", null, null, "omniroute ai gateway openai router free models claude gpt gemini auto routing"),
         app("Python", D, "utilities-terminal", "Python 3 (terminal)", "python", "python3", keywords = "python3 pip"),
         app("Java (OpenJDK 21)", D, "utilities-terminal", "Java development kit (terminal)", "openjdk-21", "openjdk-21-jdk", keywords = "java jdk"),
         app("Go", D, "utilities-terminal", "The Go language (terminal)", "golang", keywords = "golang"),
