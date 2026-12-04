@@ -24,7 +24,7 @@ tap the language to show the app in it.
 |---|---|---|---|---|
 | Arabic | العربية | 96% | [AbdulAziz-Hatem](https://github.com/AbdulAziz-Hatem) | [ar](languages/ar/ar.json) |
 | Chinese (Simplified) | 简体中文 | 96% | [Zmin](https://github.com/Zmin2003) | [zh-hans](languages/zh-Hans/zh-hans.json) |
-| Pirate English (TEST) · Test only, not for use | Pirate Speak | 57% | Ai'sHub | [en-pirate-test](languages/en/en-pirate-test.json) |
+| Pirate English (TEST) · Test only, not for use | Pirate Speak | 56% | Ai'sHub | [en-pirate-test](languages/en/en-pirate-test.json) |
 | Russian | Русский | 85% | [kuprizzz](https://github.com/Selyrith) | [ru](languages/ru/ru.json) |
 | Turkish | Türkçe | 87% | [muazzezwq](https://github.com/muazzezwq) | [turkish](languages/tr/turkish.json) |
 | Vietnamese | Tiếng Việt | 87% | Ai'sHub AI, [anhthao121](https://github.com/anhthao121) | [vi](languages/vi/vi.json) |
