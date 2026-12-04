@@ -1283,6 +1283,12 @@ class OpenCodeChatBackend(
                         transcript.setNotice(null)
                         emitNow()
                         interrupt(id)
+                        // A model that never answered must not leave the chat dead: the usual failure flow takes
+                        // over — rest this model, pick one that works, ask again (counted per prompt, a few max)
+                        if (!offline) onTurnFailed(id, buildJsonObject {
+                            put("type", "provider.no-answer")
+                            put("message", L.agent.openCodeChatBackend.noAnswerFromTheModel)
+                        })
                         break
                     }
                     quiet >= STALL_NOTICE_MS -> {
@@ -1330,6 +1336,9 @@ class OpenCodeChatBackend(
             ) -> Failure.LIMIT
             type.contains("auth") || err.long("status") == 401L || err.long("status") == 403L -> Failure.ACCOUNT
             type.startsWith("provider") -> Failure.OTHER
+            // a connection dropped or a stream died mid-answer: the model may be fine, so another one is asked
+            has("fetch failed", "econnreset", "socket hang up", "connection reset", "stream closed", "terminated",
+                "timed out", "timeout") -> Failure.OTHER
             else -> null
         }
     }
