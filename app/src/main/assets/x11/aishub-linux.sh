@@ -681,6 +681,22 @@ cmd_storage() {
         say "apt_cache=$(kb /var/cache/apt)"
     fi
     say "home=$(kb --exclude=.aishub-snapshots "$UH")"
+    # the biggest folders inside home (top 10, at least 1 MB each): the home number alone can not be acted on
+    if [ -d "$UH" ]; then
+        {
+            for c in "$UH"/* "$UH"/.[!.]*; do
+                [ -d "$c" ] || continue
+                n="$(basename "$c")"
+                [ "$n" = ".aishub-snapshots" ] && continue
+                k="$(kb "$c")"
+                [ "$k" -ge 1024 ] || continue
+                printf 'homepart_%s=%s\n' "$(printf '%s' "$n" | tr -c 'A-Za-z0-9._-' '_')" "$k"
+            done
+        } | sort -t= -k2,2nr | head -n 10
+    fi
+    say "trash=$(kb "$UH/.local/share/Trash")"
+    say "logs=$(kb "$UH/logs")"
+    say "tmp=$(kb "$P/tmp")"
     say "snapshots=$(kb "$SNAP")"
     df -Pk "$UH" 2>/dev/null | awk 'NR == 2 {print "free=" $4; print "total=" $2}'
 }
@@ -696,6 +712,10 @@ cmd_storage_clean() {
             done
         fi
     fi
+    say "Emptying the trash…"
+    rm -rf "$UH/.local/share/Trash"
+    say "Removing session logs…"
+    rm -f "$UH/logs"/*.log 2>/dev/null
     say "✓ Cleaned up"
 }
 
