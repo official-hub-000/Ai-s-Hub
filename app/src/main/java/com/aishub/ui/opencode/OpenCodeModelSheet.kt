@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -181,14 +182,14 @@ fun OpenCodeModelSheet(backend: OpenCodeChatBackend, onOpenSettings: () -> Unit,
                                         }
                                         val dim = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)
                                         val line = buildAnnotatedString {
-                                            append(st.text, SpanStyle(color = tone, fontWeight = FontWeight.Medium))
+                                            withStyle(SpanStyle(color = tone, fontWeight = FontWeight.Medium)) { append(st.text) }
                                             st.limit?.let {
-                                                append(" · ", SpanStyle(color = dim))
-                                                append(it, SpanStyle(color = Color(0xFFF59E0B)))
+                                                withStyle(SpanStyle(color = dim)) { append(" · ") }
+                                                withStyle(SpanStyle(color = Color(0xFFF59E0B))) { append(it) }
                                             }
                                             st.last?.let {
-                                                append(" · ", SpanStyle(color = dim))
-                                                append(it, SpanStyle(color = dim))
+                                                withStyle(SpanStyle(color = dim)) { append(" · ") }
+                                                withStyle(SpanStyle(color = dim)) { append(it) }
                                             }
                                         }
                                         Spacer(Modifier.height(3.dp))
