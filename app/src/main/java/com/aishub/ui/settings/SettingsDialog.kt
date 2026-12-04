@@ -381,6 +381,10 @@ fun SettingsDialog(
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     var currentSection by remember { mutableStateOf(initialSection ?: if (initialClaudePage != null && claude != null) SettingsSection.CLAUDE_PAGE else SettingsSection.MAIN) }
+    // The main page's search text, kept while a result page is open. The search box itself is rendered below,
+    // above AnimatedContent: as a second child inside it, the box was measured and placed on its own and floated
+    // over the rows in the middle of the page.
+    var settingsSearch by remember { mutableStateOf("") }
     // the Ubuntu chroot shown on its page (null: the one in use)
     var chrootManagePath by remember { mutableStateOf<String?>(null) }
     var claudePage by remember { mutableStateOf(initialClaudePage ?: com.aishub.ui.claude.ClaudeSettingsPage.ACCOUNT) }
@@ -498,6 +502,12 @@ fun SettingsDialog(
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
             )
 
+            // The main page's search box, pinned under the app bar. It stays out of AnimatedContent (every other
+            // page is a single child there; a second one broke the placement and drew the box over the list).
+            if (currentSection == SettingsSection.MAIN) {
+                SettingsSearchField(settingsSearch, { settingsSearch = it })
+            }
+
             // Animated Screen Content
             AnimatedContent(
                 targetState = currentSection,
@@ -546,6 +556,7 @@ fun SettingsDialog(
                         isLocalToolsInstalled = isLocalToolsInstalled,
                         cardBg = cardBg,
                         scrollState = mainMenuScrollState,
+                        settingsSearch = settingsSearch,
                         enabledAgents = enabledAgents,
                         claude = claude,
                         openCode = openCode,
@@ -1025,6 +1036,7 @@ private fun MainSettingsMenu(
     isLocalToolsInstalled: Boolean = false,
     cardBg: Color,
     scrollState: androidx.compose.foundation.ScrollState,
+    settingsSearch: String,
     claude: com.aishub.ui.claude.ClaudeSettingsDeps? = null,
     openCode: com.aishub.data.agent.opencode.OpenCodeChatBackend? = null,
     codex: com.aishub.data.agent.codex.CodexChatBackend? = null,
@@ -1119,16 +1131,12 @@ private fun MainSettingsMenu(
 
     // Android 13+ blocks some permissions for apps installed from a file: a red row on top until it is unblocked
     val restrictedBlocked = rememberRestrictedSettingsBlocked()
-    // Settings search: a box above the list; a typed query swaps the rows for the pages that match it
-    var searchQuery by remember { mutableStateOf("") }
-    if (searchQuery.isNotBlank()) {
-        Column(Modifier.fillMaxSize()) {
-            SettingsSearchField(searchQuery, { searchQuery = it })
-            SettingsSearchResults(searchQuery.trim(), cardBg, onNavigate)
-        }
+    // A typed query swaps the rows for the pages that match it; the search box itself is rendered above
+    // AnimatedContent (see settingsSearch), so this page is always exactly one child there.
+    if (settingsSearch.isNotBlank()) {
+        SettingsSearchResults(settingsSearch.trim(), cardBg, onNavigate)
         return
     }
-    SettingsSearchField(searchQuery, { searchQuery = it })
     SettingsRowList(
         scrollState = scrollState,
         cardBg = cardBg,
