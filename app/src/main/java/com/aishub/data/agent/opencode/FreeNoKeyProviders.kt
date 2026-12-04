@@ -1,5 +1,8 @@
 package com.aishub.data.agent.opencode
 
+import com.aishub.i18n.L
+
+import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -35,7 +38,9 @@ object FreeNoKeyProviders {
         /** The page that makes a free key; null for a keyless gateway. */
         val keyUrl: String? = null,
         /** [baseUrl] holds `{account}`, filled with the user's account id (Cloudflare). */
-        val needsAccount: Boolean = false
+        val needsAccount: Boolean = false,
+        /** A server the user runs on this phone (OmniRoute): adding it while that server is down says so, instead of saving models that can not answer. */
+        val needsLocalServer: Boolean = false
     ) {
         fun url(account: String? = null) = baseUrl.replace("{account}", account?.trim().orEmpty())
 
@@ -73,10 +78,35 @@ object FreeNoKeyProviders {
         preferred = "nvidia/nemotron-3.5-super-vl:free"
     )
 
-    val ALL = listOf(KILO)
+    /**
+     * OmniRoute (github.com/cheaper-inference/OmniRoute), the open-source AI gateway the user runs on this phone —
+     * installed from the Linux App Store (Development), dashboard at http://localhost:20128. One OpenAI-compatible
+     * endpoint in front of the free provider accounts connected there; it accepts anonymous requests by default
+     * (its REQUIRE_API_KEY flag is off for a local install), so no key of ours is involved. Not added by itself:
+     * the server and its connected accounts only exist after the user sets them up once.
+     */
+    val OMNIROUTE = Preset(
+        id = "omniroute",
+        name = "OmniRoute (local gateway)",
+        baseUrl = "http://127.0.0.1:20128/v1",
+        fallback = listOf(
+            OpenCodeCustomModel("auto", "Auto-Combo (best available)", context_length = 256_000),
+            OpenCodeCustomModel("claude-opus-4-5-thinking", "Claude Opus 4.5 Thinking (your accounts)", context_length = 200_000, reasoning = true),
+            OpenCodeCustomModel("claude-sonnet-4-5-thinking", "Claude Sonnet 4.5 Thinking (your accounts)", context_length = 200_000, reasoning = true),
+            OpenCodeCustomModel("gemini-3.1-pro-high", "Gemini 3.1 Pro High (your accounts)", context_length = 1_048_576, reasoning = true),
+            OpenCodeCustomModel("gemini-3-flash", "Gemini 3 Flash (your accounts)", context_length = 1_048_576)
+        ),
+        // whatever the gateway serves comes from the accounts the user connected themselves
+        isFree = { id -> !NOT_CHAT.containsMatchIn(id.lowercase()) },
+        preferred = "auto",
+        autoAdd = false,
+        needsLocalServer = true
+    )
+
+    val ALL = listOf(KILO, OMNIROUTE)
 
     /** Bumped when [ALL] changes: the app then sets the keyless gateways up again once (adds, refreshes, retires). */
-    const val VERSION = 4
+    const val VERSION = 5
 
     /**
      * Keyless gateways the app added before that do not work in an OpenCode chat: Pollinations' free API takes at most
@@ -140,8 +170,9 @@ object FreeNoKeyProviders {
             if (key.isNullOrBlank() && existing?.has_api_key != true) return Result.failure(IllegalArgumentException("API key missing"))
             if (!key.isNullOrBlank()) checkKey(base, key.trim(), p.preferred).onFailure { return Result.failure(it) }
         }
-        val live = client.fetchModels("openai", base, key?.trim().orEmpty(), if (p.keyUrl != null && key.isNullOrBlank()) existing?.id.orEmpty() else "")
-            .getOrNull().orEmpty()
+        val fetched = client.fetchModels("openai", base, key?.trim().orEmpty(), if (p.keyUrl != null && key.isNullOrBlank()) existing?.id.orEmpty() else "")
+        if (fetched.isFailure && p.needsLocalServer) return Result.failure(IOException(L.opencode.providers.omniRouteNotRunning))
+        val live = fetched.getOrNull().orEmpty()
             .filter { p.isFree(it.id) }
             .map { m ->
                 // what the live list lacks (a readable name, images, context) comes from the known models

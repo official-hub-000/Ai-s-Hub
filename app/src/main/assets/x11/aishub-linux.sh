@@ -56,7 +56,12 @@ apt_install() {
         apt-get install -y --no-install-recommends $KEEP "$@" || die "Could not install: $*"
     fi
 }
-installed() { [ "$(dpkg-query -W -f='${db:Status-Abbrev}' "$1" 2>/dev/null | cut -c1-2)" = ii ]; }
+installed() {
+    case "$1" in
+        omniroute) command -v omniroute >/dev/null 2>&1 ;; # installed from npm, no dpkg record (NPM_APPS)
+        *) [ "$(dpkg-query -W -f='${db:Status-Abbrev}' "$1" 2>/dev/null | cut -c1-2)" = ii ];;
+    esac
+}
 # Termux: the X11 and user repositories most desktop apps come from
 termux_repos() {
     [ "$RUNTIME" = termux ] || return 0
@@ -134,6 +139,7 @@ cmd_store_search() {
 # Installed apps: packages that put a launcher (.desktop file) in the menu, with its name and icon
 cmd_store_installed() {
     local l pkg f name icon summary
+    {
     for l in $(grep -l '/share/applications/[^/]*\.desktop$' "$ADMIN"/info/*.list 2>/dev/null); do
         pkg="$(basename "$l" .list)"; pkg="${pkg%%:*}"
         installed "$pkg" || continue
@@ -144,7 +150,12 @@ cmd_store_installed() {
         icon="$(sed -n 's/^Icon=//p' "$f" | head -n1)"
         summary="$(dpkg-query -W -f='${binary:Summary}' "$pkg" 2>/dev/null)"
         printf 'APP\t%s\t%s\t%s\t%s\n' "$pkg" "${name:-$pkg}" "$icon" "$summary"
-    done | sort -t"$(printf '\t')" -k3,3f -u
+    done
+    # npm apps (OmniRoute) put no dpkg record: they are installed when their launcher is in the menu
+    if installed omniroute; then
+        printf 'APP\tomniroute\tOmniRoute\tnetwork-server\tAI gateway: one OpenAI-compatible endpoint for 375 providers and 1,400+ models\n'
+    fi
+    } | sort -t"$(printf '\t')" -k3,3f -u
 }
 
 cmd_store_status() {
@@ -156,10 +167,12 @@ cmd_store_status() {
 
 cmd_store_install() {
     [ $# -gt 0 ] || die "No package given"
-    local p apt_pk=""
+    local p apt_pk="" npm_pk=""
     for p in "$@"; do valid_pkg "$p"; done
     for p in "$@"; do
-        if is_own_app "$p"; then own_app_install "$p"; else apt_pk="$apt_pk $p"; fi
+        if is_own_app "$p"; then own_app_install "$p"
+        elif is_npm_app "$p"; then npm_pk="$npm_pk $p"
+        else apt_pk="$apt_pk $p"; fi
     done
     if [ -n "$apt_pk" ]; then
         termux_repos
@@ -169,6 +182,7 @@ cmd_store_install() {
         apt_install $apt_pk
         for p in $apt_pk; do after_install "$p"; done
     fi
+    for p in $npm_pk; do npm_app_install "$p"; done
     say "✓ Installed $*"
 }
 
@@ -201,6 +215,33 @@ own_app_install() {
     rm -rf "$(dirname "$f")"
 }
 
+# Apps installed from npm instead of apt: OmniRoute, the AI gateway (github.com/cheaper-inference/OmniRoute).
+# It needs Termux's current nodejs (22.x/24.x+, its native modules are compiled), Python and build tools; Debian's
+# nodejs is too old for it, so it is offered in Ai'sHub's own Linux environment only.
+NPM_APPS=" omniroute "
+is_npm_app() { case "$NPM_APPS" in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
+npm_app_deps() { case "$1" in omniroute) echo "nodejs python build-essential git" ;; esac; }
+npm_app_install() {
+    local p="$1" deps
+    [ "$RUNTIME" = termux ] || die "$p runs in Ai'sHub's own Linux environment (Termux), not in a distribution"
+    deps="$(npm_app_deps "$p")"
+    termux_repos
+    say "Installing what $p needs: $deps…"
+    # shellcheck disable=SC2086
+    apt_install $deps
+    command -v npm >/dev/null 2>&1 || die "npm is missing (install nodejs first)"
+    say "Installing $p from npm (its native parts are compiled, this takes a minute or two)…"
+    npm install -g "$p" || die "Could not install $p with npm (npm's own message above says why)"
+    after_install "$p"
+}
+npm_app_remove() {
+    local p="$1"
+    say "Removing $p…"
+    npm uninstall -g "$p" || die "Could not remove $p"
+    after_remove "$p"
+    say "✓ Removed $p"
+}
+
 # Termux's root repository: tools that are only useful on rooted phones (Frida) or that work with system images
 needs_root_repo() { [ "$RUNTIME" = termux ] && case " frida frida-python erofs-utils " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 termux_root_repo() {
@@ -218,6 +259,7 @@ after_install() {
         termux:hangover|termux:hangover-wine) wine_launchers ;;
         termux:jadx-x) jadx_launcher ;;
         *:apktool) apkmod_install ;;
+        termux:omniroute) omniroute_launcher ;;
     esac
     return 0
 }
@@ -226,6 +268,7 @@ after_remove() {
         termux:hangover|termux:hangover-wine) rm -rf "$UH/.local/share/applications/aishub-wine" ;;
         termux:jadx-x|termux:jadx) rm -f "$UH/.local/share/applications/aishub-jadx-gui.desktop" ;;
         *:apktool) rm -f "$(apkmod_bin)" "$(apps_dir)/aishub-apkmod.desktop" ;;
+        termux:omniroute) rm -f "$UH/.local/share/applications/aishub-omniroute.desktop" "$(omniroute_bin)" ;;
     esac
     return 0
 }
@@ -241,6 +284,34 @@ jadx_launcher() {
     printf '[Desktop Entry]\nType=Application\nName=JADX GUI\nComment=Read the Java code of APK, DEX and JAR files\nExec=jadx-gui %%f\nIcon=jadx-gui\nTerminal=false\nCategories=Development;\nMimeType=application/vnd.android.package-archive;application/java-archive;\n' > "$d/aishub-jadx-gui.desktop"
     command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$d" >/dev/null 2>&1
     say "JADX GUI is in the menu (Development). Open an .apk with it."
+}
+
+# OmniRoute: a menu entry that starts the AI gateway if it is not up yet, then opens its dashboard in the browser
+omniroute_bin() { echo "$P/bin/aishub-omniroute"; }
+omniroute_launcher() {
+    local d="$UH/.local/share/applications" b
+    command -v omniroute >/dev/null 2>&1 || return 0
+    b="$(omniroute_bin)"; mkdir -p "$d" "$(dirname "$b")"
+    cat > "$b" <<'OMNI'
+#!/bin/sh
+# Ai'sHub launcher for OmniRoute: start the gateway if it is not up, then open its dashboard.
+log="$HOME/omniroute.log"
+up() {
+    if command -v curl >/dev/null 2>&1; then curl -fs --connect-timeout 2 http://127.0.0.1:20128/ >/dev/null 2>&1
+    elif command -v wget >/dev/null 2>&1; then wget -q -T 2 -O /dev/null http://127.0.0.1:20128/ 2>/dev/null
+    else return 1; fi
+}
+if ! up; then
+    nohup omniroute >>"$log" 2>&1 &
+    i=0; while [ "$i" -lt 20 ] && ! up; do sleep 1; i=$((i + 1)); done
+fi
+if command -v termux-open-url >/dev/null 2>&1; then termux-open-url http://localhost:20128
+else am start -a android.intent.action.VIEW -d http://localhost:20128 >/dev/null 2>&1 || true; fi
+OMNI
+    chmod 755 "$b"
+    printf '[Desktop Entry]\nType=Application\nName=OmniRoute\nComment=AI gateway: starts the server and opens its dashboard\nExec=aishub-omniroute\nIcon=network-server\nTerminal=false\nCategories=Development;\n' > "$d/aishub-omniroute.desktop"
+    command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$d" >/dev/null 2>&1
+    say "OmniRoute is in the menu (Development): it starts the gateway and opens its dashboard at http://localhost:20128."
 }
 
 # apkmod: Ai'sHub's APK modding helper (decode, rebuild, sign, merge split APKs, decompile), installed with Apktool
@@ -357,6 +428,7 @@ cmd_store_remove() {
     local p="$1" flags
     valid_pkg "$p"
     installed "$p" || die "$p is not installed"
+    if is_npm_app "$p"; then npm_app_remove "$p"; return 0; fi
     case "$PROTECTED" in *" $p "*) die "$p is part of the Linux system itself and can't be removed here" ;; esac
     flags="$(dpkg-query -W -f='${Essential} ${Priority}' "$p" 2>/dev/null)"
     case "$flags" in yes*|*required*) die "$p is part of the Linux system itself and can't be removed here" ;; esac

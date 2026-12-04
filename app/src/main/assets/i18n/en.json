@@ -4632,6 +4632,8 @@
     "opencode.providers.noSignUpTitle": "Free AI · no sign-up",
     "opencode.providers.noSignUpAbout": "Works right away: no account and no key. Kilo is added to the model list by itself; tap Add for another, or Update for the newest free models. They run on shared free capacity: when a model is busy, used up or fails, Ai'sHub switches to another free model and asks again by itself.",
     "opencode.providers.noSignUpKilo": "10 models: Nemotron, ERNIE, Flint and more · fast, agent tools work",
+    "opencode.providers.noSignUpOmniRoute": "Runs on your phone: install it here, open its dashboard once to connect your free accounts, then tap Add — the chat routes through them",
+    "opencode.providers.omniRouteNotRunning": "OmniRoute is not answering at 127.0.0.1:20128 — install it in the Linux App Store (Development) and open its dashboard first",
     "opencode.providers.noSignUpLlm7": "GPT-OSS 20B, Codestral, Mistral Nemo · tight limits",
     "opencode.providers.noSignUpPollinations": "A GPT model · agent tools work",
     "opencode.providers.noSignUpModels": "{value} models",

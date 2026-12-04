@@ -939,6 +939,7 @@ private fun NoSignUpFreeCard(backend: OpenCodeChatBackend) {
                     Text(
                         when (preset.id) {
                             "kilo" -> L.opencode.providers.noSignUpKilo
+                            "omniroute" -> L.opencode.providers.noSignUpOmniRoute
                             else -> L.opencode.providers.noSignUpLlm7
                         } +
                             (added?.let { " · " + L.opencode.providers.noSignUpModels(it.models.size) } ?: ""),
