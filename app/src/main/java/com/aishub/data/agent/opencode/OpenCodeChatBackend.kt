@@ -14,6 +14,8 @@ import com.aishub.domain.model.ToolCall
 import com.aishub.data.agent.claude.isBridgeUnreachable
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -22,6 +24,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -34,7 +37,11 @@ import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.security.SecureRandom
+import okhttp3.Headers
+import okhttp3.OkHttpClient
+import okhttp3.Request
 import com.aishub.i18n.L
+import com.aishub.ui.homescreen.ago
 
 /** Whether OpenCode can be used, as the chat screen and the settings show it. */
 enum class OpenCodeState(private val labelText: () -> String) {
@@ -105,6 +112,14 @@ class OpenCodeChatBackend(
     private val _availableModels = MutableStateFlow<List<AiModel>>(emptyList())
     /** The models in the picker: [allModels] minus the turned-off models and providers. */
     val availableModels: StateFlow<List<AiModel>> = _availableModels.asStateFlow()
+    /** Every provider's probe result (asked with the models): is the endpoint answering right now, and what limit it reports. */
+    private val _providerLive = MutableStateFlow<Map<String, ProviderLive>>(emptyMap())
+    val providerLive: StateFlow<Map<String, ProviderLive>> = _providerLive.asStateFlow()
+    /** Bumped when a probe or a chat's outcome changes what [liveOf] says; the picker listens to draw it again. */
+    private val _liveVersion = MutableStateFlow(0)
+    val liveVersion: StateFlow<Int> = _liveVersion.asStateFlow()
+    /** What the last chat did with a model: time, worked or not, and the first line of the error when it did not. */
+    private val lastOutcome = java.util.concurrent.ConcurrentHashMap<String, Outcome>()
     /** OpenCode's default model ("provider/model"), from the last model refresh. */
     private var defaultModelId: String? = null
     val hiddenModels: StateFlow<Set<String>> = prefs.hiddenModels
@@ -456,6 +471,8 @@ class OpenCodeChatBackend(
                         addFreeNoKeyOnce()
                     }
                     .onFailure { _modelsError.value = it.message }
+                // the models are in: ask every endpoint one cheap GET, so the picker can show what is up right now
+                probeProviders()
             } finally {
                 _isRefreshingModels.value = false
             }
@@ -489,6 +506,177 @@ class OpenCodeChatBackend(
             prefs.freeNoKeyAutoAdded = true
             if (changed > 0) refreshModels()
         }
+    }
+
+    /** One provider's answer to the picker's probe: reachable or not, how fast, and the limit it reported. */
+    data class ProviderLive(
+        val state: LiveState,
+        val latencyMs: Long? = null,
+        val error: String? = null,
+        val limit: String? = null
+    )
+
+    /** How a provider answered the probe: HTTP counts as reachable (only a connection error is DOWN). */
+    enum class LiveState { CHECKING, UP, DOWN, KEY, UNKNOWN }
+
+    /** What one model's status line says: [text] in [tone], plus the endpoint's limit and the last chat's outcome. */
+    data class ModelLive(val tone: LiveTone, val text: String, val limit: String? = null, val last: String? = null)
+
+    /** The status line's color group (the picker maps it to a color). */
+    enum class LiveTone { GOOD, WARN, BAD, NEUTRAL, INFO }
+
+    private data class Outcome(val at: Long, val ok: Boolean, val note: String = "")
+
+    /** Short timeouts: the picker must not hang on a dead gateway. */
+    private val probeClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(6, java.util.concurrent.TimeUnit.SECONDS)
+            .readTimeout(8, java.util.concurrent.TimeUnit.SECONDS)
+            .build()
+    }
+
+    /**
+     * Asks every provider's endpoint one cheap GET so the picker shows what is up *right now*: any HTTP answer counts
+     * as reachable (a wrong path is still a living server), a rate-limit header is kept as the limit left, and only a
+     * connection error is "down". A built-in provider has no endpoint of its own here — it is shown from the list of
+     * providers with a saved key instead ("key connected" / "not tested yet").
+     */
+    fun probeProviders() {
+        backendScope.launch {
+            val models = _allModels.value
+            if (models.isEmpty()) return@launch
+            val providers = models.map { providerOf(it.id) }.distinct()
+            _providerLive.value = providers.associateWith { ProviderLive(LiveState.CHECKING) }
+            _liveVersion.update { it + 1 }
+            val customs = client.customProviders().getOrNull().orEmpty().associateBy { it.id }
+            val connected = connectedIds.value
+            val probed = providers.map { pid ->
+                async(Dispatchers.IO) {
+                    val offline = models.any {
+                        providerOf(it.id) == pid && com.aishub.data.offline.OfflineAi.isOfflineModel(it.id)
+                    }
+                    pid to when {
+                        offline -> ProviderLive(
+                            state = if (com.aishub.data.offline.OfflineAi.serverAlive()) LiveState.UP else LiveState.DOWN,
+                            error = if (com.aishub.data.offline.OfflineAi.serverAlive()) null
+                            else L.opencode.model.serverStopped
+                        )
+                        else -> {
+                            val base = customs[pid]?.base_url?.trimEnd('/')
+                            if (base.isNullOrBlank()) {
+                                ProviderLive(if (pid in connected) LiveState.KEY else LiveState.UNKNOWN)
+                            } else {
+                                probeEndpoint(base)
+                            }
+                        }
+                    }
+                }
+            }.awaitAll().toMap()
+            _providerLive.value = probed
+            _liveVersion.update { it + 1 }
+        }
+    }
+
+    /** One GET on the provider's models endpoint: any HTTP answer is "reachable" with its latency; the limit headers are kept. */
+    private suspend fun probeEndpoint(base: String): ProviderLive {
+        val urls = buildList {
+            add("$base/models")
+            if (!base.endsWith("/v1")) add("$base/v1/models")
+        }
+        var lastError: String? = null
+        for (url in urls) {
+            val started = System.currentTimeMillis()
+            val res = runCatching {
+                probeClient.newCall(Request.Builder().url(url).get().build()).execute().use { r -> r.code to r.headers }
+            }
+            val err = res.exceptionOrNull()
+            if (err != null) {
+                lastError = err.message?.lineSequence()?.firstOrNull()?.trim()?.take(60)
+                    ?: L.opencode.model.unreachable
+                continue
+            }
+            val (code, headers) = res.getOrThrow()
+            return ProviderLive(
+                state = LiveState.UP,
+                latencyMs = System.currentTimeMillis() - started,
+                limit = limitText(headers, code)
+            )
+        }
+        return ProviderLive(state = LiveState.DOWN, error = lastError ?: L.opencode.model.unreachable)
+    }
+
+    /** The limit a models endpoint reports on its response, as the picker shows it (null when it reports none). */
+    private fun limitText(h: Headers, code: Int): String? {
+        val parts = mutableListOf<String>()
+        val retryAfter = h["retry-after"]?.trim()?.toLongOrNull()
+        if (code == 429) parts += L.opencode.model.limitRetry(dur((retryAfter ?: 60L) * 1000))
+        val remaining = (h["x-ratelimit-remaining-requests"] ?: h["x-ratelimit-remaining"])?.trim()?.toLongOrNull()
+        if (remaining != null) parts += L.opencode.model.limitRequests(remaining)
+        val resetRaw = (h["x-ratelimit-reset-seconds"] ?: h["x-ratelimit-reset"])?.trim()
+        if (remaining != null && !resetRaw.isNullOrBlank()) {
+            val resetMs = resetRaw.toLongOrNull()?.let { n ->
+                when {
+                    n > 1_000_000_000L -> n * 1000 // epoch seconds
+                    n > 1_000_000L -> n // epoch millis
+                    else -> System.currentTimeMillis() + n * 1000 // seconds until reset
+                }
+            } ?: runCatching { java.time.Instant.parse(resetRaw).toEpochMilli() }.getOrNull()
+            val delta = (resetMs ?: 0L) - System.currentTimeMillis()
+            if (resetMs != null && delta in 1..86_400_000L) parts += L.opencode.model.limitReset(dur(delta))
+        }
+        return parts.joinToString(" · ").ifBlank { null }
+    }
+
+    /** A short duration for a status line: "45s", "12m", "3h", "2d". */
+    private fun dur(ms: Long): String = when {
+        ms < 60_000L -> L.opencode.model.durS((ms / 1000).coerceAtLeast(1))
+        ms < 3_600_000L -> L.opencode.model.durM(ms / 60_000)
+        ms < 86_400_000L -> L.opencode.model.durH(ms / 3_600_000)
+        else -> L.opencode.model.durD(ms / 86_400_000)
+    }
+
+    /**
+     * The picker's line under [modelId]: the endpoint's probe (or "checking"), a cooldown, what the last chat did and
+     * the limit the endpoint reports. Null when there is nothing to say yet.
+     */
+    fun liveOf(modelId: String): ModelLive? {
+        val now = System.currentTimeMillis()
+        val rest = (resting[modelId] ?: 0L).takeIf { it > now }
+        val out = lastOutcome[modelId]
+        val live = _providerLive.value[providerOf(modelId)]
+        if (com.aishub.data.offline.OfflineAi.isOfflineModel(modelId)) {
+            return if (com.aishub.data.offline.OfflineAi.serverAlive()) {
+                ModelLive(LiveTone.INFO, L.opencode.model.liveDevice)
+            } else {
+                ModelLive(LiveTone.WARN, L.opencode.model.liveDeviceDown)
+            }
+        }
+        val probed: ModelLive = when (live?.state) {
+            LiveState.CHECKING -> ModelLive(LiveTone.NEUTRAL, L.opencode.model.liveChecking)
+            LiveState.UP -> ModelLive(
+                LiveTone.GOOD,
+                live.latencyMs?.let { L.opencode.model.liveUp(it) } ?: L.opencode.model.liveUpPlain
+            )
+            LiveState.DOWN -> ModelLive(LiveTone.BAD, L.opencode.model.liveDown(live.error ?: L.opencode.model.unreachable))
+            LiveState.KEY -> ModelLive(LiveTone.GOOD, L.opencode.model.liveKey)
+            LiveState.UNKNOWN, null -> ModelLive(LiveTone.NEUTRAL, L.opencode.model.liveUnknown)
+        }
+        if (rest == null && out == null && live == null) return null
+        val text = when {
+            rest != null -> L.opencode.model.restingFor(dur(rest - now))
+            else -> probed.text
+        }
+        val tone = when {
+            rest != null -> LiveTone.WARN
+            else -> probed.tone
+        }
+        val last = out?.let {
+            val when_ = ago(it.at)
+            if (it.ok) L.opencode.model.lastWorked(when_)
+            else L.opencode.model.lastFailed(when_) +
+                it.note.takeIf { n -> n.isNotBlank() }?.let { n -> " · $n" }.orEmpty()
+        }
+        return ModelLive(tone = tone, text = text, limit = live?.limit, last = last)
     }
 
     /** The provider id of a "provider/model" id. */
@@ -1394,6 +1582,12 @@ class OpenCodeChatBackend(
     private fun onTurnFailed(sid: String, err: JsonObject) {
         val failed = _selectedModelId.value
         if (!failed.contains('/') || com.aishub.data.offline.OfflineAi.isOfflineModel(failed)) return
+        // the picker shows what the last chat did with this model, classified or not
+        lastOutcome[failed] = Outcome(
+            System.currentTimeMillis(), false,
+            (err.str("message") ?: "").lineSequence().firstOrNull().orEmpty().trim().take(60)
+        )
+        _liveVersion.update { it + 1 }
         val kind = classify(err) ?: return
         if (autoSwitches >= MAX_AUTO_SWITCHES) return
         autoSwitches++
@@ -1456,6 +1650,7 @@ class OpenCodeChatBackend(
     fun forgetFailedModels() {
         prefs.clearBrokenModels()
         resting.clear()
+        _liveVersion.update { it + 1 }
         refreshModels()
     }
 
@@ -1554,7 +1749,13 @@ class OpenCodeChatBackend(
         when (type) {
             "session.execution.succeeded", "session.execution.failed", "session.execution.interrupted" -> {
                 emitNow()
-                if (type == "session.execution.succeeded") titleIfMissing(sid)
+                if (type == "session.execution.succeeded") {
+                    _selectedModelId.value.takeIf { it.contains('/') }?.let {
+                        lastOutcome[it] = Outcome(System.currentTimeMillis(), true)
+                        _liveVersion.update { v -> v + 1 }
+                    }
+                    titleIfMissing(sid)
+                }
                 onTurnFinished()
                 // the stored chat is the reference (ids, final texts, usage): reload it once the turn is over
                 val id = sid
