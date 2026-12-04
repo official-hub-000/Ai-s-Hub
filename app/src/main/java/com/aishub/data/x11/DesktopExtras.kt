@@ -601,15 +601,47 @@ object DesktopExtras {
 
     // ---------------- storage ----------------
 
-    fun refreshStorage() = scope.launch {
+    /** Free space below this (df, in KB) makes the app clear rebuildable caches by itself. */
+    private const val AUTO_CLEAN_FREE_KB = 3L * 1024 * 1024 // 3 GiB
+    /// …and never more often than that, so a genuinely full phone is not scanned-and-cleaned all day.
+    private const val AUTO_CLEAN_COOLDOWN_MS = 24L * 60 * 60 * 1000
+    @Volatile private var lastStorageAt = 0L
+    @Volatile private var lastAutoCleanAt = 0L
+
+    /**
+     * Re-reads the storage numbers. The scan walks the whole install, so an automatic refresh is skipped when one
+     * just ran (30 s) or another job is busy; the screen's refresh button and the post-clean refresh pass force.
+     */
+    fun refreshStorage(force: Boolean = false) = scope.launch {
+        if (!force && (state.value.storageLoading || state.value.work != null ||
+                System.currentTimeMillis() - lastStorageAt < 30_000L)) return@launch
         _state.update { it.copy(storageLoading = true) }
         val v = run(listOf("storage"), root = true, timeoutSeconds = 600).values()
         _state.update { it.copy(storage = v.mapNotNull { (k, value) -> value.toLongOrNull()?.let { k to it * 1024 } }.toMap(), storageLoading = false) }
+        lastStorageAt = System.currentTimeMillis()
+        autoCleanIfLow(v)
+    }
+
+    /**
+     * Full features, small footprint (the Facebook-Lite rule): when free space runs low, clear only what the system
+     * rebuilds by itself — downloaded packages and distribution images — never anything the user saved. Once a day
+     * at most, never while another job runs; the manual Clean button still does everything (trash and logs too).
+     */
+    private fun autoCleanIfLow(v: Map<String, String>) {
+        val freeKb = v["free"]?.toLongOrNull() ?: return
+        if (freeKb >= AUTO_CLEAN_FREE_KB) return
+        val now = System.currentTimeMillis()
+        if (now - lastAutoCleanAt < AUTO_CLEAN_COOLDOWN_MS || _state.value.work != null) return
+        lastAutoCleanAt = now
+        runWork(Work.STORAGE, "Freeing space (caches only)…") {
+            if (step(listOf("storage-autoclean"), root = true, timeoutSeconds = 300)) report(lastDone() ?: "Freed space")
+            refreshStorage(force = true).join()
+        }
     }
 
     fun cleanStorage() = runWork(Work.STORAGE, "Cleaning up downloaded files…") {
         if (step(listOf("storage-clean"), root = true, timeoutSeconds = 900)) report(lastDone() ?: "Cleaned up")
-        refreshStorage().join()
+        refreshStorage(force = true).join()
     }
 
     // ---------------- Android apps on the desktop ----------------

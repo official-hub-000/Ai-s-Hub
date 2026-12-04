@@ -660,45 +660,95 @@ cmd_snapshot_delete() {
 
 kb() { du -sk "$@" 2>/dev/null | awk '{s += $1} END {print s + 0}'; }
 
-cmd_storage() {
-    local id c other=0 n
-    if [ "$RUNTIME" = termux ]; then
-        say "system=$(kb --exclude=var/lib/proot-distro --exclude=var/cache/apt "$P")"
-        say "apt_cache=$(kb "$P/var/cache/apt")"
-        for id in debian kali ubuntu; do say "distro_$id=$(kb "$PD/aishub-$id")"; done
-        if [ -d "$PD" ]; then
-            for c in "$PD"/*; do
-                [ -d "$c" ] || continue
-                case "$(basename "$c")" in aishub-debian|aishub-kali|aishub-ubuntu) continue ;; esac
-                n="$(kb "$c")"; other=$((other + n))
-            done
-        fi
-        say "containers_other=$other"
-        say "proot_cache=$(kb --exclude=containers "$P/var/lib/proot-distro")"
+# One nice'd walk of a tree at a fixed depth: the storage screen used to run a du per row (about 25 walks
+# over a full install), which alone made the phone hot. Everything else in cmd_storage is arithmetic on this.
+du_tree() { # du_tree DIR DEPTH [extra du args...]
+    local d="$1" n="$2"
+    shift 2
+    if command -v nice >/dev/null 2>&1; then
+        nice -n 10 du -k --max-depth="$n" "$@" "$d" 2>/dev/null
     else
-        say "system=$(kb -x --exclude=/home --exclude=/root --exclude=/proc --exclude=/sys --exclude=/dev --exclude=/sdcard \
-            --exclude=/storage --exclude=/data --exclude=/mnt --exclude=/tmp --exclude=/var/cache/apt /)"
-        say "apt_cache=$(kb /var/cache/apt)"
+        du -k --max-depth="$n" "$@" "$d" 2>/dev/null
     fi
-    say "home=$(kb --exclude=.aishub-snapshots "$UH")"
-    # the biggest folders inside home (top 10, at least 1 MB each): the home number alone can not be acted on
-    if [ -d "$UH" ]; then
-        {
-            for c in "$UH"/* "$UH"/.[!.]*; do
-                [ -d "$c" ] || continue
-                n="$(basename "$c")"
-                [ "$n" = ".aishub-snapshots" ] && continue
-                k="$(kb "$c")"
-                [ "$k" -ge 1024 ] || continue
-                printf 'homepart_%s=%s\n' "$(printf '%s' "$n" | tr -c 'A-Za-z0-9._-' '_')" "$k"
-            done
-        } | sort -t= -k2,2nr | head -n 10
+}
+
+cmd_storage() {
+    local duout
+    if [ "$RUNTIME" = termux ]; then
+        # prefix without the proot tree (walked on its own, depth 2 reaches every container), Home at depth 3
+        # (reaches the trash) — three walks total, each file visited once, all at lower priority
+        duout="$(du_tree "$P" 3 --exclude=var/lib/proot-distro; du_tree "$P/var/lib/proot-distro" 2; du_tree "$UH" 3)"
+    else
+        duout="$(du_tree / 3 -x --exclude=/home --exclude=/root --exclude=/proc --exclude=/sys --exclude=/dev \
+            --exclude=/sdcard --exclude=/storage --exclude=/data --exclude=/mnt --exclude=/tmp; du_tree "$UH" 3)"
     fi
-    say "trash=$(kb "$UH/.local/share/Trash")"
-    say "logs=$(kb "$UH/logs")"
-    say "tmp=$(kb "$P/tmp")"
-    say "snapshots=$(kb "$SNAP")"
+    # every row the screen shows, from the walk above (missing paths are 0, like the old per-row du did)
+    printf '%s\n' "$duout" | awk -v RT="$RUNTIME" -v P="$P" -v PD="$PD" -v UH="$UH" -v SNAP="$SNAP" '
+        /^[0-9]/ { path = $0; sub(/^[0-9]+[ \t]+/, "", path); sz[path] = $1 }
+        function size(p) { return (p in sz) ? sz[p] + 0 : 0 }
+        END {
+            if (RT == "termux") {
+                proot = size(P "/var/lib/proot-distro")
+                printf "system=%d\n", size(P) - size(P "/var/cache/apt")
+                printf "apt_cache=%d\n", size(P "/var/cache/apt")
+                printf "distro_debian=%d\n", size(PD "/aishub-debian")
+                printf "distro_kali=%d\n", size(PD "/aishub-kali")
+                printf "distro_ubuntu=%d\n", size(PD "/aishub-ubuntu")
+                other = 0
+                pre = PD "/"
+                for (p in sz) if (index(p, pre) == 1) {
+                    rest = substr(p, length(pre) + 1)
+                    if (index(rest, "/") == 0 && rest !~ /^aishub-(debian|kali|ubuntu)$/) other += sz[p]
+                }
+                printf "containers_other=%d\n", (other > 0 ? other : 0)
+                pc = proot - size(PD)
+                printf "proot_cache=%d\n", (pc > 0 ? pc : 0)
+                printf "tmp=%d\n", size(P "/tmp")
+            } else {
+                excl = size("/home") + size("/root") + size("/proc") + size("/sys") + size("/dev") + \
+                    size("/sdcard") + size("/storage") + size("/data") + size("/mnt") + size("/tmp")
+                sys = size("/") - excl - size("/var/cache/apt")
+                printf "system=%d\n", (sys > 0 ? sys : 0)
+                printf "apt_cache=%d\n", size("/var/cache/apt")
+                printf "tmp=%d\n", size(P "/tmp")
+            }
+            printf "home=%d\n", size(UH) - size(SNAP)
+            printf "trash=%d\n", size(UH "/.local/share/Trash")
+            printf "logs=%d\n", size(UH "/logs")
+            printf "snapshots=%d\n", size(SNAP)
+        }'
+    # the biggest folders inside Home (top 10, at least 1 MB each): the home number alone can not be acted on
+    printf '%s\n' "$duout" | awk -v UH="$UH" -v SNAP="$SNAP" '
+        /^[0-9]/ { path = $0; sub(/^[0-9]+[ \t]+/, "", path); sz[path] = $1 }
+        END {
+            pre = UH "/"
+            for (p in sz) {
+                if (index(p, pre) != 1) continue
+                rest = substr(p, length(pre) + 1)
+                if (index(rest, "/") != 0 || p == SNAP || sz[p] < 1024) continue
+                name = rest
+                gsub(/[^A-Za-z0-9._-]/, "_", name)
+                printf "homepart_%s=%d\n", name, sz[p]
+            }
+        }' | sort -t= -k2,2nr | head -n 10
     df -Pk "$UH" 2>/dev/null | awk 'NR == 2 {print "free=" $4; print "total=" $2}'
+}
+
+# Free space without losing anything: only caches the system rebuilds by itself. Runs automatically when free space
+# runs low (the app decides, at most once a day); never touches anything the user saved.
+cmd_storage_autoclean() {
+    local aptc before dl=0 freed
+    if [ "$RUNTIME" = termux ]; then aptc="$P/var/cache/apt"; else aptc="/var/cache/apt"; fi
+    before=$(kb "$aptc")
+    if [ "$RUNTIME" = termux ]; then
+        dl=$(kb "$P/var/lib/proot-distro/dlcache")
+        rm -rf "$P/var/lib/proot-distro/dlcache"
+    fi
+    apt-get clean >/dev/null 2>&1
+    freed=$((before - $(kb "$aptc") + dl))
+    [ "$freed" -lt 0 ] && freed=0
+    say "freed=$freed"
+    say "✓ Cache cleanup done (downloaded packages only — nothing you saved was touched)"
 }
 
 cmd_storage_clean() {
@@ -1055,6 +1105,7 @@ case "$CMD" in
     snapshot-delete) cmd_snapshot_delete "$@" ;;
     storage) cmd_storage ;;
     storage-clean) cmd_storage_clean ;;
+    storage-autoclean) cmd_storage_autoclean ;;
     profile-deps) cmd_profile_deps ;;
     profile-set) cmd_profile_set "$@" ;;
     profile-status) cmd_profile_status ;;
@@ -1065,7 +1116,7 @@ case "$CMD" in
     *)
         say "Ai'sHub Linux desktop toolkit. Commands: gpu-status gpu-install gpu-test store-search store-installed"
         say "store-status store-install store-remove distro-status distro-install distro-remove distro-sync distro"
-        say "snapshot-create snapshot-list snapshot-restore snapshot-delete storage storage-clean profile-deps"
+        say "snapshot-create snapshot-list snapshot-restore snapshot-delete storage storage-clean storage-autoclean profile-deps"
         say "profile-set profile-status session-prep webapp-list webapp-add webapp-remove"
         [ "$CMD" = help ] || exit 2 ;;
 esac

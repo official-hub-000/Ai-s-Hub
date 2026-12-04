@@ -796,7 +796,7 @@ fun LinuxStorageScreen(cardBg: Color, cardBorder: BorderStroke) {
         PageCard(cardBg, cardBorder) {
             CardTitle(Icons.Outlined.Storage, "Space used by Linux on this phone") {
                 if (s.storageLoading) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                else IconButton(onClick = { DesktopExtras.refreshStorage() }) { Icon(Icons.Outlined.Refresh, "Refresh") }
+                else IconButton(onClick = { DesktopExtras.refreshStorage(force = true) }) { Icon(Icons.Outlined.Refresh, "Refresh") }
             }
             if (v.isEmpty() && s.storageLoading) Hint("Counting… (a minute on a big install)")
             if (v.isNotEmpty()) {
