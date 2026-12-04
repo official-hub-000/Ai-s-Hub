@@ -37,7 +37,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -49,6 +53,7 @@ import com.aishub.ui.agents.AgentSheetHeader
 import com.aishub.ui.components.OpenCodeAccent
 import com.aishub.ui.models.ProviderChip
 import com.aishub.ui.models.ProviderFilterRow
+import kotlinx.coroutines.delay
 import com.aishub.i18n.L
 
 /** OpenCode's model picker: every model of the connected providers, grouped by provider, with provider chips and search. */
@@ -62,7 +67,12 @@ fun OpenCodeModelSheet(backend: OpenCodeChatBackend, onOpenSettings: () -> Unit,
     var query by remember { mutableStateOf("") }
     // the provider chip last picked (blank = All); a provider that is gone or hidden shows All
     var filter by remember { mutableStateOf(backend.prefs.pickerProvider()) }
+    val liveMap by backend.providerLive.collectAsState()
+    val liveVer by backend.liveVersion.collectAsState()
+    var tick by remember { mutableStateOf(0) }
     LaunchedEffect(Unit) { backend.refreshModels() }
+    // cooldowns expire and "5m ago" ages with no new event: redraw the status lines now and then
+    LaunchedEffect(Unit) { while (true) { delay(15_000); tick++ } }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -75,7 +85,15 @@ fun OpenCodeModelSheet(backend: OpenCodeChatBackend, onOpenSettings: () -> Unit,
             AgentSheetHeader(
                 AgentKind.OPENCODE,
                 title = L.common.selectModel,
-                detail = if (models.isNotEmpty()) "${models.size} models" else null,
+                detail = buildList {
+                    if (models.isNotEmpty()) add("${models.size} models")
+                    val up = liveMap.values.count {
+                        it.state == OpenCodeChatBackend.LiveState.UP || it.state == OpenCodeChatBackend.LiveState.KEY
+                    }
+                    val down = liveMap.values.count { it.state == OpenCodeChatBackend.LiveState.DOWN }
+                    if (up > 0) add(L.opencode.model.liveCount(up))
+                    if (down > 0) add(L.opencode.model.downCount(down))
+                }.joinToString(" · ").ifBlank { null },
                 refreshing = refreshing,
                 onRefresh = { backend.refreshModels() }
             )
@@ -153,6 +171,30 @@ fun OpenCodeModelSheet(backend: OpenCodeChatBackend, onOpenSettings: () -> Unit,
                                         m.description + if (m.isDefault) " · default" else "",
                                         fontSize = 11.5.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f), maxLines = 1, overflow = TextOverflow.Ellipsis
                                     )
+                                    // live status: is this endpoint answering right now, the limit it reports, what the last chat did
+                                    remember(m.id, liveMap, liveVer, tick) { backend.liveOf(m.id) }?.let { st ->
+                                        val tone = when (st.tone) {
+                                            OpenCodeChatBackend.LiveTone.GOOD -> Color(0xFF22C55E)
+                                            OpenCodeChatBackend.LiveTone.WARN -> Color(0xFFF59E0B)
+                                            OpenCodeChatBackend.LiveTone.BAD -> MaterialTheme.colorScheme.error
+                                            OpenCodeChatBackend.LiveTone.INFO -> Color(0xFF38BDF8)
+                                            OpenCodeChatBackend.LiveTone.NEUTRAL -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f)
+                                        }
+                                        val dim = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)
+                                        val line = buildAnnotatedString {
+                                            withStyle(SpanStyle(color = tone, fontWeight = FontWeight.Medium)) { append(st.text) }
+                                            st.limit?.let {
+                                                withStyle(SpanStyle(color = dim)) { append(" · ") }
+                                                withStyle(SpanStyle(color = Color(0xFFF59E0B))) { append(it) }
+                                            }
+                                            st.last?.let {
+                                                withStyle(SpanStyle(color = dim)) { append(" · ") }
+                                                withStyle(SpanStyle(color = dim)) { append(it) }
+                                            }
+                                        }
+                                        Spacer(Modifier.height(3.dp))
+                                        Text(line, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth())
+                                    }
                                 }
                                 if (isOn) Icon(Icons.Outlined.Check, null, tint = OpenCodeAccent, modifier = Modifier.size(20.dp))
                             }
