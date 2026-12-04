@@ -332,7 +332,9 @@ object DesktopExtras {
                     "XDG_SESSION_TYPE=x11; " +
                     "export LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe MESA_LOADER_DRIVER_OVERRIDE=swrast " +
                     "MESA_GL_VERSION_OVERRIDE=4.5; " +
-                    "unset VK_ICD_FILENAMES TU_DEBUG ZINK_DESCRIPTORS MESA_VK_WSI_PRESENT_MODE MESA_NO_ERROR; " +
+                    "unset VK_ICD_FILENAMES TU_DEBUG ZINK_DESCRIPTORS MESA_VK_WSI_PRESENT_MODE MESA_NO_ERROR " +
+                    "MESA_GLES_VERSION_OVERRIDE; " +
+                    "rm -rf \"\$HOME/.cache/sessions\" \"\$HOME/.cinnamon/sessions\" 2>/dev/null; " +
                     "exec ${desktop.sessionBinary}"
             )
         else -> "exec dbus-launch --exit-with-session ${desktop.sessionBinary}"

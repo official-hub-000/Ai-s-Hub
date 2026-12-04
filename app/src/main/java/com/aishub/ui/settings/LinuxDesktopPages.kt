@@ -765,17 +765,29 @@ fun LinuxStorageScreen(cardBg: Color, cardBorder: BorderStroke) {
     val s by DesktopExtras.state.collectAsState()
     val busy = s.work != null
     val v = s.storage
-    val rows = listOf(
-        "Linux system and apps" to (v["system"] ?: 0L),
-        "Debian" to (v["distro_debian"] ?: 0L),
-        "Kali Linux" to (v["distro_kali"] ?: 0L),
-        "Ubuntu" to (v["distro_ubuntu"] ?: 0L),
-        "Other containers (REA, Android development)" to (v["containers_other"] ?: 0L),
-        "Home folder" to (v["home"] ?: 0L),
-        "Desktop snapshots" to (v["snapshots"] ?: 0L),
-        "Downloaded package files" to (v["apt_cache"] ?: 0L),
-        "Downloaded distribution images" to (v["proot_cache"] ?: 0L)
-    ).filter { it.second > 0 }
+    // the biggest folders inside Home (shell "storage" command, top 10): the home number alone can not be acted on
+    val homeParts = v.filterKeys { it.startsWith("homepart_") }
+        .map { it.key.removePrefix("homepart_") to it.value }
+        .sortedByDescending { it.second }
+        .filter { it.second > 0 }
+        .map { "  Home · ${it.first}" to it.second }
+    val rows = (
+        listOf(
+            "Linux system and apps" to (v["system"] ?: 0L),
+            "Debian" to (v["distro_debian"] ?: 0L),
+            "Kali Linux" to (v["distro_kali"] ?: 0L),
+            "Ubuntu" to (v["distro_ubuntu"] ?: 0L),
+            "Other containers (REA, Android development)" to (v["containers_other"] ?: 0L),
+            "Home folder" to (v["home"] ?: 0L)
+        ) + homeParts + listOf(
+            "Desktop snapshots" to (v["snapshots"] ?: 0L),
+            "Downloaded package files" to (v["apt_cache"] ?: 0L),
+            "Downloaded distribution images" to (v["proot_cache"] ?: 0L),
+            "Trash" to (v["trash"] ?: 0L),
+            "Session logs" to (v["logs"] ?: 0L),
+            "Temp files" to (v["tmp"] ?: 0L)
+        )
+        ).filter { it.second > 0 }
     val used = rows.sumOf { it.second }
     val total = v["total"] ?: 0L
     val free = v["free"] ?: 0L
@@ -807,8 +819,8 @@ fun LinuxStorageScreen(cardBg: Color, cardBorder: BorderStroke) {
         ExtrasMessage(s)
         PageCard(cardBg, cardBorder) {
             CardTitle(Icons.Outlined.CleaningServices, "Free up space")
-            Hint("Deletes downloaded package files and distribution images: installed apps keep working. Remove apps in the Linux App Store, or whole distributions in Linux distributions, to free more.")
-            Button(enabled = !busy, onClick = DesktopExtras::cleanStorage) { Text("Clean up downloads") }
+            Hint("Deletes downloaded package files, distribution images, the trash and session logs: installed apps keep working. The Home folder's biggest folders are listed above so you know what to remove next — apps come from the Linux App Store, whole distributions from Linux distributions.")
+            Button(enabled = !busy, onClick = DesktopExtras::cleanStorage) { Text("Clean up downloads & trash") }
             WorkOutput(s, Work.STORAGE)
         }
     }
