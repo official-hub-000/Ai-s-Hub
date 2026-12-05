@@ -46,6 +46,14 @@ The **Store** tab displays **Official 'Build with Google' Plugins**:
 - Tap **Install** next to an entry to download and register the plugin. Once active, the button updates to **Installed**.
 - **Empty State**: If the catalog is offline or empty: *"No official Google plugins catalog available."*
 
+### Adding Skills from GitHub — the Ai'sHub Pack (100+ skills)
+Every agent's Skills panel (**Settings → that agent → Skills**, or **Skills & Plugins → Add skills from GitHub**) can pull skills straight from a GitHub repository:
+- Paste an `owner/repo` link or a full `github.com/.../tree/<branch>/<folder>` URL and tap **Find**.
+- The repository's skills are listed with their descriptions; untick the ones you don't want, then tap **Add**.
+- Installed skills land in that agent's own skills folder, appear under **Your skills** with on/off toggles, and work in new chats exactly like built-in skills. Tapping **Add** again from the same link updates them.
+
+This repository ships its own pack under [`skills/`](https://github.com/official-hub-000/Ai-s-Hub/tree/main/skills): **100+ ready-made skills** covering writing, coding, productivity, learning, business, marketing, data, creative, life, phone, science and fun. In the panel, tap **Get the Ai'sHub pack · 100+ skills** to fill the link in one tap — everything comes pre-ticked, so one **Add** installs the whole pack.
+
 ---
 
 ## 📁 2. Where Skills & Plugins Live on Disk

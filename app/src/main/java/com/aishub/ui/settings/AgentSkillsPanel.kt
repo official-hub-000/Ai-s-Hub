@@ -72,6 +72,9 @@ import kotlinx.coroutines.launch
 import com.aishub.i18n.L
 import com.aishub.ui.components.RobotCheckbox
 
+/** The ready-made skills pack this repository ships under skills/ (one tap in the panel fills this link). */
+private const val AISHUB_PACK_SOURCE = "https://github.com/official-hub-000/Ai-s-Hub/tree/main/skills"
+
 private fun toast(msg: String, ok: Boolean = true) =
     AppToastHelper.showToast(msg, if (ok) ChatToastType.SUCCESS else ChatToastType.ERROR)
 
@@ -190,6 +193,12 @@ fun AgentSkillsPanel(agent: AgentKind, accent: Color, onChanged: () -> Unit = {}
                 if (inspecting) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = Color.White) else Text(L.settings.agentSkills.find)
             }
         }
+        // this repository's own pack of ready-made skills: one tap fills the link above and looks inside it
+        if (source.isBlank() && found == null) TextButton(
+            onClick = { source = AISHUB_PACK_SOURCE; find() },
+            enabled = !inspecting && !installing,
+            modifier = Modifier.padding(top = 4.dp)
+        ) { Text(L.settings.agentSkills.aishubSkillsPack, fontSize = 12.sp, color = accent) }
         if (inspecting) PanelHint(L.settings.agentSkills.lookingForSkillsInTheRepository, Modifier.padding(top = 6.dp))
         findError?.let {
             Text(it, fontSize = 12.sp, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 6.dp))
