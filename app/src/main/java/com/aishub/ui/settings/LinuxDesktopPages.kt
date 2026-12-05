@@ -394,7 +394,8 @@ private fun CatalogRow(app: LinuxAppCatalog.App, env: RowEnv) {
     val pkg = DesktopExtras.packageFor(app)
     if (pkg != null) {
         val installed = pkg in s.featuredInstalled
-        AppRowLayout(app.icon, app.name, app.description, null) {
+        val size = s.packageSizes[pkg]?.let { "≈ ${approxSize(it)}" }
+        AppRowLayout(app.icon, app.name, app.description, size) {
             if (installed) OutlinedButton(enabled = !env.busy, onClick = { env.askPackage(pkg, app.name) }, contentPadding = PaddingValues(horizontal = 12.dp)) { Text("Remove", fontSize = 12.5.sp) }
             else Button(enabled = !env.busy, onClick = { DesktopExtras.install(pkg, app.name) }, contentPadding = PaddingValues(horizontal = 14.dp)) { Text("Install", fontSize = 12.5.sp) }
         }
@@ -415,6 +416,14 @@ private fun CatalogRow(app: LinuxAppCatalog.App, env: RowEnv) {
             ) { Text(if (ready) "Switch" else "Get ${targetLabel(other)}", fontSize = 12.5.sp, maxLines = 1) }
         }
     }
+}
+
+/** "250 MB", "1.4 GB", "800 KB" — the store's "≈" on a row. */
+private fun approxSize(bytes: Long): String = when {
+    bytes >= 1024L * 1024 * 1024 -> String.format(java.util.Locale.getDefault(), "%.1f GB", bytes / 1073741824.0)
+    bytes >= 1024L * 1024 -> "${(bytes / 1048576.0 + 0.5).toInt()} MB"
+    bytes >= 1024L -> "${(bytes / 1024.0 + 0.5).toInt()} KB"
+    else -> "$bytes B"
 }
 
 @Composable
@@ -472,6 +481,7 @@ private fun BrowseTab(env: RowEnv, cardBg: Color, cardBorder: BorderStroke) {
             PageCard(cardBg, cardBorder) {
                 for (app in s.results.take(80)) {
                     StoreRow(app.pkg, app.pkg, app.summary, app.installed, env.busy,
+                        tag = s.packageSizes[app.pkg]?.let { "≈ ${approxSize(it)}" },
                         onInstall = { DesktopExtras.install(app.pkg) },
                         onRemove = { env.askPackage(app.pkg, app.pkg) })
                 }
@@ -492,6 +502,7 @@ private fun InstalledTab(env: RowEnv, cardBg: Color, cardBorder: BorderStroke) {
             PageCard(cardBg, cardBorder) {
                 for (app in s.installedApps) {
                     StoreRow(app.icon, app.name, app.summary.ifBlank { app.pkg }, true, env.busy,
+                        tag = s.packageSizes[app.pkg]?.let { "≈ ${approxSize(it)}" },
                         onInstall = {}, onRemove = { env.askPackage(app.pkg, app.name) })
                 }
             }
@@ -504,13 +515,14 @@ private fun InstalledTab(env: RowEnv, cardBg: Color, cardBorder: BorderStroke) {
 }
 
 @Composable
-private fun StoreRow(icon: String, name: String, description: String, installed: Boolean, busy: Boolean, onInstall: () -> Unit, onRemove: () -> Unit) {
+private fun StoreRow(icon: String, name: String, description: String, installed: Boolean, busy: Boolean, tag: String? = null, onInstall: () -> Unit, onRemove: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         AppIcon(icon)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(name, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(description, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (tag != null) Text(tag, fontSize = 11.sp, color = MaterialTheme.colorScheme.primary)
         }
         Spacer(Modifier.width(8.dp))
         if (installed) {
@@ -561,9 +573,9 @@ fun LinuxDistrosScreen(cardBg: Color, cardBorder: BorderStroke) {
                     if (installed) Pill("Installed", QuotaGreen)
                 }
                 Hint(when (d.id) {
-                    "debian" -> "Stable and light: the most compatible choice for desktop apps (Ai'sHub apps, Firefox ESR, Krita…). About 50 MB to start."
-                    "kali" -> "Debian-based, with Kali's security tools repository: install nmap, wireshark, metasploit-framework, burpsuite… from the Linux App Store. About 60 MB to start."
-                    else -> "Ubuntu 24.04 LTS: the most common Linux, with the most guides. About 40 MB to start."
+                    "debian" -> "Stable and light: the most compatible choice for desktop apps (Ai'sHub apps, Firefox ESR, Krita…). About 50 MB to start, ≈ 0.3 GB on disk (base only — a desktop inside adds about 1–2.5 GB)."
+                    "kali" -> "Debian-based, with Kali's security tools repository: install nmap, wireshark, metasploit-framework, burpsuite… from the Linux App Store. About 60 MB to start, ≈ 0.5 GB on disk (base only — a desktop inside adds about 1–2.5 GB)."
+                    else -> "Ubuntu 24.04 LTS: the most common Linux, with the most guides. About 40 MB to start, ≈ 0.3 GB on disk (base only — a desktop inside adds about 1–2.5 GB)."
                 })
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (!installed) {

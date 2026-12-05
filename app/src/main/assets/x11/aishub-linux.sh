@@ -165,6 +165,23 @@ cmd_store_status() {
     done
 }
 
+# Installed sizes of packages (KB) straight from the local apt lists: no network, nothing installed.
+# One pkgsize_<name>=<KB> line per package apt knows; nothing for virtual or unknown names (no estimate shown).
+cmd_pkg_size() {
+    command -v apt-cache >/dev/null 2>&1 || return 0
+    [ $# -gt 0 ] || return 0
+    local p
+    for p in "$@"; do valid_pkg "$p"; done
+    apt-cache show "$@" 2>/dev/null | awk '
+        /^Package: / { p = $2 }
+        /^Installed-Size: / { if (p != "" && !(p in sz)) sz[p] = $2 }
+        /^Size: / { if (p != "" && !(p in dl)) dl[p] = $2 }
+        END {
+            for (x in sz) printf "pkgsize_%s=%d\n", x, sz[x]
+            for (x in dl) if (!(x in sz)) printf "pkgsize_%s=%d\n", x, dl[x]
+        }'
+}
+
 cmd_store_install() {
     [ $# -gt 0 ] || die "No package given"
     local p apt_pk="" npm_pk=""
@@ -592,7 +609,7 @@ cmd_distro() {
     has_distro "$id" || die "$(distro_label "$id") is not installed"
     shift 2 || die "No command given"
     case "$sub" in
-        store-search|store-installed|store-status) self_in "$id" "$sub" "$@" ;;
+        store-search|store-installed|store-status|pkg-size) self_in "$id" "$sub" "$@" ;;
         store-install|store-remove)
             self_in "$id" "$sub" "$@"; local rc=$?
             cmd_distro_sync "$id" >/dev/null
@@ -1092,6 +1109,7 @@ case "$CMD" in
     store-search) cmd_store_search "$@" ;;
     store-installed) cmd_store_installed ;;
     store-status) cmd_store_status "$@" ;;
+    pkg-size) cmd_pkg_size "$@" ;;
     store-install) cmd_store_install "$@" ;;
     store-remove) cmd_store_remove "$@" ;;
     distro-status) cmd_distro_status ;;
@@ -1115,7 +1133,7 @@ case "$CMD" in
     webapp-remove) cmd_webapp_remove "$@" ;;
     *)
         say "Ai'sHub Linux desktop toolkit. Commands: gpu-status gpu-install gpu-test store-search store-installed"
-        say "store-status store-install store-remove distro-status distro-install distro-remove distro-sync distro"
+        say "store-status store-install store-remove pkg-size distro-status distro-install distro-remove distro-sync distro"
         say "snapshot-create snapshot-list snapshot-restore snapshot-delete storage storage-clean storage-autoclean profile-deps"
         say "profile-set profile-status session-prep webapp-list webapp-add webapp-remove"
         [ "$CMD" = help ] || exit 2 ;;
