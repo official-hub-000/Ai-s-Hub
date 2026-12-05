@@ -83,6 +83,8 @@ object DesktopExtras {
         val installedApps: List<StoreApp> = emptyList(),
         val installedLoading: Boolean = false,
         val featuredInstalled: Set<String> = emptySet(),
+        /** Installed size of store packages (bytes) from pkg-size: the "≈" on a store row. */
+        val packageSizes: Map<String, Long> = emptyMap(),
         /** Ids of the web apps on the desktop. */
         val webApps: Set<String> = emptySet(),
         val snapshots: List<Snapshot> = emptyList(),
@@ -482,15 +484,42 @@ object DesktopExtras {
         else -> if (t == "kali" || t == "debian") app.debian else null
     }
 
+    /** Packages whose size was already asked for this session (the local apt lists rarely change). */
+    private val sizedPkgs = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
+    /**
+     * Installed sizes for [pkgs] in the current store target, as "≈" on the rows: one local apt-cache call through
+     * pkg-size — no network, nothing installed, unknown names simply get no line (and no estimate).
+     */
+    fun refreshPackageSizes(pkgs: Collection<String>) {
+        val want = pkgs.filter { it.isNotBlank() && it !in sizedPkgs }.distinct()
+        if (want.isEmpty()) return
+        want.forEach { sizedPkgs += it }
+        scope.launch {
+            val r = run(storeArgs("pkg-size", *want.toTypedArray()), root = false, timeoutSeconds = 60)
+            if (!r.ok) {
+                want.forEach { sizedPkgs -= it } // apt lists not ready yet: try again next time
+                return@launch
+            }
+            val sizes = r.values().mapNotNull { (k, value) ->
+                if (!k.startsWith("pkgsize_")) null
+                else k.removePrefix("pkgsize_") to ((value.toLongOrNull() ?: 0L) * 1024)
+            }.toMap().filterValues { it > 0 }
+            if (sizes.isNotEmpty()) _state.update { it.copy(packageSizes = it.packageSizes + sizes) }
+        }
+    }
+
     /** What the store's tabs show: the featured apps' install state and the installed apps. */
     fun refreshStore() = scope.launch {
         _state.update { it.copy(installedLoading = true) }
         val pkgs = LinuxAppCatalog.APPS.mapNotNull { packageFor(it) }.distinct()
+        refreshPackageSizes(pkgs)
         val status = run(storeArgs("store-status", *pkgs.toTypedArray()), root = false, timeoutSeconds = 120).values()
         val installed = run(storeArgs("store-installed"), root = false, timeoutSeconds = 180).lines.mapNotNull { l ->
             val p = l.split('\t')
             if (p.size >= 5 && p[0] == "APP") StoreApp(p[1], p[2], p[3], p[4], installed = true) else null
         }
+        refreshPackageSizes(installed.map { it.pkg })
         val web = run(listOf("webapp-list"), root = false, timeoutSeconds = 30).lines.mapNotNull { l ->
             val p = l.split('\t')
             if (p.size >= 2 && p[0] == "WEB") p[1] else null
@@ -524,6 +553,7 @@ object DesktopExtras {
                 if (p.size >= 4 && p[0] == "PKG") StoreApp(p[1], p[1], p[1], p[3], installed = p[2] == "1") else null
             }.sortedWith(compareBy<StoreApp>({ it.pkg != lower }, { !it.pkg.startsWith(lower) }, { !it.pkg.contains(lower) }, { it.pkg }))
             _state.update { it.copy(results = results, searching = false) }
+            refreshPackageSizes(results.map { it.pkg })
             if (!r.ok && results.isEmpty()) report(r.error(), isError = true)
         }
     }
