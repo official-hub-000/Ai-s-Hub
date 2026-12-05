@@ -5258,6 +5258,7 @@
     "settings.agentSkills.addSkillsFromGithub": "Add skills from GitHub",
     "settings.agentSkills.ownerRepoOrGithubComLink": "owner/repo or github.com link",
     "settings.agentSkills.find": "Find",
+    "settings.agentSkills.aishubSkillsPack": "Get the Ai'sHub pack · 100+ skills",
     "settings.agentSkills.lookingForSkillsInTheRepository": "Looking for skills in the repository…",
     "settings.agentSkills.selectNone": "Select none",
     "settings.agentSkills.theWholeRepository": "(the whole repository)",
