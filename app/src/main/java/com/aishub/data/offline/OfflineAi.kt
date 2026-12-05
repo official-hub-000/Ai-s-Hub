@@ -402,6 +402,9 @@ object OfflineAi {
         val dirs = modelsDir().listFiles()?.filter { File(it, ".complete").isFile } ?: emptyList()
         _installed.value = dirs.mapNotNull { d -> runCatching { Model.from(JSONObject(File(d, "entry.json").readText())) }.getOrNull() }
             .sortedBy { it.name.lowercase() }
+        // the chat's model picker reads OpenCode's provider: publish the set that is actually downloaded
+        // (a finished download shows up at once, a deleted model disappears, a restart lists them all)
+        scope.launch { runCatching { connectOpenCode(null, _contextSize.value) } }
     }
 
     fun isInstalled(id: String) = _installed.value.any { it.id == id }
@@ -684,22 +687,32 @@ object OfflineAi {
         _server.value = Server.Stopped
     }
 
-    /** Adds (or updates) OpenCode's "Offline AI (this phone)" provider with the running model. A note for the screen. */
-    private suspend fun connectOpenCode(m: Model, ctxSize: Int): String = withContext(Dispatchers.IO) {
+    /**
+     * Adds (or updates) OpenCode's "Offline AI (this phone)" provider with EVERY model downloaded to this phone — so
+     * all of them show in the chat's model picker, not only whichever one happens to be running ([first] leads the
+     * list). Kept in step by [rescanInstalled] on every download, delete and start. A note for the screen.
+     */
+    private suspend fun connectOpenCode(first: Model?, ctxSize: Int): String = withContext(Dispatchers.IO) {
         if (remote) return@withContext L.offlineAi.openCodeOnServer
         val client = OpenCodeBridgeClient()
-        val model = OpenCodeCustomModel(
-            id = m.id, name = "${m.name} (offline)", context_length = ctxSize.toLong(), max_output_tokens = 4096,
-            // thinking on: its thoughts stream in the chat; Quick replies: no tools, so the prompt stays short
-            reasoning = _thinking.value, no_tools = !m.agent || _quick.value, images = m.vision
-        )
         val existing = client.customProviders().getOrNull()?.firstOrNull { it.base_url.trimEnd('/') == BASE_URL || it.name == PROVIDER_NAME }
+        val installed = _installed.value
+        if (installed.isEmpty() && existing == null) return@withContext ""
+        val order = listOfNotNull(first?.takeIf { f -> installed.any { it.id == f.id } }) +
+            installed.filter { it.id != first?.id }
+        val models = order.map { m ->
+            OpenCodeCustomModel(
+                id = m.id, name = "${m.name} (offline)", context_length = ctxSize.toLong(), max_output_tokens = 4096,
+                // thinking on: its thoughts stream in the chat; Quick replies: no tools, so the prompt stays short
+                reasoning = _thinking.value, no_tools = !m.agent || _quick.value, images = m.vision
+            )
+        }
         val p = (existing ?: OpenCodeCustomProvider()).copy(
             name = PROVIDER_NAME, kind = "openai", base_url = BASE_URL, api_key = if (existing?.has_api_key == true) null else "offline",
-            models = listOf(model)
+            models = models
         )
         client.saveCustomProvider(p).fold(
-            onSuccess = { L.offlineAi.openCodeReady("${m.name} (offline)") },
+            onSuccess = { if (first != null) L.offlineAi.openCodeReady("${first.name} (offline)") else "" },
             onFailure = { L.offlineAi.openCodeFailed(it.message ?: "") }
         )
     }

@@ -1498,6 +1498,8 @@ class OpenCodeChatBackend(
 
     /** Models that hit a limit or kept failing, with when they may be picked again (System.currentTimeMillis). */
     private val resting = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    /** Failures counted per model this session: [FAILS_TO_HIDE] and the model is hidden as broken (restorable in Settings). */
+    private val failCounts = java.util.concurrent.ConcurrentHashMap<String, Int>()
     /** Automatic switches made for the newest prompt of the open chat; a prompt the user sends sets it back to 0. */
     @Volatile private var autoSwitches = 0
     @Volatile private var autoResending = false
@@ -1599,9 +1601,14 @@ class OpenCodeChatBackend(
             resendLast(sid, null)
             return
         }
+        // "remove the models that do not work": three failures in a session and the model is hidden as broken —
+        // the picker drops it right away; Settings → OpenCode shows "failed models hidden" with a way to show them again
+        val strikes = (failCounts[failed] ?: 0) + 1
+        failCounts[failed] = strikes
+        val hide = kind == Failure.BROKEN || strikes >= FAILS_TO_HIDE
         val until = System.currentTimeMillis() + restMillis(err, kind)
         when {
-            kind == Failure.BROKEN -> prefs.addBrokenModel(failed)
+            hide -> prefs.addBrokenModel(failed)
             // OpenCode Zen's free limit (and a rejected account) counts every model of the provider together
             err.str("type") == "provider.free-limit" || kind == Failure.ACCOUNT ->
                 _allModels.value.filter { providerOf(it.id) == providerOf(failed) }.forEach { resting[it.id] = until }
@@ -1611,7 +1618,7 @@ class OpenCodeChatBackend(
             ?: pickFallback(failed, otherProvider = false)
         if (next == null) {
             _toasts.tryEmit(L.agent.openCodeChatBackend.autoNoOther(failedName, reason))
-            if (kind == Failure.BROKEN) publishModels()
+            if (hide) publishModels()
             return
         }
         _toasts.tryEmit(L.agent.openCodeChatBackend.autoSwitched(failedName, reason, next.displayName))
@@ -1752,6 +1759,7 @@ class OpenCodeChatBackend(
                 if (type == "session.execution.succeeded") {
                     _selectedModelId.value.takeIf { it.contains('/') }?.let {
                         lastOutcome[it] = Outcome(System.currentTimeMillis(), true)
+                        failCounts.remove(it) // it works again: the strikes it collected are forgotten
                         _liveVersion.update { v -> v + 1 }
                     }
                     titleIfMissing(sid)
@@ -1856,6 +1864,8 @@ class OpenCodeChatBackend(
 
         /** Automatic model switches for one prompt before the error is left to the user. */
         private const val MAX_AUTO_SWITCHES = 4
+        /** Failures of one model in a session before it is hidden as broken (Settings → OpenCode shows it again). */
+        private const val FAILS_TO_HIDE = 3
         /** Smallest context OpenCode's prompt and tools fit in (with room to answer). */
         private const val MIN_CONTEXT = 12_000L
 
