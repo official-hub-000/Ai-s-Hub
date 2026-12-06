@@ -945,6 +945,30 @@
       "license": "Llama 3 Community"
     },
     {
+      "id": "dolphin3.0-llama3.1-8b",
+      "name": "Dolphin 3.0 Llama 3.1 8B",
+      "family": "Dolphin",
+      "params": "8B",
+      "summary": "Uncensored: no alignment training, so it answers anything — free on this phone, with coding, agentic tools and function calling.",
+      "repos": [
+        "bartowski/Dolphin3.0-Llama3.1-8B-GGUF",
+        "dphn/Dolphin3.0-Llama3.1-8B-GGUF",
+        "cognitivecomputations/Dolphin3.0-Llama3.1-8B-GGUF"
+      ],
+      "quants": [
+        "Q4_K_M",
+        "Q5_K_M",
+        "Q8_0"
+      ],
+      "mmproj": false,
+      "caps": [
+        "chat",
+        "tools"
+      ],
+      "context": 16384,
+      "license": "Llama 3 Community"
+    },
+    {
       "id": "ultravox-llama-3.2-1b",
       "name": "Ultravox 0.5 (Llama 3.2 1B)",
       "family": "Llama",
