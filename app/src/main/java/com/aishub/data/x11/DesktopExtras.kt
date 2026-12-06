@@ -467,7 +467,7 @@ object DesktopExtras {
         if (Build.SUPPORTED_ABIS.firstOrNull() != "arm64-v8a") return@withContext null
         runCatching {
             val asset = "distros/$id.tar.xz"
-            val expected = appContext.assets.openFd(asset).length() // stored (noCompress "xz"), so the size is known
+            val expected = appContext.assets.openFd(asset).length // getLength() is a Kotlin property; File.length() below stays a method
             val dest = File(LocalEnvironmentManager.getPrefixDir(appContext), "share/aishub-desktop/distros/$id.tar.xz")
             if (expected > 0 && dest.isFile && dest.length() == expected) return@runCatching dest.absolutePath
             dest.parentFile?.mkdirs()
