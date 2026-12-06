@@ -134,10 +134,13 @@ jobs:
           set -o pipefail
           bash crafts/build.sh "$ID" src out 2>&1 | tee build.log || rc=$?
           if [ "${rc:-0}" != "0" ]; then
-            grep -m 15 -E '^error(\[|:)' build.log | while IFS= read -r line; do
+            { grep -m 15 -E '^error(\[|:)' build.log || true; } | while IFS= read -r line; do
               echo "::error title=$ID build::$line"
             done
-            tail -n 30 build.log
+            # the log tail as annotations too: run logs are not always fetchable from outside
+            tail -n 30 build.log | while IFS= read -r line; do
+              echo "::error title=$ID build tail::$line"
+            done
             exit "$rc"
           fi
 
