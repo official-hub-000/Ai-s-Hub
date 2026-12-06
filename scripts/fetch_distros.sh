@@ -9,7 +9,9 @@ OUT="app/src/main/assets/distros"
 mkdir -p "$OUT"
 
 fetch() {
-    local id="$1" image="$2" dest="$OUT/$id.tar.xz"
+    # two statements: with set -u the dest word would expand $id before local assigns it
+    local id="$1" image="$2"
+    local dest="$OUT/$id.tar.xz"
     if [ -s "$dest" ]; then
         echo "$id: $(du -h "$dest" | cut -f1) (already present)"
         return 0
