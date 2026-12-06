@@ -129,7 +129,17 @@ jobs:
       - name: Build and package
         id: build
         if: ${{ !inputs.source_only }}
-        run: bash crafts/build.sh "$ID" src out
+        # tee + annotate: a bare cargo failure would only say "exit code 101" in the checks
+        run: |
+          set -o pipefail
+          bash crafts/build.sh "$ID" src out 2>&1 | tee build.log || rc=$?
+          if [ "${rc:-0}" != "0" ]; then
+            grep -m 15 -E '^error(\[|:)' build.log | while IFS= read -r line; do
+              echo "::error title=$ID build::$line"
+            done
+            tail -n 30 build.log
+            exit "$rc"
+          fi
 
       - name: Source archive with its dependencies
         if: matrix.arch == 'aarch64'
