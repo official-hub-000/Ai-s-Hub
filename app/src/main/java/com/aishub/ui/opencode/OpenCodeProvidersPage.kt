@@ -939,6 +939,8 @@ private fun NoSignUpFreeCard(backend: OpenCodeChatBackend) {
                     Text(
                         when (preset.id) {
                             "kilo" -> L.opencode.providers.noSignUpKilo
+                            "apisfreellm" -> L.opencode.providers.noSignUpApisFree
+                            "uncensoredllm" -> L.opencode.providers.noSignUpUncensored
                             "omniroute" -> L.opencode.providers.noSignUpOmniRoute
                             else -> L.opencode.providers.noSignUpLlm7
                         } +
