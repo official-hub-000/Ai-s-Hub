@@ -945,6 +945,30 @@
       "license": "Llama 3 Community"
     },
     {
+      "id": "llama-3.1-8b-abliterated",
+      "name": "Llama 3.1 8B Abliterated",
+      "family": "Abliterated",
+      "params": "8B",
+      "summary": "Pure uncensored: refusal behavior cut out of the weights (abliteration), so it does not refuse. Chat, coding and agent tools like Llama 3.1 8B.",
+      "repos": [
+        "bartowski/Meta-Llama-3.1-8B-Instruct-abliterated-GGUF",
+        "mlabonne/Meta-Llama-3.1-8B-Instruct-abliterated-GGUF",
+        "mradermacher/Meta-Llama-3.1-8B-Instruct-abliterated-GGUF"
+      ],
+      "quants": [
+        "Q4_K_M",
+        "Q5_K_M",
+        "Q8_0"
+      ],
+      "mmproj": false,
+      "caps": [
+        "chat",
+        "tools"
+      ],
+      "context": 16384,
+      "license": "Llama 3 Community"
+    },
+    {
       "id": "dolphin3.0-llama3.1-8b",
       "name": "Dolphin 3.0 Llama 3.1 8B",
       "family": "Dolphin",
