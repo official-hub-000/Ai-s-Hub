@@ -28,6 +28,15 @@ CLI=""
 if cargo metadata --no-deps --format-version 1 --locked 2>/dev/null | python3 -c "import json,sys; sys.exit(0 if any(p['name']=='$CARGO_PKG-cli' for p in json.load(sys.stdin)['packages']) else 1)"; then
     PKGS+=(-p "$CARGO_PKG-cli"); CLI="$CARGO_PKG-cli"
 fi
+# The shared craft-libs dependency still carries "ArtCraft" inside (its folder constants and the texts around
+# them): rewrite those exact strings in the checkout cargo fetched, so the agent folder and the library's own
+# texts are Ai'sHub's too. Content-only — string literals and doc comments — so what compiles does not change.
+cargo fetch --locked >/dev/null 2>&1 || true
+mapfile -t CRAFT_LIBS_RS < <(find "${CARGO_HOME:-$HOME/.cargo}/git/checkouts" -path '*craft-libs-*' -name '*.rs' 2>/dev/null)
+if [ "${#CRAFT_LIBS_RS[@]}" -gt 0 ]; then
+    sed -i -e "s/\"ArtCraft\"/\"Ai'sHub\"/g" -e "s|Documents/ArtCraft/Agents|Documents/Ai'sHub/Agents|g" "${CRAFT_LIBS_RS[@]}"
+    echo "==> craft-libs: ArtCraft strings rewritten in ${#CRAFT_LIBS_RS[@]} files"
+fi
 cargo build --release --locked "${PKGS[@]}" --bins
 BIN="${CARGO_TARGET_DIR:-$SRC/target}/release"
 
