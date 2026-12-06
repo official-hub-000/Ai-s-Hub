@@ -45,6 +45,9 @@ FREE = [
     ("Kilo", "https://api.kilo.ai/api/gateway", ["kilo-auto/free"]),
     ("LLM7", "https://api.llm7.io/v1", ["gpt-oss:20b", "gemma-3-27b", "mistral-Nemo-Instruct-2407"]),
     ("Pollinations", "https://text.pollinations.ai/openai", ["openai"]),
+    # keyless uncensored candidates (ship only if a real chat answers)
+    ("APIsFreeLLM", "https://api.apisfreellm.com/v1", ["free-ai"]),
+    ("UncensoredLLM", "https://uncensored-llm.sbs/v1", ["uncensored-llm-70b", "uncensored-llm-70b-32b", "uncensored-llm-70b-8b"]),
 ]
 
 
@@ -93,7 +96,7 @@ def free():
 
 def catalog():
     """Every keyless free model, each tried once without a key (which ones answer right now)."""
-    for name, base, _ in FREE[:3]:
+    for name, base, _ in FREE:
         st, body = http("GET", base + "/models", timeout=30)
         try:
             data = json.loads(body).get("data", [])
@@ -273,6 +276,13 @@ def agentfree():
         "providers": {
             "kilo-free": {"name": "Kilo", "package": "@opencode/ai/providers/openai-compatible",
                           "settings": {"baseURL": "https://api.kilo.ai/api/gateway"}, "models": models(kilo)},
+            "apisfreellm-free": {"name": "APIsFreeLLM", "package": "@opencode/ai/providers/openai-compatible",
+                                 "settings": {"baseURL": "https://api.apisfreellm.com/v1"},
+                                 "models": models([("free-ai", 32000)])},
+            "uncensoredllm-free": {"name": "UncensoredLLM", "package": "@opencode/ai/providers/openai-compatible",
+                                   "settings": {"baseURL": "https://uncensored-llm.sbs/v1"},
+                                   "models": models([("uncensored-llm-70b", 32768), ("uncensored-llm-70b-32b", 32768),
+                                                     ("uncensored-llm-70b-8b", 32768)])},
             "lmstudio": {"settings": {"baseURL": ""}},
         },
         "disabled_providers": ["lmstudio"],
@@ -349,7 +359,11 @@ def agentfree():
             time.sleep(gap)
 
     threads = [threading.Thread(target=seq, args=("kilo-free", kilo, 1)),
-               threading.Thread(target=seq, args=("opencode", zen[:2], 1))]
+               threading.Thread(target=seq, args=("opencode", zen[:2], 1)),
+               threading.Thread(target=seq, args=("apisfreellm-free", [("free-ai", 32000)], 1)),
+               threading.Thread(target=seq, args=("uncensoredllm-free",
+                                                  [("uncensored-llm-70b", 32768), ("uncensored-llm-70b-32b", 32768),
+                                                   ("uncensored-llm-70b-8b", 32768)], 1))]
     for t in threads:
         t.start()
     for t in threads:
