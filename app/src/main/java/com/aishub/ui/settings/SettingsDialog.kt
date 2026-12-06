@@ -167,7 +167,7 @@ enum class SettingsSection(private val titleText: () -> String, private val subt
     TERMUX_API({ "Termux:API" }, { L.settings.dialog.howTermuxApiCommandsAreHandled }),
     X11_DESKTOP({ L.settings.dialog.x11Desktop }, { L.settings.dialog.linuxDesktopAppsWithTermuxX11 }),
     LINUX_APP_STORE({ "Linux App Store" }, { "Install desktop apps with one tap" }),
-    LINUX_DISTROS({ "Linux distributions" }, { "Debian, Kali Linux and Ubuntu without root" }),
+    LINUX_DISTROS({ "Linux distributions" }, { "Debian, Kali Linux and Ubuntu built into Ai'sHub, without root" }),
     ANDROID_ON_DESKTOP({ "Android apps on the desktop" }, { "Your phone's apps in the Linux menu and dock" }),
     DESKTOP_TOOLS({ "Desktop tools" }, { "Touch-friendly layout, clipboard and snapshots" }),
     LINUX_STORAGE({ "Linux storage" }, { "Space used by Linux, and cleaning up" }),

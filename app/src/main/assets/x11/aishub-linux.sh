@@ -497,7 +497,7 @@ cmd_distro_status() {
 
 cmd_distro_install() {
     need_termux
-    local id="${1:-}" c r label
+    local id="${1:-}" bundle="${2:-}" c r label
     valid_distro "$id"
     c="$(container "$id")"; r="$(rootfs "$id")"; label="$(distro_label "$id")"
     # proot-distro 5 installs the official images from Docker Hub; an older one can't, so it is brought up to date
@@ -509,9 +509,15 @@ cmd_distro_install() {
             yes | proot-distro remove "$c" >/dev/null 2>&1
             rm -rf "${PD:?}/$c"
         fi
-        say "Downloading $label ($(distro_image "$id"))…"
-        proot-distro install -n "$c" "$(distro_image "$id")" || die "proot-distro could not install $label"
-        has_distro "$id" || die "The download finished, but $label can't be used"
+        if [ -n "$bundle" ] && [ -f "$bundle" ]; then
+            # the rootfs that ships inside the APK (copied out by the app): nothing to download
+            say "Installing $label from the copy built into Ai'sHub…"
+            proot-distro install -n "$c" "$bundle" || die "proot-distro could not install $label"
+        else
+            say "Downloading $label ($(distro_image "$id"))…"
+            proot-distro install -n "$c" "$(distro_image "$id")" || die "proot-distro could not install $label"
+        fi
+        has_distro "$id" || die "The install finished, but $label can't be used"
     fi
     say "Setting up $label for the desktop…"
     in_distro "$id" "dpkg --configure -a >/dev/null 2>&1; apt-get update && apt-get install -y --no-install-recommends $KEEP ca-certificates dbus-x11 x11-utils xdg-utils libgl1-mesa-dri mesa-utils fonts-dejavu-core" \

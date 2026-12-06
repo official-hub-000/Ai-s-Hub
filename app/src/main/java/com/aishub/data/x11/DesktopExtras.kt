@@ -2,6 +2,7 @@ package com.aishub.data.x11
 
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.util.Log
 import com.aishub.data.local.LocalEnvironmentManager
 import com.aishub.data.local.StorageSpace
@@ -447,8 +448,74 @@ object DesktopExtras {
     }
 
     fun installDistro(id: String) = runWork(Work.DISTRO, "Installing ${label(id)}…") {
-        if (step(listOf("distro-install", id), root = false, timeoutSeconds = 5400)) report(lastDone() ?: "${label(id)} is ready")
+        val bundle = stagedRootfs(id)
+        val args = listOf("distro-install", id) + (bundle?.let { listOf(it) } ?: emptyList())
+        if (step(args, root = false, timeoutSeconds = 5400)) {
+            bundle?.let { File(it).delete() } // the rootfs is extracted; the copy in the APK is always there again
+            report(lastDone() ?: "${label(id)} is ready")
+        }
         refreshDistros().join()
+    }
+
+    /**
+     * The distribution's rootfs that ships inside the APK, copied into the runtime where proot-distro can read it,
+     * or null when this build has none (built without scripts/fetch_distros.sh) or the phone's CPU can't run it
+     * (the bundles are arm64). The copy is reused while its size still matches the APK's, and deleted after a
+     * successful install.
+     */
+    private suspend fun stagedRootfs(id: String): String? = withContext(Dispatchers.IO) {
+        if (Build.SUPPORTED_ABIS.firstOrNull() != "arm64-v8a") return@withContext null
+        runCatching {
+            val asset = "distros/$id.tar.xz"
+            val expected = appContext.assets.openFd(asset).length // getLength() is a Kotlin property; File.length() below stays a method
+            val dest = File(LocalEnvironmentManager.getPrefixDir(appContext), "share/aishub-desktop/distros/$id.tar.xz")
+            if (expected > 0 && dest.isFile && dest.length() == expected) return@runCatching dest.absolutePath
+            dest.parentFile?.mkdirs()
+            appContext.assets.open(asset).use { input ->
+                dest.outputStream().use { output -> input.copyTo(output) }
+            }
+            dest.absolutePath
+        }.getOrNull()
+    }
+
+    @Volatile private var seedStarted = false
+
+    /**
+     * Sets up the distributions that come built into the APK, once per install — the first time the desktop starts
+     * or this page opens — so they are there like a phone's camera apps, without a step to press. Only the bundled
+     * copies are used (no silent downloads); a build without them keeps the manual Install button as it is.
+     */
+    fun seedDistros() {
+        if (seedStarted || !::appContext.isInitialized || prefs.getBoolean("distros_auto", false) || job?.isActive == true) return
+        seedStarted = true
+        runWork(Work.DISTRO, "Setting up the Linux distributions built into Ai'sHub…") {
+            refreshDistros().join()
+            val s = _state.value
+            if (!s.distrosKnown) {
+                seedStarted = false // the status couldn't be read: try again at the next start
+                return@runWork
+            }
+            prefs.edit().putBoolean("distros_auto", true).apply() // one automatic attempt only; Remove stays removed
+            if (!s.distrosSupported) return@runWork
+            val missing = DISTROS.filter { it.id !in s.distros }
+            var failed = false
+            var bundled = false
+            for (d in missing) {
+                val rootfs = stagedRootfs(d.id) ?: continue
+                bundled = true
+                if (step(listOf("distro-install", d.id, rootfs), root = false, timeoutSeconds = 5400)) File(rootfs).delete()
+                else {
+                    failed = true
+                    break // step() already said why (no network for the setup packages, no space, …)
+                }
+            }
+            refreshDistros().join()
+            if (!failed) report(when {
+                bundled -> lastDone() ?: "The Linux distributions are ready."
+                missing.isEmpty() -> "The Linux distributions are ready."
+                else -> "This build doesn't include the distributions; install them from this page."
+            })
+        }
     }
 
     fun removeDistro(id: String) = runWork(Work.DISTRO, "Removing ${label(id)}…") {

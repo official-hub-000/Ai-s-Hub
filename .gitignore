@@ -43,6 +43,8 @@ app/src/main/assets/bin/agy_ide_bridge_linux_arm64
 app/src/main/assets/bin/backup_bootstrap
 app/src/main/assets/bin/backup_chats
 app/src/main/assets/bin/restore_chats
+# the distributions' rootfs, generated into the APK by scripts/fetch_distros.sh (CI caches it)
+app/src/main/assets/distros/
 # Python Cache & Bytecode
 __pycache__/
 *.py[cod]

@@ -528,6 +528,10 @@ object X11DesktopManager {
             if (startInChroot(install)) withContext(Dispatchers.Main) { open(context) }
             return@runTask
         }
+        // the distributions bundled in the APK set themselves up in the background — once per install, so they are
+        // ready like a phone's camera apps; the desktop itself starts regardless
+        DesktopExtras.init(context)
+        DesktopExtras.seedDistros()
         if (xServerPids().isEmpty()) {
             stopRequested = false
             prepareTermuxHome()
