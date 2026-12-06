@@ -417,6 +417,7 @@ private fun IsResult(r: ImageStudio.Result, onPreview: () -> Unit, onSave: () ->
     }
 }
 
+@Composable
 private fun IsSection(title: String, sub: String?) {
     Spacer(Modifier.height(22.dp))
     Text(title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
@@ -424,12 +425,14 @@ private fun IsSection(title: String, sub: String?) {
     Spacer(Modifier.height(8.dp))
 }
 
+@Composable
 private fun IsCard(color: Color, content: @Composable ColumnScope.() -> Unit) {
     Surface(shape = RoundedCornerShape(16.dp), color = color, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), content = content)
     }
 }
 
+@Composable
 private fun IsWarn(text: String) {
     val warn = com.aishub.theme.AppColors.warning
     Row(
@@ -442,6 +445,7 @@ private fun IsWarn(text: String) {
     }
 }
 
+@Composable
 private fun IsLog(lines: List<String>) {
     SelectionContainer {
         Text(

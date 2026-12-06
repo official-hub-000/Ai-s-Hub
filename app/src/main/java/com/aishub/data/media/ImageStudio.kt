@@ -675,8 +675,8 @@ object ImageStudio {
     }
 
     private fun pruneOut() = runCatching {
-        val files = outDir().listFiles()?.filter { it.isFile && !it.name.startsWith(".") } ?: return
-        if (files.size > 50) files.sortedByDescending { it.lastModified() }.drop(50).forEach { it.delete() }
+        val files = outDir().listFiles()?.filter { it.isFile && !it.name.startsWith(".") }
+        if (files != null && files.size > 50) files.sortedByDescending { it.lastModified() }.drop(50).forEach { it.delete() }
     }
 
     // ------------------------------------------------------------------ gallery
