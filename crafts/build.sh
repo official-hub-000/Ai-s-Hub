@@ -32,10 +32,12 @@ fi
 # them): rewrite those exact strings in the checkout cargo fetched, so the agent folder and the library's own
 # texts are Ai'sHub's too. Content-only — string literals and doc comments — so what compiles does not change.
 cargo fetch --locked >/dev/null 2>&1 || true
-mapfile -t CRAFT_LIBS_RS < <(find "${CARGO_HOME:-$HOME/.cargo}/git/checkouts" -path '*craft-libs-*' -name '*.rs' 2>/dev/null)
-if [ "${#CRAFT_LIBS_RS[@]}" -gt 0 ]; then
-    sed -i -e "s/\"ArtCraft\"/\"Ai'sHub\"/g" -e "s|Documents/ArtCraft/Agents|Documents/Ai'sHub/Agents|g" "${CRAFT_LIBS_RS[@]}"
-    echo "==> craft-libs: ArtCraft strings rewritten in ${#CRAFT_LIBS_RS[@]} files"
+CRAFT_LIBS_COUNT="$(find "${CARGO_HOME:-$HOME/.cargo}/git/checkouts" -path '*craft-libs-*' -name '*.rs' 2>/dev/null | wc -l)"
+if [ "$CRAFT_LIBS_COUNT" -gt 0 ]; then
+    # find -exec {} + batches the paths: a single sed with every checkout file can exceed ARG_MAX
+    # (E2BIG -> exit 126) once a workspace pins more than one craft-libs revision.
+    find "${CARGO_HOME:-$HOME/.cargo}/git/checkouts" -path '*craft-libs-*' -name '*.rs' -exec sed -i -e "s/\"ArtCraft\"/\"Ai'sHub\"/g" -e "s|Documents/ArtCraft/Agents|Documents/Ai'sHub/Agents|g" {} + 2>/dev/null
+    echo "==> craft-libs: ArtCraft strings rewritten in $CRAFT_LIBS_COUNT files"
 fi
 cargo build --release --locked "${PKGS[@]}" --bins
 BIN="${CARGO_TARGET_DIR:-$SRC/target}/release"
