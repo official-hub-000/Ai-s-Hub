@@ -101,7 +101,11 @@ def main():
             text = text.replace("· " + n + "-engine", "· " + pkg + "-engine")
             # "craft" alone would rewrite craft.json (a project file) and craft.artcraft (a library theme id)
             if n != "craft":
-                text = re.sub(r'(?<=")' + re.escape(n) + r'(?=[.-])', pkg, text)
+                # the first segment of a dotted key is const-checked: SaveKey's crate prefix takes lowercase,
+                # digits and underscores, a word id's module only lowercase letters and digits — so the package
+                # loses its hyphen there (aishub-photo.x -> aishubphoto.x). Hyphenated names elsewhere stay.
+                text = re.sub(r'(?<=")' + re.escape(n) + r'\.', pkg.replace("-", "").replace("_", "") + ".", text)
+                text = re.sub(r'(?<=")' + re.escape(n) + r'(?=-)', pkg, text)
                 text = re.sub(r"`" + re.escape(n) + r"\b(?!::)", "`" + pkg, text)
         text = text.replace("ArtCraft/Agents", "Ai'sHub/Agents")
         return text
