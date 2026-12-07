@@ -521,6 +521,7 @@
     "agent.openCodeChatBackend.startingTheOfflineModel": "Starting the offline model on this phone… {value}",
     "agent.openCodeChatBackend.theOfflineModelIsNotRunning": "The offline model is not running",
     "agent.openCodeChatBackend.theOfflineModelStopped": "The offline model stopped on this phone. Android may have closed it to free memory. Start it again in Settings → Offline AI, or pick a smaller model or a smaller context size.",
+    "agent.openCodeChatBackend.restartingTheOfflineModel": "The offline model stopped — starting it again and asking once more.",
     "agent.openCodeChatBackend.theOfflineModelIsReading": "The offline model is reading the chat on this phone's processor… {value} s. A long chat can take a few minutes before the first word; a new chat answers much faster.",
     "agent.openCodeChatBackend.offlineModelDidNotAnswerForMinutes": "{model} did not answer for {minutes} min. This chat is too long for it to read on this phone: start a new chat, turn on Quick replies in Settings → Offline AI, or pick a smaller context size.",
     "agent.openCodeTranscript.theConversationWasCompacted": "The conversation was compacted.",

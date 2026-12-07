@@ -1456,10 +1456,19 @@ class OpenCodeChatBackend(
                 val model = _selectedModelId.value.substringAfter('/').ifBlank { L.agent.openCodeChatBackend.theModel }
                 when {
                     offline && quiet >= STALL_NOTICE_MS && !com.aishub.data.offline.OfflineAi.serverAlive() -> {
-                        transcript.addError(L.agent.openCodeChatBackend.theOfflineModelIsNotRunning, L.agent.openCodeChatBackend.theOfflineModelStopped)
+                        // Android closed the model to free memory: start it again and ask the same question once
+                        // more (counted like an automatic model switch, a few max) instead of leaving the chat dead
                         transcript.setNotice(null)
                         emitNow()
                         interrupt(id)
+                        if (autoSwitches < MAX_AUTO_SWITCHES) {
+                            autoSwitches++
+                            _toasts.tryEmit(L.agent.openCodeChatBackend.restartingTheOfflineModel)
+                            resendLast(id, null)
+                        } else {
+                            transcript.addError(L.agent.openCodeChatBackend.theOfflineModelIsNotRunning, L.agent.openCodeChatBackend.theOfflineModelStopped)
+                            emitNow()
+                        }
                         break
                     }
                     quiet >= limit -> {
@@ -1862,7 +1871,7 @@ class OpenCodeChatBackend(
             RegexOption.IGNORE_CASE
         )
 
-        /** Automatic model switches for one prompt before the error is left to the user. */
+        /** Automatic model switches or offline restarts for one prompt before the error is left to the user. */
         private const val MAX_AUTO_SWITCHES = 4
         /** Failures of one model in a session before it is hidden as broken (Settings → OpenCode shows it again). */
         private const val FAILS_TO_HIDE = 3
