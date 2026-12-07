@@ -34,9 +34,9 @@ import java.util.UUID
 import java.util.concurrent.TimeUnit
 
 /**
- * Settings → Image Studio: pictures with AI — the free no-sign-up model (Pollinations) and the whole ComfyUI hub
- * (api.comfy.org, the user's own API key, 200+ image/video/audio models). The `image-gen` command in assets writes
- * the same pictures for agents in chat; both save under ~/.aishub/image-studio/out.
+ * Making pictures with AI: free no-sign-up models (Pollinations) and the whole ComfyUI hub
+ * (api.comfy.org, the user's own API key, 200+ image/video/audio models). Agents create media in chat with the
+ * `image-gen` command (assets); results save under ~/.aishub/image-studio/out.
  */
 object ImageStudio {
     private const val PREFS = "image_studio"
@@ -125,6 +125,8 @@ object ImageStudio {
             loadCatalog()
             refreshTools()
             if (_apiKeySet.value) writeShellConfig(p.getString("api_key", null))
+            // ChatGPT-style: agents generate in chat with image-gen — install it without a Settings page.
+            if (!_toolsReady.value && !remote) installTools()
         }
     }
 
@@ -830,19 +832,20 @@ object ImageStudio {
         }
     }
 
-    /** First-message section for agents on this phone: the image-gen command. Null when there is nothing. */
+    /** First-message section for agents: generate pictures/video/audio in the chat when the user asks. */
     fun promptSection(): String? {
         if (app == null || remote) return null
         val tools = _toolsReady.value
         return buildString {
-            append("## Pictures, video and audio on this phone (Image Studio)\n")
-            append("- Make a picture: `image-gen \"prompt\"` (free FLUX model, one at a time, rate-limited) or `image-gen --model <model-id> \"prompt\"` (the ComfyUI hub — needs the API key the user saved in Settings → Image Studio); `image-gen models [image|video|audio]` lists the ids.\n")
+            append("## Make pictures, video and audio in this chat\n")
+            append("- When the user asks for an image, picture, video, clip, audio, music or voiceover, create it yourself with `image-gen` — do not only describe it or say you cannot.\n")
+            append("- Free (no key for pictures): `image-gen \"prompt\"` · `image-gen --video \"prompt\"` · `image-gen --audio \"prompt\"` (Pollinations; video/audio may need a free key at enter.pollinations.ai). One at a time; if busy, wait the seconds given and retry.\n")
+            append("- Hub models (own ComfyUI key, if one is saved): `image-gen --model <model-id> \"prompt\"`; `image-gen models [image|video|audio]` lists ids.\n")
             if (tools) {
-                append("- Free video/audio: `image-gen --video \"prompt\"` and `image-gen --audio \"prompt\"` (Pollinations; may ask for a free key at enter.pollinations.ai). Hub models can also make video and audio with `--model`.\n")
-                append("- It saves the file under ~/.aishub/image-studio/out and prints `file://<path>` on stdout — show that media in your reply (the chat renders file:// images; video/audio play from a path) or write ![caption](path).\n")
-                append("- If the free service says it's busy, wait the seconds it gives and retry.")
+                append("- Output is under ~/.aishub/image-studio/out and the command prints `file://<path>` — show that media in your reply (![caption](path) or the path alone so the chat renders/plays it).\n")
+                append("- If the free service is rate-limited or needs a key, say so briefly and offer the ComfyUI hub only if a key is already saved.")
             } else {
-                append("- The image-gen command is not installed yet: tell the user to open Settings → Image Studio and tap Install under \"In chat\".")
+                append("- The image-gen command is installing in the background; if it is not ready yet, tell the user generation will be available in a moment, then retry `image-gen status`.")
             }
         }
     }

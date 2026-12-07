@@ -8668,7 +8668,7 @@
     "imageStudio.rateLimited": "The free service is busy — try again in {seconds}s.",
     "imageStudio.freeError": "Couldn't reach the free image service ({code}). Try again in a moment.",
     "imageStudio.freeUnexpected": "The free service sent something that isn't a picture. Try again.",
-    "imageStudio.freeNeedsKey": "Free video/audio needs a free Pollinations key (enter.pollinations.ai) or use the ComfyUI hub below.",
+    "imageStudio.freeNeedsKey": "Free video/audio needs a free Pollinations key (enter.pollinations.ai).",
     "imageStudio.noNetwork": "No internet connection.",
     "imageStudio.savedPicture": "Saved to Pictures/AiShub",
     "imageStudio.savedVideo": "Saved to Movies/AiShub",

@@ -112,7 +112,6 @@ enum class SettingsSection(private val titleText: () -> String, private val subt
     FILE_PICKER({ L.settings.dialog.filesInOtherApps }, { L.settings.dialog.aishubsAndUbuntusHomeFoldersIn }),
     STEM_RENDERING({ L.settings.dialog.stemDiagrams }, { L.settings.dialog.chemistryGraphsGeometrySimulations }),
     OFFLINE_AI({ L.offlineAi.title }, { L.offlineAi.subtitle }),
-    IMAGE_STUDIO({ L.imageStudio.title }, { L.imageStudio.subtitle }),
     SERVERS({ L.settings.dialog.whereAgentsRun }, { L.settings.dialog.thisPhoneAishubOrUbuntuChroot }),
     CONNECT_PC({ L.settings.dialog.connectToPc }, { L.settings.dialog.useTheAgentsOnYourPc }),
     WEBVIEW_EXTENSIONS({ L.settings.dialog.customAishubPlugins }, { L.settings.dialog.installAndManagePluginsMcpTools }),
@@ -769,7 +768,6 @@ fun SettingsDialog(
                     SettingsSection.AGENT_HISTORY -> AgentHistoryScreen()
                     SettingsSection.STEM_RENDERING -> StemRenderingScreen()
                     SettingsSection.OFFLINE_AI -> OfflineAiScreen()
-                    SettingsSection.IMAGE_STUDIO -> ImageStudioScreen()
                     SettingsSection.JARVIS -> com.aishub.ui.jarvis.JarvisSettingsScreen(
                         cardBg = cardBg,
                         cardBorder = cardBorder,
@@ -963,7 +961,6 @@ private val SETTINGS_SEARCH_ALIASES: Map<SettingsSection, String> = mapOf(
     SettingsSection.HOME_SCREEN to "widgets shortcuts icons",
     SettingsSection.PETS to "gemmy pet",
     SettingsSection.OFFLINE_AI to "local model no internet download",
-    SettingsSection.IMAGE_STUDIO to "image picture photo generate art comfy video audio draw",
     SettingsSection.AGENTS to "antigravity claude opencode codex chatgpt gemini ai"
 )
 
@@ -1125,11 +1122,6 @@ private fun MainSettingsMenu(
             ?: offlineInstalled.size.takeIf { it > 0 }?.toString(),
         if (offlineServer is com.aishub.data.offline.OfflineAi.Server.Running) QuotaGreen else null)
 
-    // Image Studio: no value — the subtitle says it all (free model, or the ComfyUI hub with a saved key)
-    val imageStudioContext = LocalContext.current
-    remember { com.aishub.data.media.ImageStudio.init(imageStudioContext) }
-    val imageStudioRow = row(SettingsSection.IMAGE_STUDIO, Icons.Outlined.Image, c.accentPink)
-
     // Pets row: the chosen pet's name, or Off
     val petContext = LocalContext.current
     val petPrefs = remember(petContext) { com.aishub.data.preferences.AuthPreferences(petContext) }
@@ -1199,8 +1191,7 @@ private fun MainSettingsMenu(
                     if (codexState == com.aishub.data.agent.codex.CodexState.READY) QuotaGreen else c.warning) else null,
                 row(SettingsSection.JARVIS, Icons.Outlined.RecordVoiceOver, c.accentTeal, if (jarvisOn) L.common.on else L.common.off,
                     if (jarvisOn) QuotaGreen else null),
-                offlineAiRow,
-                imageStudioRow
+                offlineAiRow
             ),
             listOf(
                 row(SettingsSection.WEBVIEW_EXTENSIONS, Icons.Outlined.Extension, c.accentAlt),

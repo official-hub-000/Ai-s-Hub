@@ -1,5 +1,5 @@
 #!{{PREFIX}}/bin/bash
-# image-gen: make pictures with Ai'sHub's Image Studio (Settings → Image Studio).
+# image-gen: make a picture, video or audio from chat (free models, or a ComfyUI hub model).
 # Written by the Ai'sHub app (it rewrites this file after updates: changes here are lost).
 
 STATE="$HOME/.aishub/image-studio"
@@ -28,7 +28,7 @@ EOF
 }
 
 die() { echo "image-gen: $*" >&2; exit 1; }
-need() { command -v "$1" >/dev/null 2>&1 || die "'$1' is missing. Install the image tools in Ai'sHub: Settings → Image Studio."; }
+need() { command -v "$1" >/dev/null 2>&1 || die "'$1' is missing — it installs automatically with Ai'sHub; try again in a moment."; }
 
 # percent-encode for the URL path (pure bash, byte-wise: UTF-8 safe)
 enc() {
@@ -137,7 +137,7 @@ free_media() {
 
 hub_pic() {
   need curl; need jq
-  [ -n "${COMFY_KEY:-}" ] || die "no Comfy API key — add it in Ai'sHub: Settings → Image Studio"
+  [ -n "${COMFY_KEY:-}" ] || die "no Comfy API key saved — free pictures still work without one: image-gen \"prompt\""
   local model="$1" prompt="$2"
   [ -n "$model" ] && [ -n "$prompt" ] || { usage; exit 1; }
   local body code idem rurl ctype ext out murl n=0
@@ -212,7 +212,7 @@ hub_pic() {
 }
 
 models_list() {
-  [ -f "$STATE/models.txt" ] || die "no model list yet — open Ai'sHub: Settings → Image Studio once"
+  [ -f "$STATE/models.txt" ] || die "no model list yet — wait a moment for Ai'sHub to fetch it, then retry"
   if [ -n "$1" ]; then grep -i -- "$1" "$STATE/models.txt" || die "no model matches '$1'"; else cat "$STATE/models.txt"; fi
 }
 
@@ -221,7 +221,7 @@ status_cmd() {
   if command -v curl >/dev/null 2>&1 && command -v jq >/dev/null 2>&1; then
     echo "command tools: ok (curl, jq)"
   else
-    echo "command tools: MISSING — install them in Ai'sHub: Settings → Image Studio"
+    echo "command tools: MISSING — Ai'sHub installs them automatically; try again in a moment"
   fi
   echo "pictures: $OUT ($(ls -1 "$OUT" 2>/dev/null | wc -l) files)"
 }
