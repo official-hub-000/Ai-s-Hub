@@ -204,10 +204,12 @@ class OpenCodeChatBackend(
      * junk replies like "Done". Always the bridge's short [CHAT_AGENT], never the build agent.
      */
     private fun isUncensoredFree(modelId: String): Boolean {
-        val pid = providerOf(modelId)
-        if (pid == "apisfreellm" || pid == "uncensoredllm") return true
+        // any model OpenCode marks capabilities.tools=false (keyless uncensored gateways, live list merge)
+        if (_allModels.value.firstOrNull { it.id == modelId }?.noTools == true) return true
+        val pid = providerOf(modelId).lowercase()
+        if (pid.contains("apisfree") || pid.contains("uncensored")) return true
         val mid = modelId.substringAfterLast('/').lowercase()
-        return mid == "free-ai" || mid.startsWith("uncensored-llm")
+        return mid == "free-ai" || mid.contains("uncensored") || mid.contains("abliterated")
     }
     private var watchdogJob: Job? = null
     // retries counted for chats that are not open (the open one counts in its transcript)
@@ -470,7 +472,8 @@ class OpenCodeChatBackend(
                                     // OpenCode does not pass images to a model whose input lacks "image" (it tells the model it cannot read them)
                                     supportsImages = m.o("capabilities").a("input")?.let { input ->
                                         input.any { (it as? JsonPrimitive)?.content?.startsWith("image") == true }
-                                    }
+                                    },
+                                    noTools = m.o("capabilities").bool("tools") == false
                                 )
                             }
                             .sortedWith(compareBy({ !it.isDefault }, { it.baseName.lowercase() }, { it.displayName.lowercase() }))
@@ -1049,7 +1052,9 @@ class OpenCodeChatBackend(
                     workspacePath(conv)?.let { dir -> put("location", buildJsonObject { put("directory", dir) }) }
                     modelRefJson(_selectedModelId.value, _variant.value)?.let { put("model", it) }
                     if (agentNow.isNotBlank() && agentNow != "build") put("agent", agentNow)
-                    sessionRules(prefs.permissionMode.value, _agent.value)?.let { put("permissions", it) }
+                    // permissions must follow agentNow: session rules override the agent's, so Build's
+                    // ask/auto shell rules would re-open tools on the short chat agent (junk "Done" replies)
+                    sessionRules(prefs.permissionMode.value, agentNow)?.let { put("permissions", it) }
                 }
                 val r = client.post("/session", body)
                 if (r.isFailure) {
@@ -1063,10 +1068,21 @@ class OpenCodeChatBackend(
                 publishConversations()
                 // the model was switched to or from one on this phone: the chat changes to or from the short agent
                 val had = sessionAgents[conv.id]
-                if ((had == null && agentNow in APP_AGENTS) || (had != null && had != agentNow)) {
+                val agentChanged = (had == null && agentNow in APP_AGENTS) || (had != null && had != agentNow)
+                if (agentChanged) {
                     client.post("/session/${conv.id}/agent", buildJsonObject { put("agent", agentNow) })
                         .onSuccess { sessionAgents[conv.id] = agentNow }
                         .onFailure { Log.w(TAG, "could not set the agent $agentNow on ${conv.id}: ${it.message}") }
+                }
+                // no-tools agents (and any agent change): re-apply session rules — they win over the agent's,
+                // so Build's ask/auto must not leave shell open on chat/offline, and leaving chat re-opens Build's
+                if (agentChanged || agentNow in APP_AGENTS) {
+                    client.api(
+                        "PATCH", "/session/${conv.id}",
+                        buildJsonObject {
+                            put("permissions", sessionRules(prefs.permissionMode.value, agentNow) ?: JsonArray(emptyList()))
+                        }
+                    )
                 }
             }
             // project checkpoint (when on): the files right before OpenCode gets the message
@@ -1926,6 +1942,11 @@ class OpenCodeChatBackend(
         fun rules(mode: String, agent: String): JsonArray? {
             fun rule(action: String, effect: String, resource: String = "*") = buildJsonObject {
                 put("action", action); put("resource", resource); put("effect", effect)
+            }
+            // short no-tools agents: session rules are checked after the agent's and win, so ask/auto
+            // would re-open shell on chat/offline and the model runs tools again (junk replies)
+            if (agent == CHAT_AGENT || agent == OFFLINE_AGENT) {
+                return JsonArray(listOf(rule("*", "deny")))
             }
             val plan = agent == "plan"
             return when (mode) {

@@ -141,7 +141,7 @@ object FreeNoKeyProviders {
     val ALL = listOf(KILO, APISFREELLM, UNCENSOREDLLM, OMNIROUTE)
 
     /** Bumped when [ALL] changes: the app then sets the keyless gateways up again once (adds, refreshes, retires). */
-    const val VERSION = 7
+    const val VERSION = 8
 
     /**
      * Keyless gateways the app added before that do not work in an OpenCode chat: Pollinations' free API takes at most
