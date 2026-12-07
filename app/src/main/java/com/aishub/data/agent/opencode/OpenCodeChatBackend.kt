@@ -197,6 +197,18 @@ class OpenCodeChatBackend(
     private val sessionAgents = java.util.concurrent.ConcurrentHashMap<String, String>()
     /** [modelId] can not take OpenCode's tools: its provider refused them once (remembered). */
     private fun isChatOnly(modelId: String): Boolean = modelId in prefs.chatOnlyModels.value
+
+    /**
+     * A model of the keyless uncensored gateways ([FreeNoKeyProviders.APISFREELLM], [FreeNoKeyProviders.UNCENSOREDLLM]):
+     * they answer a short chat prompt well but turn OpenCode's full build harness (tools, todo, permissions) into
+     * junk replies like "Done". Always the bridge's short [CHAT_AGENT], never the build agent.
+     */
+    private fun isUncensoredFree(modelId: String): Boolean {
+        val pid = providerOf(modelId)
+        if (pid == "apisfreellm" || pid == "uncensoredllm") return true
+        val mid = modelId.substringAfterLast('/').lowercase()
+        return mid == "free-ai" || mid.startsWith("uncensored-llm")
+    }
     private var watchdogJob: Job? = null
     // retries counted for chats that are not open (the open one counts in its transcript)
     private val retriesBySession = HashMap<String, Int>()
@@ -1019,10 +1031,13 @@ class OpenCodeChatBackend(
             // Offline AI with Quick replies: the bridge's short agent (a few lines of prompt, no tools) instead of the
             // chosen one, whose prompt and tool list (~6,400 tokens) the phone would read for minutes before answering
             // a model that can not take tools (its provider refused them before): the bridge's
-            // short no-tools agent, since OpenCode sends its tool list to every model
+            // short no-tools agent, since OpenCode sends its tool list to every model.
+            // Keyless uncensored gateways (free-ai, uncensored-llm-*) also get the short chat agent: with OpenCode's
+            // full build prompt and tools they answer with junk ("Done", a tool call as text) instead of the question.
             val agentNow = when {
                 com.aishub.data.offline.OfflineAi.quickChat(offlineModel) -> OFFLINE_AGENT
                 isChatOnly(offlineModel) -> CHAT_AGENT
+                isUncensoredFree(offlineModel) -> CHAT_AGENT
                 else -> _agent.value
             }
             if (conv.id !in createdSnapshot()) {

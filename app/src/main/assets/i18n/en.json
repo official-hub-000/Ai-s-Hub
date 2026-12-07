@@ -278,7 +278,10 @@
     "agent.agyChatBackend.couldNotArchiveError": "Could not archive: {error}",
     "agent.agyChatBackend.couldNotUnarchiveError": "Could not unarchive: {error}",
     "agent.agyChatBackend.noSpeechRecognizedInRecording": "No speech recognized in recording",
-    "agent.agyChatBackend.editedMessageAttachmentsMissing": { "one": "An attachment from the edited message couldn't be found, so it was removed. Attach it again.", "other": "{count} attachments from the edited message couldn't be found, so they were removed. Attach them again." },
+    "agent.agyChatBackend.editedMessageAttachmentsMissing": {
+      "one": "An attachment from the edited message couldn't be found, so it was removed. Attach it again.",
+      "other": "{count} attachments from the edited message couldn't be found, so they were removed. Attach them again."
+    },
     "agent.agyCloud.cloudProject": "Cloud project",
     "agent.agyCloud.cloudAgentsStartAboutAMinute": "Cloud agents start about a minute after the Antigravity server starts. Try again in a moment.",
     "agent.agyCloud.cloudAgentsAreBusyRightNow": "Cloud agents are busy right now. Try again in a few minutes.",
@@ -561,7 +564,10 @@
     "agents.agentQuestion.submit": "Submit",
     "agents.agentQuestion.labelHasValue": "{label} has {value}",
     "agents.agentQuestion.aQuestion": "a question",
-    "agents.agentQuestion.questionsCount": { "one": "1 question", "other": "{count} questions" },
+    "agents.agentQuestion.questionsCount": {
+      "one": "1 question",
+      "other": "{count} questions"
+    },
     "agents.agentQuestion.pageProgress": "{page} of {total}",
     "agents.agentStatusUi.theLocalServerIsRestarting": "The local server is restarting.",
     "agents.agentStatusUi.antigravityAgyIsNotInstalledYet": "Antigravity (agy) is not installed yet. The app can install it for you.",
@@ -817,7 +823,10 @@
     "browser.screen.unlock": "Unlock",
     "browser.screen.searchGoogleForTrimmed": "Search Google for \"{trimmed}\"",
     "browser.screen.openTabSwitcher": "Open tab switcher",
-    "browser.screen.tabsCount": { "one": "1 open tab", "other": "{count} open tabs" },
+    "browser.screen.tabsCount": {
+      "one": "1 open tab",
+      "other": "{count} open tabs"
+    },
     "browser.screen.selectedTab": "Selected tab",
     "browser.screen.showDiagnosticLogsCount": "Show Diagnostic Logs ({count})",
     "browser.screen.tabsTitle": "Tabs ({count})",
@@ -1948,6 +1957,10 @@
     "components.attachmentSelectorBottom.takeAPhotoWithYourCamera": "Take a photo with your camera to attach directly to the chat.",
     "components.attachmentSelectorBottom.photoImage": "Photo / Image",
     "components.attachmentSelectorBottom.theModelSeesTheImageDirectly": "The model sees the image directly. Big photos are shrunk first.",
+    "components.attachmentSelectorBottom.videoFile": "Video",
+    "components.attachmentSelectorBottom.clipFromYourPhone": "Pick a video from your phone to attach to the chat.",
+    "components.attachmentSelectorBottom.audioFile": "Audio",
+    "components.attachmentSelectorBottom.soundFromYourPhone": "Pick an audio file from your phone to attach to the chat.",
     "components.attachmentSelectorBottom.documentFile": "Document / File",
     "components.attachmentSelectorBottom.fromFiles": "From Files",
     "components.attachmentSelectorBottom.attachAnyFileAnySizeNothing": "Attach any file, any size: nothing is copied. The agent opens the original file, so it could change it (it is told not to, and usually won't).",
@@ -2313,7 +2326,10 @@
     "components.a11y.showPassword": "Show password",
     "components.a11y.hidePassword": "Hide password",
     "components.a11y.agentsStatus": "Show agents' status",
-    "components.a11y.viewArtifacts": { "one": "View 1 artifact", "other": "View {count} artifacts" },
+    "components.a11y.viewArtifacts": {
+      "one": "View 1 artifact",
+      "other": "View {count} artifacts"
+    },
     "components.a11y.expanded": "Expanded",
     "components.a11y.collapsed": "Collapsed",
     "components.a11y.agentStatusValue": "Agent status: {value}",
@@ -3690,7 +3706,10 @@
     "jarvis.overlay.reply": "Reply",
     "jarvis.overlay.openPanel": "Open the Jarvis panel",
     "jarvis.overlay.needsYourAttention": "Needs your attention",
-    "jarvis.overlay.tasksRunning": { "one": "1 task running", "other": "{count} tasks running" },
+    "jarvis.overlay.tasksRunning": {
+      "one": "1 task running",
+      "other": "{count} tasks running"
+    },
     "jarvis.panel.speaking": "Speaking",
     "jarvis.panel.readyRunsOnAntigravity": "Ready · runs on Antigravity",
     "jarvis.panel.readyRunsOnClaudeCode": "Ready · runs on Claude Code",
@@ -4441,7 +4460,10 @@
     "models.quotaGroupUi.noGroup": "No group",
     "models.quotaGroupUi.automatic": "Automatic",
     "models.providerFilter.all": "All",
-    "models.providerFilter.chipDescription": { "one": "{name}, 1 model", "other": "{name}, {count} models" },
+    "models.providerFilter.chipDescription": {
+      "one": "{name}, 1 model",
+      "other": "{name}, {count} models"
+    },
     "models.providerFilter.hasTheChatsModel": "has the chat's model",
     "models.thinkingSelectorBottom.thinkingReasoningLevel": "Thinking & Reasoning Level",
     "models.thinkingSelectorBottom.configureReasoningDepthAndTokenBudget": "Configure reasoning depth and token budget",
@@ -7931,8 +7953,8 @@
     "settings.troubleshoot.logs": "Logs",
     "settings.troubleshoot.empty": "(empty)",
     "settings.troubleshoot.waitingForServer": "Waiting for the server to restart…",
-    "settings.troubleshoot.waitingForStart": "Waiting for the server to start\u2026",
-    "settings.troubleshoot.waitingForHub": "Waiting for the Antigravity hub to start\u2026",
+    "settings.troubleshoot.waitingForStart": "Waiting for the server to start…",
+    "settings.troubleshoot.waitingForHub": "Waiting for the Antigravity hub to start…",
     "settings.troubleshoot.restartTitle": "Restart the server?",
     "settings.troubleshoot.restartText": "The bridge and the agents restart. Chats that are running stop for a moment.",
     "settings.troubleshoot.restartServer": "Restart server",
@@ -8200,9 +8222,18 @@
     "privateSpace.common.showValue": "Show",
     "privateSpace.common.hiddenValue": "Hidden value",
     "privateSpace.common.copyField": "Copy {name}",
-    "privateSpace.common.copiedClears": { "one": "Copied. It is cleared from the clipboard in {count} second.", "other": "Copied. It is cleared from the clipboard in {count} seconds." },
-    "privateSpace.common.copiedClearsOldAndroid": { "one": "Copied. It is cleared from the clipboard in {count} second. On this Android version other apps can read the clipboard meanwhile.", "other": "Copied. It is cleared from the clipboard in {count} seconds. On this Android version other apps can read the clipboard meanwhile." },
-    "privateSpace.common.copiedClearsKeyboard": { "one": "Copied. It is cleared from the clipboard in {count} second. Your keyboard may still keep it in its clipboard history on this Android version.", "other": "Copied. It is cleared from the clipboard in {count} seconds. Your keyboard may still keep it in its clipboard history on this Android version." },
+    "privateSpace.common.copiedClears": {
+      "one": "Copied. It is cleared from the clipboard in {count} second.",
+      "other": "Copied. It is cleared from the clipboard in {count} seconds."
+    },
+    "privateSpace.common.copiedClearsOldAndroid": {
+      "one": "Copied. It is cleared from the clipboard in {count} second. On this Android version other apps can read the clipboard meanwhile.",
+      "other": "Copied. It is cleared from the clipboard in {count} seconds. On this Android version other apps can read the clipboard meanwhile."
+    },
+    "privateSpace.common.copiedClearsKeyboard": {
+      "one": "Copied. It is cleared from the clipboard in {count} second. Your keyboard may still keep it in its clipboard history on this Android version.",
+      "other": "Copied. It is cleared from the clipboard in {count} seconds. Your keyboard may still keep it in its clipboard history on this Android version."
+    },
     "privateSpace.common.typeToConfirm": "Type {word} to confirm",
     "privateSpace.type.login": "Login",
     "privateSpace.type.apiKey": "API key",
@@ -8260,7 +8291,10 @@
     "privateSpace.setup.passwordIntro": "This password protects everything in your Private Space and its backups. Make it long and strong. You can unlock with a fingerprint or short PIN later, but backups always need this password.",
     "privateSpace.setup.masterPassword": "Master password",
     "privateSpace.setup.confirmPassword": "Type it again",
-    "privateSpace.setup.ruleLength": { "one": "At least {count} character", "other": "At least {count} characters" },
+    "privateSpace.setup.ruleLength": {
+      "one": "At least {count} character",
+      "other": "At least {count} characters"
+    },
     "privateSpace.setup.ruleStrong": "Strong or very strong",
     "privateSpace.setup.ruleMatch": "Both match",
     "privateSpace.setup.ruleMet": "Done",
@@ -8292,8 +8326,14 @@
     "privateSpace.quick.fingerprintOn": "Fingerprint unlock is on.",
     "privateSpace.quick.fingerprintFailed": "Couldn't turn fingerprint unlock on. {error}",
     "privateSpace.quick.pin": "Quick PIN",
-    "privateSpace.quick.pinOffHint": { "one": "6 or more digits on Ai'sHub's own keypad. After {count} wrong try the security chip deletes its key, for any app or tool.", "other": "6 or more digits on Ai'sHub's own keypad. After {count} wrong tries the security chip deletes its key, for any app or tool." },
-    "privateSpace.quick.pinOnHint": { "one": "On. The security chip allows {count} wrong try, then only the master password opens it.", "other": "On. The security chip allows {count} wrong tries, then only the master password opens it." },
+    "privateSpace.quick.pinOffHint": {
+      "one": "6 or more digits on Ai'sHub's own keypad. After {count} wrong try the security chip deletes its key, for any app or tool.",
+      "other": "6 or more digits on Ai'sHub's own keypad. After {count} wrong tries the security chip deletes its key, for any app or tool."
+    },
+    "privateSpace.quick.pinOnHint": {
+      "one": "On. The security chip allows {count} wrong try, then only the master password opens it.",
+      "other": "On. The security chip allows {count} wrong tries, then only the master password opens it."
+    },
     "privateSpace.quick.pinOldAndroid": "Needs Android 12 or newer (the security chip has to limit the tries).",
     "privateSpace.quick.changePin": "Change PIN",
     "privateSpace.quick.choosePin": "Choose a PIN",
@@ -8319,15 +8359,33 @@
     "privateSpace.lock.fingerprintFailed": "Fingerprint unlock failed. Use your PIN or master password.",
     "privateSpace.lock.wrongPassword": "Wrong master password.",
     "privateSpace.lock.wrongRecovery": "That recovery key doesn't open it.",
-    "privateSpace.lock.wrongPin": { "one": "Wrong PIN. {count} try left.", "other": "Wrong PIN. {count} tries left." },
-    "privateSpace.lock.triesLeft": { "one": "{count} try left before the PIN turns off", "other": "{count} tries left before the PIN turns off" },
-    "privateSpace.lock.pinDigitsEntered": { "one": "{count} digit entered", "other": "{count} digits entered" },
+    "privateSpace.lock.wrongPin": {
+      "one": "Wrong PIN. {count} try left.",
+      "other": "Wrong PIN. {count} tries left."
+    },
+    "privateSpace.lock.triesLeft": {
+      "one": "{count} try left before the PIN turns off",
+      "other": "{count} tries left before the PIN turns off"
+    },
+    "privateSpace.lock.pinDigitsEntered": {
+      "one": "{count} digit entered",
+      "other": "{count} digits entered"
+    },
     "privateSpace.lock.deleteDigit": "Delete digit",
     "privateSpace.lock.noticeFingerprintChanged": "Fingerprints on this phone changed, so fingerprint unlock was turned off. Unlock with your master password, then turn it on again in settings.",
-    "privateSpace.lock.noticePinLockedOut": { "one": "Wrong PIN {count} time: the PIN was turned off and its key deleted from the security chip. Unlock with your master password and set a new PIN in settings.", "other": "Wrong PIN {count} times: the PIN was turned off and its key deleted from the security chip. Unlock with your master password and set a new PIN in settings." },
+    "privateSpace.lock.noticePinLockedOut": {
+      "one": "Wrong PIN {count} time: the PIN was turned off and its key deleted from the security chip. Unlock with your master password and set a new PIN in settings.",
+      "other": "Wrong PIN {count} times: the PIN was turned off and its key deleted from the security chip. Unlock with your master password and set a new PIN in settings."
+    },
     "privateSpace.lock.noticeTampered": "Fingerprint and PIN unlock were turned off: a Private Space key in the security chip was replaced outside Ai'sHub. Unlock with your master password. If you didn't do this, an app or AI agent on this phone is tampering with Private Space: make a new recovery key in settings, and check what your agents are allowed to run.",
-    "privateSpace.lock.noticePinOutside": { "one": "{count} PIN try was made outside Ai'sHub's PIN pad since your last PIN unlock. If it wasn't you, an app or AI agent on this phone is guessing your PIN: change your PIN and make a new recovery key in settings.", "other": "{count} PIN tries were made outside Ai'sHub's PIN pad since your last PIN unlock. If it wasn't you, an app or AI agent on this phone is guessing your PIN: change your PIN and make a new recovery key in settings." },
-    "privateSpace.lock.masterDue": { "one": "Your master password is asked every day so you don't forget it. Fingerprint and PIN work again after you enter it.", "other": "Your master password is asked every {count} days so you don't forget it. Fingerprint and PIN work again after you enter it." },
+    "privateSpace.lock.noticePinOutside": {
+      "one": "{count} PIN try was made outside Ai'sHub's PIN pad since your last PIN unlock. If it wasn't you, an app or AI agent on this phone is guessing your PIN: change your PIN and make a new recovery key in settings.",
+      "other": "{count} PIN tries were made outside Ai'sHub's PIN pad since your last PIN unlock. If it wasn't you, an app or AI agent on this phone is guessing your PIN: change your PIN and make a new recovery key in settings."
+    },
+    "privateSpace.lock.masterDue": {
+      "one": "Your master password is asked every day so you don't forget it. Fingerprint and PIN work again after you enter it.",
+      "other": "Your master password is asked every {count} days so you don't forget it. Fingerprint and PIN work again after you enter it."
+    },
     "privateSpace.lock.eraseTitle": "Delete Private Space?",
     "privateSpace.lock.eraseText": "Everything in your Private Space is deleted for good. Do this only if you lost both your master password and your recovery key. Backups you saved are not touched.",
     "privateSpace.lock.eraseWord": "DELETE",
@@ -8372,7 +8430,10 @@
     "privateSpace.item.inTrashNote": "This item is in the trash.",
     "privateSpace.item.created": "Created {date}",
     "privateSpace.item.updated": "Changed {date}",
-    "privateSpace.item.history": { "one": "Old value ({count})", "other": "Old values ({count})" },
+    "privateSpace.item.history": {
+      "one": "Old value ({count})",
+      "other": "Old values ({count})"
+    },
     "privateSpace.item.historyEntry": "{field} · used until {date}",
     "privateSpace.item.totpHint": "Paste the setup key or the otpauth:// link from the site's 2FA setup",
     "privateSpace.item.totpInvalid": "This isn't a valid 2FA setup key.",
@@ -8403,7 +8464,10 @@
     "privateSpace.backup.usePasswordInstead": "Use its master password instead",
     "privateSpace.backup.wrongPassword": "Wrong password for this backup.",
     "privateSpace.backup.openedTitle": "Backup opened",
-    "privateSpace.backup.openedCount": { "one": "This backup has {count} item.", "other": "This backup has {count} items." },
+    "privateSpace.backup.openedCount": {
+      "one": "This backup has {count} item.",
+      "other": "This backup has {count} items."
+    },
     "privateSpace.backup.fromThisSpace": "It was made from this Private Space.",
     "privateSpace.backup.fromOtherSpace": "It was made from another Private Space (another phone or an older one).",
     "privateSpace.backup.merge": "Merge into my space",
@@ -8422,16 +8486,28 @@
     "privateSpace.settings.unlockSection": "Unlock",
     "privateSpace.settings.masterEvery": "Ask for the master password every",
     "privateSpace.settings.masterEveryHint": "Fingerprint and PIN pause until you type it, so you never forget it.",
-    "privateSpace.settings.days": { "one": "{count} day", "other": "{count} days" },
+    "privateSpace.settings.days": {
+      "one": "{count} day",
+      "other": "{count} days"
+    },
     "privateSpace.settings.lockSection": "Locking",
     "privateSpace.settings.autoLock": "Lock after leaving",
     "privateSpace.settings.autoLockHint": "How long after you leave this page or the app it locks. It also locks when the screen turns off.",
     "privateSpace.settings.clipboard": "Clear copied items after",
     "privateSpace.settings.clipboardHint": "A copied password or key is wiped from the clipboard after this time.",
     "privateSpace.settings.immediately": "At once",
-    "privateSpace.settings.seconds": { "one": "{count} s", "other": "{count} s" },
-    "privateSpace.settings.minutes": { "one": "{count} min", "other": "{count} min" },
-    "privateSpace.settings.hours": { "one": "{count} hour", "other": "{count} hours" },
+    "privateSpace.settings.seconds": {
+      "one": "{count} s",
+      "other": "{count} s"
+    },
+    "privateSpace.settings.minutes": {
+      "one": "{count} min",
+      "other": "{count} min"
+    },
+    "privateSpace.settings.hours": {
+      "one": "{count} hour",
+      "other": "{count} hours"
+    },
     "privateSpace.settings.backupSection": "Backups",
     "privateSpace.settings.createBackup": "Create a backup",
     "privateSpace.settings.createBackupHint": "An encrypted file you can keep anywhere. Opens only with the master password or recovery key.",
@@ -8472,24 +8548,24 @@
     "settings.updateSettings.betasAreEarlyVersionsForTesting2": "Betas are early versions for testing new features, and they can have bugs.\n\nYou get each new beta until the next stable release. Once that stable version is installed, beta updates turn off by themselves and you get the stable releases only; turn them on again here if you want the betas after it.\n\nOnce a beta is installed you can't go back to the stable version until the next stable release (uninstalling would delete your data).",
     "updater.betaOffNotice.betaUpdatesTurnedOff": "Beta updates turned off",
     "updater.betaOffNotice.youreNowOnTheStableVersion": "You're now on the stable version v{versionName}.\n\nBeta updates turn off by themselves once a stable version is installed, so no one stays on betas without choosing them again. From now on you get the stable releases only.\n\nTo get the next betas, turn on Get beta updates again in Settings → Updates.",
-  "intro.getStarted": "Get started",
-  "intro.skip": "Skip",
-  "intro.tapToSkip": "TAP TO SKIP",
-  "theme.appTheme.robot": "Robot",
-  "theme.appTheme.robotAbout": "The mascot's own look: video-black surfaces, crimson trim, pink eyes",
-  "shell.nav.home": "Home",
-  "shell.nav.chats": "Chats",
-  "shell.nav.new": "New",
-  "shell.nav.tools": "Tools",
-  "shell.nav.settings": "Settings",
-  "shell.home.recents": "Recents",
-  "shell.home.pinned": "Pinned",
-  "shell.home.allChats": "All chats",
-  "shell.home.archived": "Archived",
-  "theme.appTheme.chatgpt": "ChatGPT",
-  "theme.appTheme.chatgptAbout": "ChatGPT's clean look: charcoal greys, white text, teal green",
-  "shell.nav.pages": "Pages",
-  "origami.backHome": "Home",
+    "intro.getStarted": "Get started",
+    "intro.skip": "Skip",
+    "intro.tapToSkip": "TAP TO SKIP",
+    "theme.appTheme.robot": "Robot",
+    "theme.appTheme.robotAbout": "The mascot's own look: video-black surfaces, crimson trim, pink eyes",
+    "shell.nav.home": "Home",
+    "shell.nav.chats": "Chats",
+    "shell.nav.new": "New",
+    "shell.nav.tools": "Tools",
+    "shell.nav.settings": "Settings",
+    "shell.home.recents": "Recents",
+    "shell.home.pinned": "Pinned",
+    "shell.home.allChats": "All chats",
+    "shell.home.archived": "Archived",
+    "theme.appTheme.chatgpt": "ChatGPT",
+    "theme.appTheme.chatgptAbout": "ChatGPT's clean look: charcoal greys, white text, teal green",
+    "shell.nav.pages": "Pages",
+    "origami.backHome": "Home",
     "offlineAi.title": "Offline AI",
     "offlineAi.subtitle": "AI models that run on this phone with no internet: chat, agents, photos, audio and video",
     "offlineAi.intro": "Download an AI model once and use it with no internet. It runs on this phone with llama.cpp, OpenCode's agent can use it with all its tools, and the offline-ai command lets agents see photos, hear audio and watch videos. Downloads come from Ai'sHub's own GitHub, so the links keep working.",
@@ -8583,15 +8659,16 @@
     "offlineAi.openCodeFailed": "Couldn't add it to OpenCode ({message}). Add it by hand: Settings → OpenCode → Providers → Add manually, address http://127.0.0.1:8765/v1.",
     "imageStudio.title": "Image Studio",
     "imageStudio.subtitle": "Make pictures with AI — free, or the whole ComfyUI hub",
-    "imageStudio.intro": "Two ways to make a picture: the free model (no sign-up, ready right now), or the ComfyUI hub with your own API key — 200+ image, video and audio models. Agents on this phone can draw too, with the image-gen command.",
+    "imageStudio.intro": "Two ways to make media: the free models (no sign-up, ready right now — picture, video, audio), or the ComfyUI hub with your own API key — 200+ image, video and audio models. Agents on this phone can draw too, with the image-gen command.",
     "imageStudio.freeTitle": "Free · no sign-up",
-    "imageStudio.freeBody": "Pollinations' FLUX model, right away. One picture at a time — the service rate-limits busy moments.",
-    "imageStudio.promptLabel": "Describe the picture",
+    "imageStudio.freeBody": "Pollinations, no sign-up: FLUX pictures, plus free video and audio (one at a time — the service rate-limits busy moments).",
+    "imageStudio.promptLabel": "Describe what to make",
     "imageStudio.generate": "Generate",
-    "imageStudio.generating": "Making the picture…",
+    "imageStudio.generating": "Making it…",
     "imageStudio.rateLimited": "The free service is busy — try again in {seconds}s.",
     "imageStudio.freeError": "Couldn't reach the free image service ({code}). Try again in a moment.",
     "imageStudio.freeUnexpected": "The free service sent something that isn't a picture. Try again.",
+    "imageStudio.freeNeedsKey": "Free video/audio needs a free Pollinations key (enter.pollinations.ai) or use the ComfyUI hub below.",
     "imageStudio.noNetwork": "No internet connection.",
     "imageStudio.savedPicture": "Saved to Pictures/AiShub",
     "imageStudio.savedVideo": "Saved to Movies/AiShub",

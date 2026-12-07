@@ -14,14 +14,16 @@ trap 'rm -f "$T".* 2>/dev/null' EXIT
 
 usage() {
   cat <<'EOF'
-image-gen: make a picture (free FLUX model, or any ComfyUI hub model)
+image-gen: make a picture, video or audio (free models, or any ComfyUI hub model)
 
   image-gen "prompt"                     free picture (FLUX, 1024x1024), no key needed
+  image-gen --video "prompt"             free video (Pollinations; may need a free key)
+  image-gen --audio "prompt"             free audio / voice (Pollinations; may need a free key)
   image-gen --model <model-id> "prompt"  hub model (needs the API key saved in the app)
   image-gen models [image|video|audio]   list the model ids (from the app's catalog)
   image-gen status                       what is set up
 
-Prints file://<path> of the picture on stdout (everything else on stderr).
+Prints file://<path> of the media on stdout (everything else on stderr).
 EOF
 }
 
@@ -92,6 +94,45 @@ free_pic() {
   mv "$T.img" "$out"
   prune
   printf '%s' "file://$out"   # no newline: the chat renders file:// images inline
+}
+
+# free video/audio via Pollinations gen (anonymous free models; 401/402 → free key or hub)
+free_media() {
+  need curl
+  local kind="$1" prompt="$2"
+  [ -n "$prompt" ] || { usage; exit 1; }
+  case "$kind" in video|audio) ;; *) die "free_media: kind must be video or audio" ;; esac
+  local seed=$RANDOM$RANDOM url code ctype ext out
+  url="https://gen.pollinations.ai/${kind}/$(enc "$prompt")?seed=$seed"
+  code=$(curl -sS -L --max-time 600 -D "$T.h" -o "$T.m" -w '%{http_code}' "$url" 2>"$T.err") \
+    || die "no answer from the free ${kind} service$( [ -s "$T.err" ] && echo ": $(head -c 200 "$T.err" | tr -d '\n')")"
+  ctype=$(grep -i '^content-type:' "$T.h" 2>/dev/null | tail -1 | tr -d '\r' | awk '{print tolower($2)}')
+  if [ "$code" = 401 ]; then
+    die "free ${kind} needs a free Pollinations key (enter.pollinations.ai), or use image-gen --model <id> with the hub key"
+  fi
+  if [ "$code" = 402 ]; then
+    local ra
+    ra=$(grep -i '^retry-after:' "$T.h" | tail -1 | tr -d '\r' | awk '{print $2}')
+    die "the free ${kind} service is busy — wait ${ra:-45}s and retry"
+  fi
+  if [ "$code" != 200 ]; then
+    die "the free ${kind} service answered HTTP ${code}$( [ -s "$T.m" ] && echo ": $(head -c 200 "$T.m" | tr -d '\n')")"
+  fi
+  case "$ctype" in
+    video/*|audio/*) ;;
+    application/json|"")
+      # async job URL or error JSON — not a media file
+      if grep -qi 'api.key\|unauthorized\|401' "$T.m" 2>/dev/null; then
+        die "free ${kind} needs a free Pollinations key (enter.pollinations.ai), or use image-gen --model <id> with the hub key"
+      fi
+      die "the free ${kind} service sent JSON instead of a file — try again" ;;
+    *) die "the free service sent ${ctype:-nothing} instead of ${kind} — try again" ;;
+  esac
+  ext=$(ext_for "${ctype:-$kind}")
+  out="$OUT/$(date +%Y%m%d-%H%M%S)-$seed.$ext"
+  mv "$T.m" "$out"
+  prune
+  printf '%s' "file://$out"
 }
 
 hub_pic() {
@@ -190,6 +231,14 @@ case "${1:-}" in
   "") usage; exit 1 ;;
   status) status_cmd ;;
   models) shift; models_list "${1:-}" ;;
+  --video|-v)
+    shift
+    [ $# -ge 1 ] || { usage; exit 1; }
+    free_media video "$*" ;;
+  --audio|-a)
+    shift
+    [ $# -ge 1 ] || { usage; exit 1; }
+    free_media audio "$*" ;;
   --model|-m)
     shift
     [ $# -ge 2 ] || { usage; exit 1; }

@@ -55,6 +55,10 @@ fun ImageStudioScreen() {
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
     remember { ImageStudio.init(context) }
+    LaunchedEffect(Unit) {
+        // image-gen is invisible until installed — install the command the first time this screen opens
+        if (!ImageStudio.toolsReady.value && !ImageStudio.remote) ImageStudio.installTools()
+    }
     val models by ImageStudio.models.collectAsState()
     val apiKeySet by ImageStudio.apiKeySet.collectAsState()
     val freeBusy by ImageStudio.freeBusy.collectAsState()
@@ -72,6 +76,7 @@ fun ImageStudioScreen() {
 
     var freePrompt by remember { mutableStateOf("") }
     var freeModel by remember { mutableStateOf("flux") }
+    var freeKind by remember { mutableStateOf("image") }
     var aspect by remember { mutableStateOf("1:1") }
     var hubPrompt by remember { mutableStateOf("") }
     var keyInput by remember { mutableStateOf("") }
@@ -124,8 +129,18 @@ fun ImageStudioScreen() {
             )
             Spacer(Modifier.height(8.dp))
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                FilterChip(selected = freeModel == "flux", onClick = { freeModel = "flux" }, label = { Text("FLUX") })
-                FilterChip(selected = freeModel == "turbo", onClick = { freeModel = "turbo" }, label = { Text("Turbo") })
+                listOf(
+                    "image" to L.imageStudio.kindImage,
+                    "video" to L.imageStudio.kindVideo,
+                    "audio" to L.imageStudio.kindAudio
+                ).forEach { (k, label) ->
+                    FilterChip(selected = freeKind == k, onClick = { freeKind = k }, label = { Text(label) })
+                }
+                if (freeKind == "image") {
+                    Spacer(Modifier.width(6.dp))
+                    FilterChip(selected = freeModel == "flux", onClick = { freeModel = "flux" }, label = { Text("FLUX") })
+                    FilterChip(selected = freeModel == "turbo", onClick = { freeModel = "turbo" }, label = { Text("Turbo") })
+                }
                 Spacer(Modifier.width(6.dp))
                 listOf("1:1", "16:9", "9:16", "4:3").forEach { a ->
                     FilterChip(selected = aspect == a, onClick = { aspect = a }, label = { Text(a) })
@@ -134,7 +149,7 @@ fun ImageStudioScreen() {
             Spacer(Modifier.height(10.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Button(
-                    onClick = { savedNote = null; ImageStudio.generateFree(freePrompt, freeModel, aspect) },
+                    onClick = { savedNote = null; ImageStudio.generateFree(freePrompt, freeModel, aspect, freeKind) },
                     enabled = !freeBusy && retryIn <= 0
                 ) {
                     if (freeBusy) {

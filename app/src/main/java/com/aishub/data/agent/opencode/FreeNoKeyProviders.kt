@@ -89,7 +89,7 @@ object FreeNoKeyProviders {
         name = "APIsFreeLLM (no sign-up)",
         baseUrl = "https://api.apisfreellm.com/v1",
         fallback = listOf(
-            OpenCodeCustomModel("free-ai", "Free AI 35B (uncensored)", context_length = 32_000)
+            OpenCodeCustomModel("free-ai", "Free AI 35B (uncensored)", context_length = 32_000, no_tools = true)
         ),
         isFree = { id -> !NOT_CHAT.containsMatchIn(id.lowercase()) },
         preferred = "free-ai"
@@ -105,9 +105,9 @@ object FreeNoKeyProviders {
         name = "UncensoredLLM (no sign-up)",
         baseUrl = "https://uncensored-llm.sbs/v1",
         fallback = listOf(
-            OpenCodeCustomModel("uncensored-llm-70b", "Uncensored 70B (abliterated)", context_length = 32_768),
-            OpenCodeCustomModel("uncensored-llm-70b-32b", "Uncensored 32B (abliterated)", context_length = 32_768),
-            OpenCodeCustomModel("uncensored-llm-70b-8b", "Uncensored 8B (abliterated)", context_length = 32_768)
+            OpenCodeCustomModel("uncensored-llm-70b", "Uncensored 70B (abliterated)", context_length = 32_768, no_tools = true),
+            OpenCodeCustomModel("uncensored-llm-70b-32b", "Uncensored 32B (abliterated)", context_length = 32_768, no_tools = true),
+            OpenCodeCustomModel("uncensored-llm-70b-8b", "Uncensored 8B (abliterated)", context_length = 32_768, no_tools = true)
         ),
         isFree = { id -> !NOT_CHAT.containsMatchIn(id.lowercase()) },
         preferred = "uncensored-llm-70b"
@@ -141,7 +141,7 @@ object FreeNoKeyProviders {
     val ALL = listOf(KILO, APISFREELLM, UNCENSOREDLLM, OMNIROUTE)
 
     /** Bumped when [ALL] changes: the app then sets the keyless gateways up again once (adds, refreshes, retires). */
-    const val VERSION = 6
+    const val VERSION = 7
 
     /**
      * Keyless gateways the app added before that do not work in an OpenCode chat: Pollinations' free API takes at most
@@ -222,7 +222,9 @@ object FreeNoKeyProviders {
                     name = m.name?.takeIf { it.isNotBlank() && it != m.id } ?: known?.name,
                     images = m.images || known?.images == true,
                     reasoning = m.reasoning || known?.reasoning == true,
-                    context_length = m.context_length ?: known?.context_length
+                    context_length = m.context_length ?: known?.context_length,
+                    // the known fallback marked it no-tools (keyless uncensored): keep that for the live list too
+                    no_tools = m.no_tools || known?.no_tools == true
                 )
             }
         val models = live.ifEmpty { p.fallback }

@@ -41,6 +41,8 @@ import java.util.concurrent.TimeUnit
 object ImageStudio {
     private const val PREFS = "image_studio"
     private const val FREE_BASE = "https://image.pollinations.ai/prompt/"
+    /** Free video/audio (Pollinations gen, anonymous free models; images stay on the classic keyless endpoint). */
+    private const val FREE_GEN = "https://gen.pollinations.ai"
     private const val API = "https://api.comfy.org"
     const val KEYS_PAGE = "https://platform.comfy.org/profile/api-keys"
     const val BILLING_PAGE = "https://platform.comfy.org/settings/billing"
@@ -54,6 +56,11 @@ object ImageStudio {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val http by lazy {
         OkHttpClient.Builder().connectTimeout(20, TimeUnit.SECONDS).readTimeout(180, TimeUnit.SECONDS)
+            .writeTimeout(30, TimeUnit.SECONDS).build()
+    }
+    /** Free video/audio renders can take minutes; the image endpoint stays on [http]. */
+    private val freeMedia by lazy {
+        OkHttpClient.Builder().connectTimeout(20, TimeUnit.SECONDS).readTimeout(600, TimeUnit.SECONDS)
             .writeTimeout(30, TimeUnit.SECONDS).build()
     }
     private val download by lazy {
@@ -212,10 +219,19 @@ object ImageStudio {
 
     // ------------------------------------------------------------------ free tier (Pollinations)
 
-    fun generateFree(prompt: String, model: String, aspect: String) {
+    /**
+     * Free generation with no sign-up. [kind] is "image" (classic keyless FLUX endpoint), "video" or "audio"
+     * (Pollinations gen — anonymous free models; a 401/402 says the free slot needs a free key or the hub).
+     */
+    fun generateFree(prompt: String, model: String, aspect: String, kind: String = "image") {
         if (_freeBusy.value || _retryAfter.value > 0) return
         val p = prompt.trim()
         if (p.isEmpty()) { _freeError.value = L.imageStudio.needPrompt; return }
+        val want = when (kind) {
+            "video" -> Kind.VIDEO
+            "audio" -> Kind.AUDIO
+            else -> Kind.IMAGE
+        }
         val (w, h) = when (aspect) {
             "16:9" -> 1280 to 720
             "9:16" -> 720 to 1280
@@ -229,28 +245,59 @@ object ImageStudio {
             try {
                 val enc = URLEncoder.encode(p, "UTF-8").replace("+", "%20")
                 val seed = (System.currentTimeMillis() % 1_000_000).toInt()
-                val url = "$FREE_BASE$enc?width=$w&height=$h&model=$model&seed=$seed&nologo=true"
-                val call = http.newCall(Request.Builder().url(url).build())
+                val url = when (want) {
+                    Kind.IMAGE -> "$FREE_BASE$enc?width=$w&height=$h&model=$model&seed=$seed&nologo=true"
+                    // video/audio: Pollinations gen (anonymous free models; longer wait for a render)
+                    else -> "$FREE_GEN/${if (want == Kind.VIDEO) "video" else "audio"}/$enc?seed=$seed"
+                }
+                val client = if (want == Kind.IMAGE) http else freeMedia
+                val call = client.newCall(Request.Builder().url(url).build())
                 freeCall = call
                 call.execute().use { r ->
                     when {
-                        r.code == 402 -> {
-                            val secs = r.header("Retry-After")?.trim()?.toIntOrNull() ?: 45
-                            startRetryCountdown(secs)
-                            _freeError.value = L.imageStudio.rateLimited(secs)
+                        r.code == 401 || r.code == 402 -> {
+                            if (r.code == 402) {
+                                val secs = r.header("Retry-After")?.trim()?.toIntOrNull() ?: 45
+                                if (secs in 1..600) startRetryCountdown(secs)
+                                _freeError.value = L.imageStudio.rateLimited(secs.coerceIn(1, 600))
+                            } else {
+                                _freeError.value = L.imageStudio.freeNeedsKey
+                            }
                         }
                         !r.isSuccessful -> _freeError.value = L.imageStudio.freeError(r.code)
                         else -> {
                             val ct = r.header("Content-Type").orEmpty().lowercase()
                             val bytes = r.body?.bytes()
-                            if (bytes == null || bytes.isEmpty() || (ct.isNotEmpty() && !ct.startsWith("image"))) {
+                            val okType = when (want) {
+                                Kind.IMAGE -> ct.startsWith("image") || ct.isEmpty()
+                                Kind.VIDEO -> ct.startsWith("video") || ct.startsWith("application/json") || ct.isEmpty()
+                                Kind.AUDIO -> ct.startsWith("audio") || ct.startsWith("application/json") || ct.isEmpty()
+                            }
+                            if (bytes == null || bytes.isEmpty() || !okType) {
                                 _freeError.value = L.imageStudio.freeUnexpected
                             } else {
-                                val ext = extFor(ct.ifBlank { "image/jpeg" }, "")
-                                val f = File(outDir(), "free-${System.currentTimeMillis()}.$ext")
-                                f.writeBytes(bytes)
-                                pruneOut()
-                                _freeResult.value = Result(f, Kind.IMAGE, null)
+                                // JSON body (async job or error) is not a media file — surface a clear message
+                                val asText = if (ct.contains("json") || bytes.size < 2000 &&
+                                    bytes.decodeToString(0, minOf(bytes.size, 64)).trimStart().startsWith("{")
+                                ) bytes.decodeToString() else null
+                                if (asText != null) {
+                                    val needsKey = asText.contains("\"code\":401") || asText.contains("unauthorized") ||
+                                        asText.contains("api key") || asText.contains("API key")
+                                    _freeError.value = if (needsKey) L.imageStudio.freeNeedsKey
+                                    else L.imageStudio.freeUnexpected
+                                } else {
+                                    val ext = extFor(ct.ifBlank {
+                                        when (want) {
+                                            Kind.VIDEO -> "video/mp4"
+                                            Kind.AUDIO -> "audio/mpeg"
+                                            else -> "image/jpeg"
+                                        }
+                                    }, "")
+                                    val f = File(outDir(), "free-${System.currentTimeMillis()}.$ext")
+                                    f.writeBytes(bytes)
+                                    pruneOut()
+                                    _freeResult.value = Result(f, want, null)
+                                }
                             }
                         }
                     }
@@ -785,12 +832,18 @@ object ImageStudio {
 
     /** First-message section for agents on this phone: the image-gen command. Null when there is nothing. */
     fun promptSection(): String? {
-        if (app == null || remote || !_toolsReady.value) return null
+        if (app == null || remote) return null
+        val tools = _toolsReady.value
         return buildString {
-            append("## Pictures on this phone (Image Studio)\n")
-            append("- Make a picture: `image-gen \"prompt\"` (free FLUX model, one at a time, rate-limited) or `image-gen --model <model-id> \"prompt\"` (the ComfyUI hub — needs the API key the user saved in Settings → Image Studio); `image-gen models` lists the ids.\n")
-            append("- It saves the file under ~/.aishub/image-studio/out and prints `file://<path>` on stdout — show that image in your reply (the chat renders file:// images) or write ![caption](path).\n")
-            append("- If the free service says it's busy, wait the seconds it gives and retry.")
+            append("## Pictures, video and audio on this phone (Image Studio)\n")
+            append("- Make a picture: `image-gen \"prompt\"` (free FLUX model, one at a time, rate-limited) or `image-gen --model <model-id> \"prompt\"` (the ComfyUI hub — needs the API key the user saved in Settings → Image Studio); `image-gen models [image|video|audio]` lists the ids.\n")
+            if (tools) {
+                append("- Free video/audio: `image-gen --video \"prompt\"` and `image-gen --audio \"prompt\"` (Pollinations; may ask for a free key at enter.pollinations.ai). Hub models can also make video and audio with `--model`.\n")
+                append("- It saves the file under ~/.aishub/image-studio/out and prints `file://<path>` on stdout — show that media in your reply (the chat renders file:// images; video/audio play from a path) or write ![caption](path).\n")
+                append("- If the free service says it's busy, wait the seconds it gives and retry.")
+            } else {
+                append("- The image-gen command is not installed yet: tell the user to open Settings → Image Studio and tap Install under \"In chat\".")
+            }
         }
     }
 }
