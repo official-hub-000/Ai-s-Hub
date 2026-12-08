@@ -205,11 +205,15 @@ class OpenCodeChatBackend(
      */
     private fun isUncensoredFree(modelId: String): Boolean {
         // any model OpenCode marks capabilities.tools=false (keyless uncensored gateways, live list merge)
-        if (_allModels.value.firstOrNull { it.id == modelId }?.noTools == true) return true
+        val m = _allModels.value.firstOrNull { it.id == modelId }
+        if (m?.noTools == true) return true
         val pid = providerOf(modelId).lowercase()
         if (pid.contains("apisfree") || pid.contains("uncensored")) return true
         val mid = modelId.substringAfterLast('/').lowercase()
-        return mid == "free-ai" || mid.contains("uncensored") || mid.contains("abliterated")
+        if (mid == "free-ai" || mid.contains("uncensored") || mid.contains("abliterated")) return true
+        // the picker's display name when the id itself is opaque (a live list rename)
+        val name = m?.displayName?.lowercase() ?: ""
+        return name.contains("uncensored") || name.contains("abliterated") || name.contains("free-ai")
     }
     private var watchdogJob: Job? = null
     // retries counted for chats that are not open (the open one counts in its transcript)
@@ -519,7 +523,13 @@ class OpenCodeChatBackend(
                 FreeNoKeyProviders.add(client, p).onSuccess { changed += it }
             }
             prefs.freeNoKeyAutoAdded = true
-            if (changed > 0) refreshModels()
+            if (changed > 0) {
+                // capabilities.tools=false lives in OPENCODE_CONFIG; a running server only re-reads that on a full
+                // restart (location/reload alone leaves the old tool list live → uncensored chats still run tools)
+                client.restart()
+                    .onFailure { Log.w(TAG, "could not restart OpenCode after free providers: ${it.message}") }
+                refreshModels()
+            }
         }
     }
 
@@ -1069,20 +1079,26 @@ class OpenCodeChatBackend(
                 // the model was switched to or from one on this phone: the chat changes to or from the short agent
                 val had = sessionAgents[conv.id]
                 val agentChanged = (had == null && agentNow in APP_AGENTS) || (had != null && had != agentNow)
-                if (agentChanged) {
+                // every send on a no-tools agent re-forces agent + deny: a silent POST/PATCH failure (or a Build
+                // chip still selected in the UI) must not leave the full harness on an uncensored chat
+                val forceNoTools = agentNow in APP_AGENTS
+                if (agentChanged || forceNoTools) {
                     client.post("/session/${conv.id}/agent", buildJsonObject { put("agent", agentNow) })
                         .onSuccess { sessionAgents[conv.id] = agentNow }
-                        .onFailure { Log.w(TAG, "could not set the agent $agentNow on ${conv.id}: ${it.message}") }
-                }
-                // no-tools agents (and any agent change): re-apply session rules — they win over the agent's,
-                // so Build's ask/auto must not leave shell open on chat/offline, and leaving chat re-opens Build's
-                if (agentChanged || agentNow in APP_AGENTS) {
+                        .onFailure {
+                            Log.w(TAG, "could not set the agent $agentNow on ${conv.id}: ${it.message}")
+                            _toasts.tryEmit("Could not switch to $agentNow: ${it.message}")
+                        }
+                    // session rules override the agent's, so Build's ask/auto must not re-open tools on chat/offline
                     client.api(
                         "PATCH", "/session/${conv.id}",
                         buildJsonObject {
                             put("permissions", sessionRules(prefs.permissionMode.value, agentNow) ?: JsonArray(emptyList()))
                         }
-                    )
+                    ).onFailure {
+                        Log.w(TAG, "could not deny tools on ${conv.id}: ${it.message}")
+                        _toasts.tryEmit("Could not block tools: ${it.message}")
+                    }
                 }
             }
             // project checkpoint (when on): the files right before OpenCode gets the message
