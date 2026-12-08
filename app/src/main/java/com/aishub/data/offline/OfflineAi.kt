@@ -3,6 +3,7 @@ package com.aishub.data.offline
 import android.app.ActivityManager
 import android.content.Context
 import android.content.SharedPreferences
+import android.util.Log
 import com.aishub.data.agent.opencode.OpenCodeBridgeClient
 import com.aishub.data.agent.opencode.OpenCodeCustomModel
 import com.aishub.data.agent.opencode.OpenCodeCustomProvider
@@ -712,7 +713,17 @@ object OfflineAi {
             models = models
         )
         client.saveCustomProvider(p).fold(
-            onSuccess = { if (first != null) L.offlineAi.openCodeReady("${first.name} (offline)") else "" },
+            onSuccess = {
+                // capabilities.tools=false lives in OPENCODE_CONFIG; a running server only re-reads
+                // that on a full restart (location/reload alone leaves the old tool list live →
+                // offline chats still run tools and hang on the no-tools model)
+                if (first != null && models.any { it.no_tools }) {
+                    client.restart().onFailure {
+                        Log.w("OfflineAi", "could not restart OpenCode after saving no_tools: ${it.message}")
+                    }
+                }
+                if (first != null) L.offlineAi.openCodeReady("${first.name} (offline)") else ""
+            },
             onFailure = { L.offlineAi.openCodeFailed(it.message ?: "") }
         )
     }

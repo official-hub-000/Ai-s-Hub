@@ -1079,17 +1079,26 @@ class OpenCodeChatBackend(
                 // the model was switched to or from one on this phone: the chat changes to or from the short agent
                 val had = sessionAgents[conv.id]
                 val agentChanged = (had == null && agentNow in APP_AGENTS) || (had != null && had != agentNow)
-                // every send on a no-tools agent re-forces agent + deny: a silent POST/PATCH failure (or a Build
-                // chip still selected in the UI) must not leave the full harness on an uncensored chat
+                // session rules override the agent's, so Build's ask/auto must not re-open tools on chat/offline:
+                // re-applied every send (permissions PATCH is cheap and safe)
                 val forceNoTools = agentNow in APP_AGENTS
-                if (agentChanged || forceNoTools) {
-                    client.post("/session/${conv.id}/agent", buildJsonObject { put("agent", agentNow) })
-                        .onSuccess { sessionAgents[conv.id] = agentNow }
-                        .onFailure {
-                            Log.w(TAG, "could not set the agent $agentNow on ${conv.id}: ${it.message}")
-                            _toasts.tryEmit("Could not switch to $agentNow: ${it.message}")
+                // agent is only re-forced when it actually changed — POSTing /agent every turn can
+                // drop the session's model (a separate endpoint) and leave prompts modelless
+                if (agentChanged) {
+                    val agentResult = client.post("/session/${conv.id}/agent", buildJsonObject { put("agent", agentNow) })
+                    if (agentResult.isSuccess) {
+                        sessionAgents[conv.id] = agentNow
+                        // agent change may clear the model — re-set it so the prompt has a model
+                        modelRefJson(_selectedModelId.value, _variant.value)?.let { ref ->
+                            client.post("/session/${conv.id}/model", buildJsonObject { put("model", ref) })
                         }
-                    // session rules override the agent's, so Build's ask/auto must not re-open tools on chat/offline
+                    } else {
+                        val err = agentResult.exceptionOrNull()?.message
+                        Log.w(TAG, "could not set the agent $agentNow on ${conv.id}: $err")
+                        _toasts.tryEmit("Could not switch to $agentNow: $err")
+                    }
+                }
+                if (agentChanged || forceNoTools) {
                     client.api(
                         "PATCH", "/session/${conv.id}",
                         buildJsonObject {
