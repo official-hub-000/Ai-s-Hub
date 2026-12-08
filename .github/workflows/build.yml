@@ -33,16 +33,9 @@ jobs:
       - name: Fetch the termux-am submodule
         run: git submodule update --init --depth 1 termux-am
 
-      # The three distributions' root filesystems travel inside the APK (the desktop installs them locally on
-      # first use). Cached so only the first run downloads and compresses them; see scripts/fetch_distros.sh.
-      - name: Bundled Linux distributions (cached)
-        uses: actions/cache@v4
-        with:
-          path: app/src/main/assets/distros
-          key: distros-arm64-v1
-
-      - name: Distribution root filesystems for the APK
-        run: bash scripts/fetch_distros.sh
+      # Root filesystems are NOT bundled in the APK (they added ~79 MB and pushed the release to ~99 MB).
+      # The desktop downloads each image on first use instead; scripts/fetch_distros.sh remains for a
+      # manual bundle build. See DesktopExtras.stagedRootfs / seedDistros and aishub-linux.sh distro-install.
 
       - name: Set up Java 21
         uses: actions/setup-java@v4
