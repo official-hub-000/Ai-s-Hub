@@ -199,6 +199,8 @@ class OpenCodeChatBackend(
     private val diagLock = Any()
     private val diagRing = ArrayDeque<String>()
     @Volatile private var diagCardShown = false
+    @Volatile private var diagExecSeen = false
+    private var diagSendSeq = 0
     private var diagLastType = ""
     private var diagSuppressed = 0
     private fun diag(line: String) {
@@ -1066,6 +1068,8 @@ class OpenCodeChatBackend(
             // a server that is not there and the chat would only say "no answer" after a while
             val offlineModel = _selectedModelId.value
             diagCardShown = false
+            diagExecSeen = false
+            diagSendSeq++
             diag("send model=$offlineModel conv=${conv.id}")
             if (com.aishub.data.offline.OfflineAi.isOfflineModel(offlineModel)) {
                 var shown: String? = null
@@ -1200,6 +1204,20 @@ class OpenCodeChatBackend(
             }
             diag("prompt POST → ${if (r.isSuccess) "ok" else "FAIL: ${r.exceptionOrNull()?.message}"}")
             if (r.isFailure) fail(msgId, L.agent.openCodeChatBackend.opencodeDidNotTakeTheMessage, r.exceptionOrNull())
+            else {
+                // pre-execution net: the watchdog only watches an ACTIVE turn, so a prompt that never starts
+                // one would hang silently — show the diag after 30s if no execution.started ever arrives
+                val seq = diagSendSeq
+                backendScope.launch(worker) {
+                    delay(30_000)
+                    if (seq == diagSendSeq && !diagExecSeen && !diagCardShown && attachedId == conv.id) {
+                        diagCardShown = true
+                        diag("no execution.started 30s after the prompt — pre-execution stall")
+                        transcript.addError("Offline diag (debug build)", diagTail())
+                        emitNow()
+                    }
+                }
+            }
         }
     }
 
@@ -1233,7 +1251,8 @@ class OpenCodeChatBackend(
     private suspend fun fail(msgId: String, title: String, e: Throwable?) {
         Log.w(TAG, "$title: ${e?.message}")
         transcript.removeLocalPrompt(msgId)
-        transcript.addError(title, errorDetail(e))
+        // the diag ring travels with every failure card so one screenshot shows the pipeline state
+        transcript.addError(title, errorDetail(e) + "\n\n" + diagTail())
         attachedId?.let { running.remove(it) }
         publishConversations()
         emitNow()
@@ -1864,6 +1883,7 @@ class OpenCodeChatBackend(
         lastActivityAt = System.currentTimeMillis()
         if (type == "session.execution.started") {
             turnStartedAt = System.nanoTime()
+            diagExecSeen = true
             diag("exec started sid=$sid — watchdog armed")
             startWatchdog()
         }
