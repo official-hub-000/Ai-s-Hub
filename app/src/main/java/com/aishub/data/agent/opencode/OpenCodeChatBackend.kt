@@ -193,6 +193,44 @@ class OpenCodeChatBackend(
     // when the open chat's turn last started (System.nanoTime), and when its last event came (System.currentTimeMillis)
     private var turnStartedAt = 0L
     private var lastActivityAt = 0L
+    // ---- offline/stream diagnostics: a ring of pipeline facts, shown in-chat on the first stall (debug build).
+    // It answers, from one screenshot: did the prompt POST land, did the stream stay up, which events arrived,
+    // and what the watchdog decided. The same lines go to logcat under the OfflineDiag tag.
+    private val diagLock = Any()
+    private val diagRing = ArrayDeque<String>()
+    @Volatile private var diagCardShown = false
+    private var diagLastType = ""
+    private var diagSuppressed = 0
+    private fun diag(line: String) {
+        val t = java.text.SimpleDateFormat("HH:mm:ss.SSS", java.util.Locale.US).format(java.util.Date())
+        synchronized(diagLock) {
+            diagRing.addLast("$t $line")
+            while (diagRing.size > 60) diagRing.removeFirst()
+        }
+        Log.i("OfflineDiag", line)
+    }
+    /** Event types collapse into "×N" bursts so the ring keeps the events that matter. */
+    private fun diagEvent(type: String) {
+        synchronized(diagLock) {
+            if (type == diagLastType) {
+                diagSuppressed++
+                return
+            }
+            if (diagSuppressed > 0) {
+                diagRing.addLast("… $diagLastType ×$diagSuppressed")
+                diagSuppressed = 0
+            }
+            diagLastType = type
+        }
+        diag("ev $type")
+    }
+    private fun diagTail(head: Int = 26): String = synchronized(diagLock) {
+        if (diagSuppressed > 0) {
+            diagRing.addLast("… $diagLastType ×$diagSuppressed")
+            diagSuppressed = 0
+        }
+        diagRing.toList().takeLast(head).joinToString("\n")
+    }
     /** The agent each chat has on OpenCode, as far as known: the short [OFFLINE_AGENT] is set and unset per message. */
     private val sessionAgents = java.util.concurrent.ConcurrentHashMap<String, String>()
     /** [modelId] can not take OpenCode's tools: its provider refused them once (remembered). */
@@ -286,6 +324,7 @@ class OpenCodeChatBackend(
         eventsJob = backendScope.launch(worker) {
             client.events(
                 onConnected = {
+                    diag("stream connected")
                     backendScope.launch(worker) {
                         connected = true
                         if (_state.value != OpenCodeState.READY) refreshStatus()
@@ -293,6 +332,7 @@ class OpenCodeChatBackend(
                     }
                 },
                 onDisconnected = { e ->
+                    diag("stream disconnected: ${e?.message ?: "no error"}")
                     connected = false
                     if (e is OpenCodeUnavailableException) {
                         _state.value = if (e.disabled) OpenCodeState.DISABLED else OpenCodeState.OUTDATED
@@ -981,6 +1021,7 @@ class OpenCodeChatBackend(
 
     /** Everything that may have been missed while the event stream was down. */
     private suspend fun resync() {
+        diag("resync: reloading sessions + attached chat")
         refreshSessions()
         attachedId?.takeIf { it in createdSnapshot() }?.let { reload(it, latestOnly = true) }
     }
@@ -1024,6 +1065,8 @@ class OpenCodeChatBackend(
             // a model on this phone (Offline AI): started first when it is not running, else OpenCode would wait for
             // a server that is not there and the chat would only say "no answer" after a while
             val offlineModel = _selectedModelId.value
+            diagCardShown = false
+            diag("send model=$offlineModel conv=${conv.id}")
             if (com.aishub.data.offline.OfflineAi.isOfflineModel(offlineModel)) {
                 var shown: String? = null
                 val why = com.aishub.data.offline.OfflineAi.ensureRunning(offlineModel) { line ->
@@ -1036,6 +1079,7 @@ class OpenCodeChatBackend(
                 }
                 if (shown != null) { transcript.setNotice(null); emitNow() }
                 lastActivityAt = System.currentTimeMillis()
+                diag("ensureRunning → ${if (why == null) "model running" else "FAILED: $why"}")
                 if (why != null) {
                     fail(msgId, L.agent.openCodeChatBackend.theOfflineModelIsNotRunning, java.io.IOException(why))
                     return@launch
@@ -1082,6 +1126,7 @@ class OpenCodeChatBackend(
                 // session rules override the agent's, so Build's ask/auto must not re-open tools on chat/offline:
                 // re-applied every send (permissions PATCH is cheap and safe)
                 val forceNoTools = agentNow in APP_AGENTS
+                diag("session reuse: agentNow=$agentNow agentChanged=$agentChanged forceNoTools=$forceNoTools")
                 // agent is only re-forced when it actually changed — POSTing /agent every turn can
                 // drop the session's model (a separate endpoint) and leave prompts modelless
                 if (agentChanged) {
@@ -1153,6 +1198,7 @@ class OpenCodeChatBackend(
                     r = client.post("/session/${conv.id}/prompt", promptBody)
                 }
             }
+            diag("prompt POST → ${if (r.isSuccess) "ok" else "FAIL: ${r.exceptionOrNull()?.message}"}")
             if (r.isFailure) fail(msgId, L.agent.openCodeChatBackend.opencodeDidNotTakeTheMessage, r.exceptionOrNull())
         }
     }
@@ -1496,6 +1542,7 @@ class OpenCodeChatBackend(
         if (watchdogJob?.isActive == true) return
         watchdogJob = backendScope.launch(worker) {
             var noticeShown = false
+            diag("watchdog armed (offline limit ${OFFLINE_STALL_MS / 60_000}m, online ${STALL_MS / 1000}s)")
             while (isActive && transcript.isTurnActive) {
                 delay(5_000)
                 val id = attachedId ?: break
@@ -1512,6 +1559,7 @@ class OpenCodeChatBackend(
                 val model = _selectedModelId.value.substringAfter('/').ifBlank { L.agent.openCodeChatBackend.theModel }
                 when {
                     offline && quiet >= STALL_NOTICE_MS && !com.aishub.data.offline.OfflineAi.serverAlive() -> {
+                        diag("watchdog: offline server DEAD at ${quiet}ms quiet — restart+resend (autoSwitch=$autoSwitches)")
                         // Android closed the model to free memory: start it again and ask the same question once
                         // more (counted like an automatic model switch, a few max) instead of leaving the chat dead
                         transcript.setNotice(null)
@@ -1528,10 +1576,11 @@ class OpenCodeChatBackend(
                         break
                     }
                     quiet >= limit -> {
+                        diag("watchdog LIMIT at ${quiet}ms (offline=$offline)")
                         transcript.addError(
                             L.agent.openCodeChatBackend.noAnswerFromTheModel,
-                            if (offline) L.agent.openCodeChatBackend.offlineModelDidNotAnswerForMinutes(model, limit / 60_000)
-                            else L.agent.openCodeChatBackend.modelDidNotAnswerForSeconds(model, STALL_MS / 1000)
+                            (if (offline) L.agent.openCodeChatBackend.offlineModelDidNotAnswerForMinutes(model, limit / 60_000)
+                            else L.agent.openCodeChatBackend.modelDidNotAnswerForSeconds(model, STALL_MS / 1000)) + "\n\n" + diagTail()
                         )
                         transcript.setNotice(null)
                         emitNow()
@@ -1550,6 +1599,12 @@ class OpenCodeChatBackend(
                             else L.agent.openCodeChatBackend.waitingForTheModelToAnswer(quiet / 1000)
                         )
                         noticeShown = true
+                        if (offline && !diagCardShown) {
+                            // debug build: the first stall notice pins a diag snapshot into the chat (screenshot it)
+                            diagCardShown = true
+                            diag("stall snapshot: quiet=${quiet}ms waiting=true serverAlive=${com.aishub.data.offline.OfflineAi.serverAlive()}")
+                            transcript.addError("Offline diag (debug build)", diagTail())
+                        }
                         emitNow()
                     }
                 }
@@ -1772,7 +1827,11 @@ class OpenCodeChatBackend(
     // ------------------------------------------------------------------ events
 
     private fun handleEvent(e: JsonObject) {
-        val type = e.str("type") ?: return
+        val type = e.str("type") ?: run {
+            Log.i("OfflineDiag", "ev <no type field> dropped: $e")
+            return
+        }
+        diagEvent(type)
         val d = e.o("data") ?: JsonObject(emptyMap())
         val sid = d.str("sessionID") ?: d.o("form").str("sessionID")
         when (type) {
@@ -1795,10 +1854,17 @@ class OpenCodeChatBackend(
                 if (sid != null && title != null) applyTitle(sid, title)
             }
         }
-        if (sid == null || sid != attachedId) return
+        if (sid == null || sid != attachedId) {
+            // completion events for another session, or events with no session: dropped as before, but made visible
+            if (type.contains("execution") || type == "session.idle" || type.contains("error")) {
+                diag("ev $type dropped (sid=$sid attached=$attachedId)")
+            }
+            return
+        }
         lastActivityAt = System.currentTimeMillis()
         if (type == "session.execution.started") {
             turnStartedAt = System.nanoTime()
+            diag("exec started sid=$sid — watchdog armed")
             startWatchdog()
         }
         val changed = transcript.apply(type, d)
@@ -1820,6 +1886,7 @@ class OpenCodeChatBackend(
         }
         when (type) {
             "session.execution.succeeded", "session.execution.failed", "session.execution.interrupted" -> {
+                diag("turn end: $type")
                 emitNow()
                 if (type == "session.execution.succeeded") {
                     _selectedModelId.value.takeIf { it.contains('/') }?.let {
