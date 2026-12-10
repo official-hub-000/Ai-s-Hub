@@ -1071,6 +1071,21 @@ class OpenCodeChatBackend(
             diagExecSeen = false
             diagSendSeq++
             diag("send model=$offlineModel conv=${conv.id}")
+            // pre-execution net: launched BEFORE the prompt POST, so even a post that blocks forever (or an
+            // ensureRunning that goes quiet) surfaces the ring after ~25s of no activity — the watchdog can
+            // not see any of this because no turn ever starts
+            val seq = diagSendSeq
+            backendScope.launch(worker) {
+                while (seq == diagSendSeq && !diagExecSeen && !diagCardShown && attachedId == conv.id) {
+                    delay(10_000)
+                    if (System.currentTimeMillis() - lastActivityAt < 25_000) continue
+                    diagCardShown = true
+                    diag("no execution.started and no activity for 25s — pre-execution stall")
+                    transcript.addError("Offline diag (debug build)", diagTail())
+                    emitNow()
+                    break
+                }
+            }
             if (com.aishub.data.offline.OfflineAi.isOfflineModel(offlineModel)) {
                 var shown: String? = null
                 val why = com.aishub.data.offline.OfflineAi.ensureRunning(offlineModel) { line ->
@@ -1204,20 +1219,6 @@ class OpenCodeChatBackend(
             }
             diag("prompt POST → ${if (r.isSuccess) "ok" else "FAIL: ${r.exceptionOrNull()?.message}"}")
             if (r.isFailure) fail(msgId, L.agent.openCodeChatBackend.opencodeDidNotTakeTheMessage, r.exceptionOrNull())
-            else {
-                // pre-execution net: the watchdog only watches an ACTIVE turn, so a prompt that never starts
-                // one would hang silently — show the diag after 30s if no execution.started ever arrives
-                val seq = diagSendSeq
-                backendScope.launch(worker) {
-                    delay(30_000)
-                    if (seq == diagSendSeq && !diagExecSeen && !diagCardShown && attachedId == conv.id) {
-                        diagCardShown = true
-                        diag("no execution.started 30s after the prompt — pre-execution stall")
-                        transcript.addError("Offline diag (debug build)", diagTail())
-                        emitNow()
-                    }
-                }
-            }
         }
     }
 
@@ -1252,6 +1253,7 @@ class OpenCodeChatBackend(
         Log.w(TAG, "$title: ${e?.message}")
         transcript.removeLocalPrompt(msgId)
         // the diag ring travels with every failure card so one screenshot shows the pipeline state
+        diagCardShown = true
         transcript.addError(title, errorDetail(e) + "\n\n" + diagTail())
         attachedId?.let { running.remove(it) }
         publishConversations()
