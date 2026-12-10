@@ -102,7 +102,7 @@ object LinuxAppCatalog {
         own("cad", "Ai'sHub CAD", "2D drafting: draw, dimension and plot; opens DXF and DWG files (like AutoCAD)", "autocad dwg dxf cad drafting librecad engineering"),
         own("texture", "Ai'sHub Texture", "Paint PBR textures directly on 3D models (like Substance Painter)", "substance painter texture 3d pbr paint model"),
         own("material", "Ai'sHub Material", "Design procedural PBR materials with node graphs (like Substance Designer)", "substance designer material node pbr procedural 3d"),
-        own("craft", "Ai'sHub Craft Anything", "Find out how any website, app or game works, then have AI build your own version", "ai clone reverse engineer agent build app website game"),
+        own("craft", "Ai'sHub Craft Anything", "Find out how any website, app or game works, then have AI build your own version (the open-source Craft Anything, github.com/storytold/craft-anything)", "ai clone reverse engineer agent build app website game craft-anything storytold"),
 
         // ---------------- Security & networks ----------------
         app("Airgorah", SE, "airgorah", "WiFi auditing workbench on the aircrack-ng suite: see a network's clients, deauthenticate them and crack WPA handshakes — needs root and a wireless card with monitor mode (a phone's built-in WiFi usually can't), and only networks you own", null, "ghdeb:martin-olivier/airgorah", "ghdeb:martin-olivier/airgorah", "wifi wireless audit wpa wep crack aircrack pentest security deauth"),
