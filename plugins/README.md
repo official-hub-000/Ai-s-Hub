@@ -8,6 +8,8 @@ The official plugins of Ai'sHub, listed in Settings → Custom Ai'sHub Plugins �
 | --- | --- | --- |
 | [REA · Reverse Engineering](rea/) | 1.1.0 | Skill for REA (Reverse Engineer Anything) |
 | [Android Development](android-dev/) | 1.1.0 | Skill for building Android apps on the phone (Kotlin / Compose, Flutter, React Native) |
+| [Craft Anything · Study & Rebuild](craft-anything/) | 1.0.0 | Skill for Craft Anything (storytold/craft-anything): study websites, apps and games with evidence-backed answers, rebuild your own version |
+| [Apktool · Decode & Rebuild APKs](apktool/) | 1.0.0 | Skill for Apktool and apkmod: decode an APK into smali and resources, edit, rebuild and sign |
 | [Browser Automation](browser_skill/) | 1.0.0 | Skill for doing tasks in Ai'sHub's built-in browser with the Browser Automation MCP |
 | [ClipPolish](clippolish/) | 1.4.0 | Skill for the ClipPolish MCP server |
 | [2D Video Editing Studio](2d-video-editing-studio/) | 3.5.6 | Senior Video Editor & Autonomous 2D Production Engine (v3.5.6) |
