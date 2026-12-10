@@ -100,6 +100,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import com.aishub.ui.components.RobotCheckbox
+import com.aishub.ui.components.AnimatedIcon
+import com.aishub.ui.components.IconMotion
+import com.aishub.ui.components.iconMotion
 
 /** Group key of the pinned chats when grouping by workspace (can't clash with a folder name). */
 private const val PINNED_GROUP = "\u0000pinned"
@@ -707,7 +710,7 @@ fun ChatHistoryDrawer(
                             .clickable(onClick = onClick),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
+                        AnimatedIcon(
                             imageVector = icon,
                             contentDescription = description,
                             tint = if (active) ClaudeTerracotta else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
@@ -741,7 +744,7 @@ fun ChatHistoryDrawer(
                         .clickable { showExitConfirmDialog = true },
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
+                    AnimatedIcon(
                         imageVector = Icons.Default.PowerSettingsNew,
                         contentDescription = L.drawer.chatHistoryDrawer.exitApp,
                         tint = MaterialTheme.colorScheme.error.copy(alpha = 0.75f),
@@ -778,7 +781,22 @@ fun ChatHistoryDrawer(
                         Image(
                             painter = painterResource(action.glyph),
                             contentDescription = action.label,
-                            modifier = Modifier.size(20.dp),
+                            // the drawer's tool row moves the way each page means: terminal blinks, globe spins,
+                            // code types, folders/notes nod, run pulses (same engine as Settings' icons)
+                            modifier = Modifier
+                                .size(20.dp)
+                                .iconMotion(
+                                    when (action) {
+                                        com.aishub.data.homescreen.HomeAction.TERMINAL -> IconMotion.BLINK
+                                        com.aishub.data.homescreen.HomeAction.BROWSER -> IconMotion.SPIN
+                                        com.aishub.data.homescreen.HomeAction.IDE -> IconMotion.TYPE
+                                        com.aishub.data.homescreen.HomeAction.FILES -> IconMotion.NOD
+                                        com.aishub.data.homescreen.HomeAction.NOTES -> IconMotion.NOD
+                                        com.aishub.data.homescreen.HomeAction.RUN -> IconMotion.PULSE
+                                        else -> IconMotion.BREATHE
+                                    },
+                                    seed = action.name
+                                ),
                             colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurfaceVariant),
                         )
                     }
@@ -1330,7 +1348,7 @@ fun ChatHistoryDrawer(
                     color = Color.Transparent,
                     modifier = Modifier.padding(end = 4.dp)
                 ) {
-                    Icon(
+                    AnimatedIcon(
                         imageVector = Icons.Outlined.Settings,
                         contentDescription = L.common.settings,
                         tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
@@ -1346,7 +1364,7 @@ fun ChatHistoryDrawer(
                         color = Color.Transparent,
                         modifier = Modifier.padding(end = 4.dp)
                     ) {
-                        Icon(
+                        AnimatedIcon(
                             imageVector = Icons.Outlined.Palette,
                             contentDescription = L.common.themes,
                             tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
@@ -1363,7 +1381,7 @@ fun ChatHistoryDrawer(
                     color = Color.Transparent,
                     modifier = Modifier.padding(end = 4.dp)
                 ) {
-                    Icon(
+                    AnimatedIcon(
                         imageVector = Icons.Outlined.Apps,
                         contentDescription = L.drawer.chatHistoryDrawer.miniApps,
                         tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
