@@ -34,6 +34,8 @@ import org.json.JSONObject
 import java.io.File
 import java.util.concurrent.TimeUnit
 import com.aishub.i18n.L
+import com.aishub.data.remote.GitHubPageException
+import com.aishub.data.remote.GitHubWeb
 
 /**
  * Settings → X11 Desktop: sets up Termux:X11 (the app that shows the desktop, its companion
@@ -66,7 +68,6 @@ object X11DesktopManager {
     private const val FORK_TAG = "termux-x11"
     const val FORK_RELEASES_PAGE = "https://github.com/$FORK_REPO/releases/tag/$FORK_TAG"
     private const val FORK_APK_URL = "https://github.com/$FORK_REPO/releases/download/$FORK_TAG/aishub-termux-x11-sharedUid.apk"
-    private const val FORK_RELEASE_API = "https://api.github.com/repos/$FORK_REPO/releases/tags/$FORK_TAG"
 
     private const val DISPLAY = ":0"
 
@@ -975,22 +976,20 @@ object X11DesktopManager {
 
     private fun userAgent() = "AiShub/${BuildConfig.VERSION_NAME}"
 
-    /** The companion .deb of the fork's latest release (its file name carries the version). */
-    private suspend fun latestForkDebUrl(): String = withContext(Dispatchers.IO) {
-        val request = Request.Builder().url(FORK_RELEASE_API)
-            .header("User-Agent", userAgent())
-            .header("Accept", "application/vnd.github+json")
-            .build()
-        http.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) throw IllegalStateException(L.x11.desktopManager.couldNotReadTheLatestRelease(response.code))
-            val assets = JSONObject(response.body?.string().orEmpty()).optJSONArray("assets")
-                ?: throw IllegalStateException(L.x11.desktopManager.theLatestReleaseHasNoFiles)
-            (0 until assets.length()).map { assets.getJSONObject(it) }
-                .firstOrNull { it.optString("name").let { n -> n.startsWith(COMPANION_AISHUB) && n.endsWith("-all.deb") } }
-                ?.optString("browser_download_url")
-                ?.takeIf { it.isNotBlank() }
-                ?: throw IllegalStateException(L.x11.desktopManager.theLatestReleaseHasNoName(COMPANION_AISHUB))
+    /**
+     * The companion .deb of the fork's release (its file name carries the version). Read from github.com's asset
+     * list: api.github.com allows an unauthenticated client only 60 requests an hour per IP, and a phone's mobile
+     * network shares one with everyone else on it — the API answers 403 exactly when the person needs the package.
+     */
+    private suspend fun latestForkDebUrl(): String {
+        val assets = try {
+            GitHubWeb.releaseAssets(FORK_REPO, FORK_TAG)
+        } catch (e: GitHubPageException) {
+            throw IllegalStateException(L.x11.desktopManager.couldNotReadTheLatestRelease(e.code))
         }
+        if (assets.isEmpty()) throw IllegalStateException(L.x11.desktopManager.theLatestReleaseHasNoFiles)
+        return assets.firstOrNull { u -> u.substringAfterLast('/').let { n -> n.startsWith(COMPANION_AISHUB) && n.endsWith("-all.deb") } }
+            ?: throw IllegalStateException(L.x11.desktopManager.theLatestReleaseHasNoName(COMPANION_AISHUB))
     }
 
     private suspend fun download(url: String, target: File, onProgress: (String) -> Unit) = withContext(Dispatchers.IO) {
