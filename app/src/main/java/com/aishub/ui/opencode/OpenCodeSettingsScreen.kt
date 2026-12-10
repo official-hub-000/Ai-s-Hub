@@ -446,7 +446,7 @@ private fun OmniRouteCard(backend: OpenCodeChatBackend) {
     val busy = state is OmniRoute.State.Busy
     ClaudeCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.Router, null, tint = OpenCodeAccent, modifier = Modifier.size(20.dp))
+            Icon(Icons.Outlined.Dns, null, tint = OpenCodeAccent, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f)) {
                 Text("OmniRoute", fontWeight = FontWeight.Bold, fontSize = 14.5.sp)
@@ -508,7 +508,7 @@ private fun OmniRouteCard(backend: OpenCodeChatBackend) {
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = OpenCodeAccent, contentColor = Color.White)
                 ) { Text(L.common.retry) }
-                is OmniRoute.State.Busy -> Button(enabled = false, shape = RoundedCornerShape(12.dp)) { Text(s.label) }
+                is OmniRoute.State.Busy -> Button(onClick = {}, enabled = false, shape = RoundedCornerShape(12.dp)) { Text(s.label) }
                 else -> Button(
                     onClick = { OmniRoute.start() },
                     enabled = !busy,
