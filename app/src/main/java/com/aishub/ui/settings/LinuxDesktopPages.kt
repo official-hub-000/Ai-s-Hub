@@ -368,6 +368,7 @@ private fun FeaturedTab(env: RowEnv, cardBg: Color, cardBorder: BorderStroke) {
                 LinuxAppCatalog.Category.ANDROID_MOD -> Hint("Tools to take Android apps apart and put them back together. Most work in a terminal (Terminal in the desktop's menu). Apktool adds apkmod, which does it in one go: apkmod d app.apk decodes it, edit the folder, apkmod b app rebuilds and signs it, apkmod merge app.apks joins split APKs. Only modify apps you have the right to.")
                 LinuxAppCatalog.Category.WINDOWS -> Hint("Wine runs light Windows programs and older games in Ai'sHub's own Linux (not in the Ubuntu chroot or the distributions). Modern big games and Adobe apps don't run.")
                 LinuxAppCatalog.Category.ONLINE -> Hint("Launchers in the desktop's menu that open in the phone's browser (much smoother than inside Linux, and they need the desktop running). Cloud gaming needs a free account and works in some countries only; GeForce NOW and Xbox may not serve yours.")
+                LinuxAppCatalog.Category.SECURITY -> Hint("WiFi auditing tools: Airgorah and Wifite need root and a wireless card that supports monitor mode (a phone's built-in WiFi usually doesn't — use a USB adapter); aircrack-ng and nmap run anywhere. Only audit networks you own or have permission to test.")
                 LinuxAppCatalog.Category.CLOUD -> Hint("Launchers in the desktop's menu. They open in the Linux browser: install Firefox or Chromium first.")
                 else -> {}
             }

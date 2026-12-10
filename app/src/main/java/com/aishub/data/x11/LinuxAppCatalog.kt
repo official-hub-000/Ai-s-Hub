@@ -11,7 +11,7 @@ package com.aishub.data.x11
 object LinuxAppCatalog {
     enum class Category(val label: String) {
         AISHUB("Ai'sHub apps"), INTERNET("Internet"), OFFICE("Office"), GRAPHICS("Graphics & 3D"), MEDIA("Sound & video"),
-        DEVELOPMENT("Development"), ANDROID_MOD("Android modding"), SCIENCE("Science & education"), UTILITIES("Utilities"), GAMES("Games"),
+        DEVELOPMENT("Development"), ANDROID_MOD("Android modding"), SECURITY("Security & networks"), SCIENCE("Science & education"), UTILITIES("Utilities"), GAMES("Games"),
         EMULATORS("Emulators & retro"), ONLINE("Free online & cloud games"), WINDOWS("Windows apps"), CLOUD("Web apps")
     }
 
@@ -75,6 +75,7 @@ object LinuxAppCatalog {
     private val M = Category.MEDIA
     private val D = Category.DEVELOPMENT
     private val AM = Category.ANDROID_MOD
+    private val SE = Category.SECURITY
     private val S = Category.SCIENCE
     private val U = Category.UTILITIES
     private val GA = Category.GAMES
@@ -102,6 +103,12 @@ object LinuxAppCatalog {
         own("texture", "Ai'sHub Texture", "Paint PBR textures directly on 3D models (like Substance Painter)", "substance painter texture 3d pbr paint model"),
         own("material", "Ai'sHub Material", "Design procedural PBR materials with node graphs (like Substance Designer)", "substance designer material node pbr procedural 3d"),
         own("craft", "Ai'sHub Craft Anything", "Find out how any website, app or game works, then have AI build your own version", "ai clone reverse engineer agent build app website game"),
+
+        // ---------------- Security & networks ----------------
+        app("Airgorah", SE, "airgorah", "WiFi auditing workbench on the aircrack-ng suite: see a network's clients, deauthenticate them and crack WPA handshakes — needs root and a wireless card with monitor mode (a phone's built-in WiFi usually can't), and only networks you own", null, "ghdeb:martin-olivier/airgorah", "ghdeb:martin-olivier/airgorah", "wifi wireless audit wpa wep crack aircrack pentest security deauth"),
+        app("Aircrack-ng", SE, "aircrack-ng", "The WiFi auditing suite Airgorah is built on: capture handshakes and crack WPA/WEP passwords (needs a monitor-mode adapter)", "aircrack-ng", keywords = "wifi wireless wpa wep crack capture handshake security"),
+        app("Wifite", SE, "wifite", "Automated WiFi auditing through aircrack-ng, reaver and more (needs root and a monitor-mode adapter)", null, "wifite", null, "wifi wireless automated audit wpa wps security"),
+        app("Nmap", SE, "nmap", "Network mapper: discover hosts, open ports, services and operating systems", "nmap", keywords = "port scan hosts discovery network security"),
 
         // ---------------- Internet ----------------
         app("Firefox", I, "firefox", "Fast, private web browser from Mozilla", "firefox", "firefox-esr", null, "browser web"),
