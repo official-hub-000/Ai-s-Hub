@@ -193,6 +193,9 @@ class OpenCodeChatBackend(
     // when the open chat's turn last started (System.nanoTime), and when its last event came (System.currentTimeMillis)
     private var turnStartedAt = 0L
     private var lastActivityAt = 0L
+    /** When a provider-scheduled retry may run (System.currentTimeMillis): a rate-limited provider asks to wait
+     * longer than the stall limit ("try again in 106s"), so the watchdog holds its error until that retry can run. */
+    @Volatile private var retryResumeAt = 0L
     // ---- offline/stream diagnostics: a ring of pipeline facts, shown in-chat on the first stall (debug build).
     // It answers, from one screenshot: did the prompt POST land, did the stream stay up, which events arrived,
     // and what the watchdog decided. The same lines go to logcat under the OfflineDiag tag.
@@ -1072,6 +1075,7 @@ class OpenCodeChatBackend(
             diagCardShown = false
             diagExecSeen = false
             diagSendSeq++
+            retryResumeAt = 0
             diag("send model=$offlineModel conv=${conv.id}")
             // pre-execution net: launched BEFORE the prompt POST, so even a post that blocks forever (or an
             // ensureRunning that goes quiet) surfaces the ring after ~25s of no activity — the watchdog can
@@ -1578,7 +1582,14 @@ class OpenCodeChatBackend(
                 // a model on this phone reads the whole prompt (system prompt, tools, the chat so far) on the CPU before
                 // its first word: minutes for a long chat, so it gets far longer, unless its server died meanwhile
                 val offline = com.aishub.data.offline.OfflineAi.isOfflineModel(_selectedModelId.value)
-                val limit = if (offline) OFFLINE_STALL_MS else STALL_MS
+                // a provider that answered "rate limited, try again in Ns" gets its own retry first: the limit
+                // waits with it (capped at MAX_RETRY_WAIT_MS per turn) and its busy message stays on screen
+                val nowMs = System.currentTimeMillis()
+                val sinceTurnMs = (System.nanoTime() - turnStartedAt) / 1_000_000
+                val retryHoldMs = (retryResumeAt - nowMs).coerceAtLeast(0L)
+                    .takeIf { sinceTurnMs < MAX_RETRY_WAIT_MS } ?: 0L
+                val baseLimit = if (offline) OFFLINE_STALL_MS else STALL_MS
+                val limit = baseLimit + retryHoldMs
                 val model = _selectedModelId.value.substringAfter('/').ifBlank { L.agent.openCodeChatBackend.theModel }
                 when {
                     offline && quiet >= STALL_NOTICE_MS && !com.aishub.data.offline.OfflineAi.serverAlive() -> {
@@ -1602,7 +1613,7 @@ class OpenCodeChatBackend(
                         diag("watchdog LIMIT at ${quiet}ms (offline=$offline)")
                         transcript.addError(
                             L.agent.openCodeChatBackend.noAnswerFromTheModel,
-                            (if (offline) L.agent.openCodeChatBackend.offlineModelDidNotAnswerForMinutes(model, limit / 60_000)
+                            (if (offline) L.agent.openCodeChatBackend.offlineModelDidNotAnswerForMinutes(model, baseLimit / 60_000)
                             else L.agent.openCodeChatBackend.modelDidNotAnswerForSeconds(model, STALL_MS / 1000)) + "\n\n" + diagTail()
                         )
                         transcript.setNotice(null)
@@ -1617,6 +1628,8 @@ class OpenCodeChatBackend(
                         break
                     }
                     quiet >= STALL_NOTICE_MS -> {
+                        // the provider's own retry is pending: its "busy, retry in Ns" message stays on screen
+                        if (retryHoldMs > 0L) continue
                         transcript.setNotice(
                             if (offline) L.agent.openCodeChatBackend.theOfflineModelIsReading(quiet / 1000)
                             else L.agent.openCodeChatBackend.waitingForTheModelToAnswer(quiet / 1000)
@@ -1892,6 +1905,16 @@ class OpenCodeChatBackend(
             startWatchdog()
         }
         val changed = transcript.apply(type, d)
+        if (type == "session.retry.scheduled") {
+            // a rate-limited provider names its own delay ("Please try again in 106s"): hold the watchdog's
+            // "no answer" error until that retry can run — a wait the provider asked for is not a dead model
+            val why = transcript.lastRetryError
+            val secs = Regex("""in (\d+)\s*s""").find(why)?.groupValues?.get(1)?.toLongOrNull()
+                ?: Regex("""(\d+)\s*seconds?""").find(why)?.groupValues?.get(1)?.toLongOrNull()
+                ?: 45L
+            retryResumeAt = System.currentTimeMillis() + (secs + 15) * 1000
+            diag("retry scheduled in ${secs}s (attempt ${transcript.retries}) — watchdog holds to $retryResumeAt")
+        }
         if (type == "session.retry.scheduled" && transcript.retries > OpenCodeTranscript.MAX_RETRIES) {
             // OpenCode would keep retrying a provider that keeps failing: stop after a few tries and say why
             val why = transcript.lastRetryError
@@ -1999,6 +2022,8 @@ class OpenCodeChatBackend(
         /** Silence while waiting for the model before the notice shows, and before the turn is stopped. */
         private const val STALL_NOTICE_MS = 20_000L
         private const val STALL_MS = 90_000L
+        /** A provider-scheduled retry (rate limits name their own delay) may extend a turn, at most this long. */
+        private const val MAX_RETRY_WAIT_MS = 360_000L
         /** The bridge's hidden agent for a small model on this phone (agy_ide_bridge/pkg/opencode OfflineAgent). */
         const val OFFLINE_AGENT = "offline"
         /** The bridge's hidden agent for a model that can not take tools (agy_ide_bridge/pkg/opencode ChatAgent). */
