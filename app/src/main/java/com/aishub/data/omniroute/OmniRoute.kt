@@ -1,0 +1,266 @@
+package com.aishub.data.omniroute
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import com.aishub.data.agent.opencode.OpenCodeBridgeClient
+import com.aishub.data.agent.opencode.OpenCodeCustomModel
+import com.aishub.data.agent.opencode.OpenCodeCustomProvider
+import com.aishub.data.local.LocalEnvironmentManager
+import com.aishub.i18n.L
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import java.io.File
+import java.io.IOException
+import java.util.concurrent.TimeUnit
+
+/**
+ * OmniRoute (github.com/cheaper-inference/OmniRoute): a self-hosted, MIT-licensed gateway that puts
+ * the free tiers of dozens of AI providers behind one OpenAI-compatible endpoint on this phone.
+ *
+ * Ai'sHub's one tap does the whole chain:
+ *  1. **install** — `npm install -g omniroute` in this phone's Linux environment (Node.js is fetched
+ *     with `pkg` when missing), the same environment Claude Code and the offline tools live in;
+ *  2. **start** — `omniroute` on http://127.0.0.1:20128 (bound to 127.0.0.1), watched by pid + probe;
+ *  3. **connect** — every model the gateway lists (plus its `auto` router) is saved as OpenCode's
+ *     custom provider "OmniRoute (free models)", so the models show in the model picker at once.
+ *
+ * The gateway's own free providers (Pollinations, OpenCode Free, Kiro… several need no signup) are
+ * connected once in its dashboard — the card links there. On later app starts [ensureStartedOnce]
+ * brings a previously installed gateway back up and refreshes its model list.
+ */
+object OmniRoute {
+    const val PORT = 20128
+    const val BASE_URL = "http://127.0.0.1:$PORT/v1"
+    const val DASHBOARD_URL = "http://127.0.0.1:$PORT"
+    const val PROVIDER_NAME = "OmniRoute (free models)"
+    const val PACKAGE = "omniroute"
+
+    sealed class State {
+        object Checking : State()
+        object Stopped : State()
+        /** Installing or starting; [Busy.label] says which. */
+        class Busy(val label: String) : State()
+        class Running(val note: String?) : State()
+        class Failed(val why: String) : State()
+    }
+
+    private val _state = MutableStateFlow<State>(State.Checking)
+    val state: StateFlow<State> = _state.asStateFlow()
+    private val _log = MutableStateFlow<List<String>>(emptyList())
+    val log: StateFlow<List<String>> = _log.asStateFlow()
+
+    private var app: Context? = null
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var job: Job? = null
+    private var pidFile: File? = null
+    private var logFile: File? = null
+    @Volatile private var autoStarted = false
+
+    fun init(context: Context) {
+        if (app != null) return
+        app = context.applicationContext
+        val dir = File(context.filesDir, "omniroute").also { it.mkdirs() }
+        pidFile = File(dir, "omniroute.pid")
+        logFile = File(dir, "omniroute.log")
+        scope.launch { detect() }
+    }
+
+    private fun ctx(): Context = app ?: error("OmniRoute.init was not called")
+
+    /** npm -g links the package's bin into the environment's bin dir. */
+    fun installed(): Boolean {
+        val a = app ?: return false
+        return File(LocalEnvironmentManager.getBinDir(a), PACKAGE).isFile ||
+            File(LocalEnvironmentManager.getPrefixDir(a), "lib/node_modules/$PACKAGE").isDirectory
+    }
+
+    private suspend fun sh(command: String, timeout: Long = 60, onLine: ((String) -> Unit)? = null) =
+        LocalEnvironmentManager.executeCommand(command, ctx(), timeoutSeconds = timeout, onOutputLine = onLine)
+
+    private fun q(s: String) = "'" + s.replace("'", "'\\''") + "'"
+
+    private fun appendLog(line: String) {
+        _log.value = (_log.value + line).takeLast(300)
+    }
+
+    private fun pidAlive(): Int? {
+        val pid = runCatching { pidFile?.readText()?.trim()?.toInt() }.getOrNull() ?: return null
+        return pid.takeIf {
+            File("/proc/$it").exists() &&
+                runCatching { File("/proc/$it/cmdline").readText().contains(PACKAGE) }.getOrDefault(true)
+        }
+    }
+
+    private fun healthy(): Boolean = try {
+        OkHttpClient.Builder().connectTimeout(2, TimeUnit.SECONDS).readTimeout(3, TimeUnit.SECONDS).build()
+            .newCall(Request.Builder().url("$BASE_URL/models").build()).execute().use { it.isSuccessful }
+    } catch (_: Exception) {
+        false
+    }
+
+    /** After the app restarts: a gateway still running from before shows as running. */
+    fun detect() {
+        _state.value = if (pidAlive() != null && healthy()) State.Running(null) else State.Stopped
+    }
+
+    /**
+     * Called once when OpenCode first reports READY: brings an already-installed gateway back up and
+     * refreshes its model list, so the free models are there without the user doing anything.
+     */
+    fun ensureStartedOnce() {
+        if (autoStarted) return
+        autoStarted = true
+        if (!installed()) return
+        scope.launch {
+            if (healthy()) {
+                _state.value = State.Running(null)
+                runCatching { connectOpenCode() }
+                    .onSuccess { _state.value = State.Running(it) }
+            } else start()
+        }
+    }
+
+    /** One tap: install (when missing) → start → connect the models to OpenCode. */
+    fun install() {
+        if (job?.isActive == true) return
+        job = scope.launch {
+            _log.value = emptyList()
+            try {
+                _state.value = State.Busy(L.opencode.providers.omnirouteInstalling)
+                if (!LocalEnvironmentManager.isTermuxInstalled(ctx())) throw IOException(L.offlineAi.environmentMissing)
+                if (sh("command -v npm", 20).exitCode != 0) {
+                    val cmd = "pkg install -y nodejs-lts"
+                    appendLog("$ $cmd")
+                    val r = sh(cmd, 1500) { l -> if (l.isNotBlank()) appendLog(l) }
+                    if (r.exitCode != 0 || sh("command -v npm", 20).exitCode != 0) {
+                        throw IOException(L.opencode.providers.omnirouteNodeFailed(r.exitCode))
+                    }
+                }
+                if (!installed()) {
+                    val cmd = "npm install -g $PACKAGE"
+                    appendLog("$ $cmd")
+                    val r = sh(cmd, 1500) { l -> if (l.isNotBlank()) appendLog(l) }
+                    if (!installed()) throw IOException(L.opencode.providers.omnirouteInstallFailed(r.exitCode))
+                    appendLog("✓ OmniRoute")
+                }
+                startNow()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val why = e.message ?: e.javaClass.simpleName
+                appendLog("✗ $why")
+                _state.value = State.Failed(why)
+            }
+        }
+    }
+
+    fun start() {
+        if (job?.isActive == true) return
+        job = scope.launch {
+            _log.value = emptyList()
+            try {
+                if (!installed()) throw IOException(L.opencode.providers.omnirouteNotInstalled)
+                startNow()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val why = e.message ?: e.javaClass.simpleName
+                appendLog("✗ $why")
+                _state.value = State.Failed(why)
+            }
+        }
+    }
+
+    private suspend fun startNow() {
+        _state.value = State.Busy(L.opencode.providers.omnirouteStarting)
+        if (healthy()) {
+            val note = runCatching { connectOpenCode() }.getOrNull()
+            _state.value = State.Running(note)
+            return
+        }
+        stopNow()
+        val launch = "cd \"\$HOME\" && nohup env OMNIROUTE_SERVER_HOST=127.0.0.1 $PACKAGE " +
+            "> ${q(logFile!!.absolutePath)} 2>&1 < /dev/null & echo \$! > ${q(pidFile!!.absolutePath)}"
+        sh(launch, 20)
+        val started = System.currentTimeMillis()
+        var lastLine = ""
+        while (true) {
+            delay(1000)
+            val tail = runCatching { logFile!!.readLines().takeLast(6) }.getOrDefault(emptyList())
+            tail.lastOrNull { it.isNotBlank() }?.let { if (it != lastLine) { lastLine = it; appendLog(it) } }
+            if (healthy()) break
+            if (pidAlive() == null) {
+                val lines = runCatching { logFile!!.readLines().takeLast(25) }.getOrDefault(emptyList())
+                lines.forEach { appendLog(it) }
+                val reason = lines.lastOrNull { it.contains("error", true) || it.contains("failed", true) }
+                    ?: lines.lastOrNull().orEmpty()
+                throw IOException(L.opencode.providers.omnirouteStartFailed(reason.take(200)))
+            }
+            if (System.currentTimeMillis() - started > 90_000) {
+                throw IOException(L.opencode.providers.omnirouteStartFailed("timeout"))
+            }
+        }
+        val note = runCatching { connectOpenCode() }
+            .fold({ it }, { L.opencode.providers.omnirouteStartFailed(it.message ?: "connect failed") })
+        appendLog("✓ $BASE_URL")
+        _state.value = State.Running(note)
+    }
+
+    fun stop() {
+        if (job?.isActive == true) return
+        job = scope.launch {
+            stopNow()
+            _state.value = State.Stopped
+        }
+    }
+
+    private suspend fun stopNow() {
+        val pid = pidAlive()
+        if (pid != null) {
+            sh("kill $pid 2>/dev/null; sleep 1; kill -9 $pid 2>/dev/null; true", 15)
+        }
+        pidFile?.delete()
+    }
+
+    /**
+     * Saves (or refreshes) OpenCode's provider with every model the gateway lists, plus its `auto`
+     * router that picks a free model per request. Returns the note for the card.
+     */
+    suspend fun connectOpenCode(): String = withContext(Dispatchers.IO) {
+        val client = OpenCodeBridgeClient()
+        val fetched = client.fetchModels("openai", BASE_URL, "omniroute").getOrDefault(emptyList())
+        val auto = OpenCodeCustomModel(
+            id = "auto", name = "OmniRoute · auto (routes to any connected free model)",
+            context_length = 131072, max_output_tokens = 8192
+        )
+        val models = (listOf(auto) + fetched.filter { it.id != "auto" }).distinctBy { it.id }
+        val existing = client.customProviders().getOrNull()
+            ?.firstOrNull { it.base_url.trimEnd('/') == BASE_URL || it.name == PROVIDER_NAME }
+        val p = (existing ?: OpenCodeCustomProvider()).copy(
+            name = PROVIDER_NAME, kind = "openai", base_url = BASE_URL,
+            api_key = if (existing?.has_api_key == true) null else "omniroute",
+            models = models
+        )
+        client.saveCustomProvider(p).fold(
+            onSuccess = { L.opencode.providers.omnirouteConnected(models.size) },
+            onFailure = { throw it }
+        )
+    }
+
+    /** The gateway's own dashboard: connect the free providers there (several need no signup). */
+    fun openDashboard(context: Context) {
+        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(DASHBOARD_URL))) }
+    }
+}

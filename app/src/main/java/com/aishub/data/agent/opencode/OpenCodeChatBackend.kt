@@ -409,6 +409,8 @@ class OpenCodeChatBackend(
             .onSuccess { st ->
                 _status.value = st
                 _state.value = if (st.installed) OpenCodeState.READY else OpenCodeState.NOT_INSTALLED
+                // a previously installed OmniRoute gateway comes back with the server (once per start)
+                if (st.installed) com.aishub.data.omniroute.OmniRoute.ensureStartedOnce()
             }
             .onFailure { e ->
                 _state.value = when {
