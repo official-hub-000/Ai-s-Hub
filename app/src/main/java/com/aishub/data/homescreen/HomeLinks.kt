@@ -89,7 +89,6 @@ object HomeLinks {
             Target.Jarvis -> b.authority("jarvis")
             Target.FloatingChat -> b.authority("float")
             Target.MiniApps -> b.authority("miniapps")
-            Target.Dashboard -> b.authority("home")
             is Target.Settings -> {
                 b.authority("settings")
                 target.section?.let { b.appendPath(it.lowercase()) }
@@ -120,7 +119,6 @@ object HomeLinks {
                 "jarvis" -> Target.Jarvis
                 "float" -> Target.FloatingChat
                 "miniapps" -> Target.MiniApps
-                "home" -> Target.Dashboard
                 "settings" -> Target.Settings(seg.getOrNull(0)?.uppercase())
                 else -> null
             }
