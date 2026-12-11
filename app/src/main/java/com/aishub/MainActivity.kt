@@ -39,8 +39,10 @@ enum class AppViewMode {
     /** The Run screen: a folder's commands and their live output (runs keep going on other screens) */
     RUN,
     /** Private Space: passwords, API keys, 2FA and private notes, encrypted; composed only while shown */
-    PRIVATE_SPACE
-} 
+    PRIVATE_SPACE,
+    /** The phosphor dashboard: the launch screen (rail, terminal banner, four cells, pill nav) */
+    HOME
+}
 
 class MainActivity : ComponentActivity() {
 
@@ -154,7 +156,10 @@ class MainActivity : ComponentActivity() {
                     "NOTES" -> AppViewMode.NOTES
                     "FILES" -> AppViewMode.FILES
                     "RUN" -> AppViewMode.RUN
-                    else -> AppViewMode.CHAT
+                    "CHAT" -> AppViewMode.CHAT
+                    "HOME" -> AppViewMode.HOME
+                    // nothing asked for a page: the phosphor dashboard is the launch screen
+                    else -> AppViewMode.HOME
                 }
             }
             // The page overview: a card per page, opened from the switcher's pill or the overview pill
@@ -206,6 +211,11 @@ class MainActivity : ComponentActivity() {
                         "RUN" -> {
                             previousViewMode = currentViewMode
                             currentViewMode = AppViewMode.RUN
+                        }
+
+                        "HOME" -> {
+                            previousViewMode = currentViewMode
+                            currentViewMode = AppViewMode.HOME
                         }
                     }
                     chatViewModel.consumeRequestedViewMode()
@@ -378,7 +388,7 @@ class MainActivity : ComponentActivity() {
                             }
                         )
                     } else {
-                        BackHandler(enabled = currentViewMode != AppViewMode.CHAT && currentViewMode != AppViewMode.BROWSER) {
+                        BackHandler(enabled = currentViewMode != AppViewMode.CHAT && currentViewMode != AppViewMode.BROWSER && currentViewMode != AppViewMode.HOME) {
                             currentViewMode =
                                 if (previousViewMode != currentViewMode && previousViewMode != AppViewMode.BROWSER) previousViewMode else AppViewMode.CHAT
                         }
@@ -408,6 +418,27 @@ class MainActivity : ComponentActivity() {
                             com.aishub.ui.components.LocalAppFocusCoordinator provides focusCoordinator
                         ) {
                             Box(modifier = Modifier.fillMaxSize()) {
+                                // Persistent Home dashboard (the phosphor launch screen)
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .graphicsLayer {
+                                            val isVisible = currentViewMode == AppViewMode.HOME
+                                            alpha = if (isVisible) 1f else 0f
+                                            translationX = if (isVisible) 0f else -20000f
+                                        }
+                                        // its drawing, for its picture in the page overview (without the floating pills over it)
+                                        .pageSnapshotSource(AppViewMode.HOME, pageOverviewInUse)
+                                        // hidden: out of TalkBack's and the keyboard's reach (draws the same)
+                                        .hiddenWhileOffscreen(currentViewMode == AppViewMode.HOME)
+                                ) {
+                                    com.aishub.ui.home.HomeScreen(
+                                        onRoute = { target ->
+                                            com.aishub.data.homescreen.HomeRouter.route(this@MainActivity, chatViewModel, target)
+                                        }
+                                    )
+                                }
+
                                 // Persistent Chat Screen (Never destroyed on toggle)
                                 Box(
                                     modifier = Modifier

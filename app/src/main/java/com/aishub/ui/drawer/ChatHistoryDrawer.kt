@@ -755,6 +755,7 @@ fun ChatHistoryDrawer(
 
             // Quick actions: the pages one tap away (the tool row of the ChatGPT-style drawer)
             val pageActions = listOf(
+                com.aishub.data.homescreen.HomeAction.DASHBOARD,
                 com.aishub.data.homescreen.HomeAction.TERMINAL,
                 com.aishub.data.homescreen.HomeAction.BROWSER,
                 com.aishub.data.homescreen.HomeAction.IDE,

@@ -66,6 +66,8 @@ object HomeLinks {
         data object Jarvis : Target
         data object FloatingChat : Target
         data object MiniApps : Target
+        /** The in-app phosphor dashboard (the launch screen). */
+        data object Dashboard : Target
         /** Settings; [section] a SettingsSection name (null: the main page). */
         data class Settings(val section: String? = null) : Target
     }

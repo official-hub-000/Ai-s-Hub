@@ -33,7 +33,8 @@ enum class HomeAction(
     VOICE_CALL("voice", { L.homescreen.homeAction.voiceCall }, { L.homescreen.homeAction.callAntigravityInTheLastChat }, 0xFF3E6FE0, R.drawable.ic_voice_call),
     JARVIS("jarvis", { "Jarvis" }, { L.homescreen.homeAction.talkToJarvis }, 0xFF07080A, R.drawable.ic_jarvis_mic),
     MINI_APPS("miniapps", { L.homescreen.homeAction.miniApps }, { L.homescreen.homeAction.yourMiniApps }, 0xFF1A1B21, R.drawable.ic_home_apps),
-    SETTINGS("settings", { L.homescreen.homeAction.settings }, { L.homescreen.homeAction.aishubsSettings }, 0xFF25262B, R.drawable.ic_home_settings);
+    SETTINGS("settings", { L.homescreen.homeAction.settings }, { L.homescreen.homeAction.aishubsSettings }, 0xFF25262B, R.drawable.ic_home_settings),
+    DASHBOARD("dashboard", { L.homescreen.homeAction.dashboard }, { L.homescreen.homeAction.thePhosphorDashboardChatCreateTools }, 0xFF17210B, R.drawable.ic_home_circle);
     val label: String get() = labelText()
     val description: String get() = descriptionText()
 
@@ -52,6 +53,7 @@ enum class HomeAction(
         JARVIS -> HomeLinks.Target.Jarvis
         MINI_APPS -> HomeLinks.Target.MiniApps
         SETTINGS -> HomeLinks.Target.Settings()
+        DASHBOARD -> HomeLinks.Target.Dashboard
     }
 
     /** Shown for these enabled agents (the agent-specific new chats only while their agent is on). */
