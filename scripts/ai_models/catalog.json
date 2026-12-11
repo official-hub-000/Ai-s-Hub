@@ -188,6 +188,29 @@
       "license": "Gemma"
     },
     {
+      "id": "gemma-3-4b-abliterated",
+      "name": "Gemma 3 4B Abliterated",
+      "family": "Abliterated",
+      "params": "4B",
+      "summary": "Pure uncensored: refusal behavior cut out of the weights (abliteration), so it does not refuse. Chat and photos like Gemma 3 4B.",
+      "repos": [
+        "bartowski/mlabonne_gemma-3-4b-it-abliterated-GGUF"
+      ],
+      "quants": [
+        "Q4_K_M",
+        "Q5_K_M",
+        "Q8_0"
+      ],
+      "mmproj": true,
+      "caps": [
+        "chat",
+        "vision",
+        "video"
+      ],
+      "context": 8192,
+      "license": "Gemma"
+    },
+    {
       "id": "gemma-3-12b",
       "name": "Gemma 3 12B",
       "family": "Gemma",
@@ -349,6 +372,30 @@
       "recommended": true
     },
     {
+      "id": "qwen3-4b-abliterated",
+      "name": "Qwen3 4B Abliterated",
+      "family": "Abliterated",
+      "params": "4B",
+      "summary": "Pure uncensored: refusal behavior cut out of the weights (abliteration), so it does not refuse. Agent, coder and reasoning like Qwen3 4B.",
+      "repos": [
+        "bartowski/mlabonne_Qwen3-4B-abliterated-GGUF",
+        "mradermacher/Qwen3-4B-abliterated-GGUF"
+      ],
+      "quants": [
+        "Q4_K_M",
+        "Q5_K_M",
+        "Q8_0"
+      ],
+      "mmproj": false,
+      "caps": [
+        "chat",
+        "tools",
+        "reasoning"
+      ],
+      "context": 16384,
+      "license": "Apache 2.0"
+    },
+    {
       "id": "qwen3-8b",
       "name": "Qwen3 8B",
       "family": "Qwen",
@@ -357,6 +404,30 @@
       "repos": [
         "unsloth/Qwen3-8B-GGUF",
         "bartowski/Qwen_Qwen3-8B-GGUF"
+      ],
+      "quants": [
+        "Q4_K_M",
+        "Q5_K_M",
+        "Q8_0"
+      ],
+      "mmproj": false,
+      "caps": [
+        "chat",
+        "tools",
+        "reasoning"
+      ],
+      "context": 16384,
+      "license": "Apache 2.0"
+    },
+    {
+      "id": "qwen3-8b-abliterated",
+      "name": "Qwen3 8B Abliterated",
+      "family": "Abliterated",
+      "params": "8B",
+      "summary": "Pure uncensored: refusal behavior cut out of the weights (abliteration), so it does not refuse. Strong agent, coder and thinker like Qwen3 8B.",
+      "repos": [
+        "bartowski/mlabonne_Qwen3-8B-abliterated-GGUF",
+        "mradermacher/Qwen3-8B-abliterated-GGUF"
       ],
       "quants": [
         "Q4_K_M",
@@ -441,6 +512,29 @@
       "context": 16384,
       "license": "Apache 2.0",
       "recommended": true
+    },
+    {
+      "id": "qwen3-4b-instruct-abliterated",
+      "name": "Qwen3 4B Instruct 2507 Abliterated",
+      "family": "Abliterated",
+      "params": "4B",
+      "summary": "Pure uncensored: refusal behavior cut out of the weights (abliteration), so it does not refuse. Fast small agent with great tool use and no thinking delay.",
+      "repos": [
+        "mradermacher/Huihui-Qwen3-4B-Instruct-2507-abliterated-GGUF",
+        "mradermacher/Huihui-Qwen3-4B-Instruct-2507-abliterated-i1-GGUF"
+      ],
+      "quants": [
+        "Q4_K_M",
+        "Q5_K_M",
+        "Q8_0"
+      ],
+      "mmproj": false,
+      "caps": [
+        "chat",
+        "tools"
+      ],
+      "context": 16384,
+      "license": "Apache 2.0"
     },
     {
       "id": "qwen3-4b-thinking",
@@ -899,6 +993,27 @@
       "license": "Llama 3 Community"
     },
     {
+      "id": "llama-3.2-1b-abliterated",
+      "name": "Llama 3.2 1B Abliterated",
+      "family": "Abliterated",
+      "params": "1B",
+      "summary": "Pure uncensored: refusal behavior cut out of the weights (abliteration), so it does not refuse. Small fast chat and tool use like Llama 3.2 1B.",
+      "repos": [
+        "mradermacher/Llama-3.2-1B-Instruct-abliterated-GGUF"
+      ],
+      "quants": [
+        "Q4_K_M",
+        "Q8_0"
+      ],
+      "mmproj": false,
+      "caps": [
+        "chat",
+        "tools"
+      ],
+      "context": 16384,
+      "license": "Llama 3 Community"
+    },
+    {
       "id": "llama-3.2-3b",
       "name": "Llama 3.2 3B",
       "family": "Llama",
@@ -922,6 +1037,28 @@
       "license": "Llama 3 Community"
     },
     {
+      "id": "llama-3.2-3b-abliterated",
+      "name": "Llama 3.2 3B Abliterated",
+      "family": "Abliterated",
+      "params": "3B",
+      "summary": "Pure uncensored: refusal behavior cut out of the weights (abliteration), so it does not refuse. Everyday chat and tool use like Llama 3.2 3B.",
+      "repos": [
+        "mradermacher/Llama-3.2-3B-Instruct-abliterated-GGUF"
+      ],
+      "quants": [
+        "Q4_K_M",
+        "Q5_K_M",
+        "Q8_0"
+      ],
+      "mmproj": false,
+      "caps": [
+        "chat",
+        "tools"
+      ],
+      "context": 16384,
+      "license": "Llama 3 Community"
+    },
+    {
       "id": "llama-3.1-8b",
       "name": "Llama 3.1 8B",
       "family": "Llama",
@@ -930,6 +1067,54 @@
       "repos": [
         "unsloth/Llama-3.1-8B-Instruct-GGUF",
         "bartowski/Meta-Llama-3.1-8B-Instruct-GGUF"
+      ],
+      "quants": [
+        "Q4_K_M",
+        "Q5_K_M",
+        "Q8_0"
+      ],
+      "mmproj": false,
+      "caps": [
+        "chat",
+        "tools"
+      ],
+      "context": 16384,
+      "license": "Llama 3 Community"
+    },
+    {
+      "id": "llama-3.1-8b-abliterated",
+      "name": "Llama 3.1 8B Abliterated",
+      "family": "Abliterated",
+      "params": "8B",
+      "summary": "Pure uncensored: refusal behavior cut out of the weights (abliteration), so it does not refuse. Chat, coding and agent tools like Llama 3.1 8B.",
+      "repos": [
+        "bartowski/Meta-Llama-3.1-8B-Instruct-abliterated-GGUF",
+        "mlabonne/Meta-Llama-3.1-8B-Instruct-abliterated-GGUF",
+        "mradermacher/Meta-Llama-3.1-8B-Instruct-abliterated-GGUF"
+      ],
+      "quants": [
+        "Q4_K_M",
+        "Q5_K_M",
+        "Q8_0"
+      ],
+      "mmproj": false,
+      "caps": [
+        "chat",
+        "tools"
+      ],
+      "context": 16384,
+      "license": "Llama 3 Community"
+    },
+    {
+      "id": "dolphin3.0-llama3.1-8b",
+      "name": "Dolphin 3.0 Llama 3.1 8B",
+      "family": "Dolphin",
+      "params": "8B",
+      "summary": "Uncensored: no alignment training, so it answers anything — free on this phone, with coding, agentic tools and function calling.",
+      "repos": [
+        "bartowski/Dolphin3.0-Llama3.1-8B-GGUF",
+        "dphn/Dolphin3.0-Llama3.1-8B-GGUF",
+        "cognitivecomputations/Dolphin3.0-Llama3.1-8B-GGUF"
       ],
       "quants": [
         "Q4_K_M",
@@ -1363,6 +1548,29 @@
       "quants": [
         "MXFP4",
         "Q4_K_M"
+      ],
+      "mmproj": false,
+      "caps": [
+        "chat",
+        "tools",
+        "reasoning"
+      ],
+      "context": 16384,
+      "license": "Apache 2.0"
+    },
+    {
+      "id": "gpt-oss-20b-abliterated",
+      "name": "gpt-oss 20B Abliterated",
+      "family": "Abliterated",
+      "params": "21B (3.6B active)",
+      "summary": "Pure uncensored: refusal behavior cut out of the weights (abliteration), so it does not refuse. Reasoning and tool use like gpt-oss 20B (16 GB+ RAM).",
+      "repos": [
+        "bartowski/huihui-ai_Huihui-gpt-oss-20b-BF16-abliterated-GGUF",
+        "mradermacher/Huihui-gpt-oss-20b-BF16-abliterated-GGUF"
+      ],
+      "quants": [
+        "Q4_K_M",
+        "Q5_K_M"
       ],
       "mmproj": false,
       "caps": [

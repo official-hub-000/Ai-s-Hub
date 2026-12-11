@@ -215,6 +215,41 @@ chmod 755 /usr/local/bin/apktool
     ok "apktool installed"
 }
 
+# Ghidra: the headless decompiler the skill's `decompiler` group needs (IDA Free is GUI-only and can not be installed
+# here). Downloads the latest official NSA release; the asset name carries a date, so ask GitHub for its URL inside
+# the container (base guarantees curl and python3 there, unlike the Termux side).
+step_ghidra() {
+    need_in /usr/bin/curl base
+    say "Downloading the latest Ghidra (official NSA release, about 400 MB)…"
+    inside "
+set -e
+url=\$(curl -fsSL https://api.github.com/repos/NationalSecurityAgency/ghidra/releases/latest 2>/dev/null | python3 -c 'import json,sys
+try:
+    d = json.load(sys.stdin)
+    print(next(a[\"browser_download_url\"] for a in d.get(\"assets\", []) if a[\"name\"].startswith(\"ghidra_\") and a[\"name\"].endswith(\".zip\")))
+except Exception:
+    pass')
+[ -n \"\$url\" ] || { echo \"Could not find the latest Ghidra release\" >&2; exit 1; }
+echo \"Downloading \$(basename \"\$url\")…\"
+mkdir -p $T
+curl -fL --retry 3 -o $T/ghidra.zip.part \"\$url\"
+rm -rf $T/ghidra-unpack
+mkdir -p $T/ghidra-unpack
+unzip -q $T/ghidra.zip.part -d $T/ghidra-unpack
+rm -f $T/ghidra.zip.part
+d=\$(ls -d $T/ghidra-unpack/ghidra_* 2>/dev/null | head -1)
+[ -n \"\$d\" ] || { rm -rf $T/ghidra-unpack; echo \"Unexpected Ghidra archive layout\" >&2; exit 1; }
+rm -rf $T/ghidra
+mv \"\$d\" $T/ghidra
+rm -rf $T/ghidra-unpack
+chmod +x $T/ghidra/support/analyzeHeadless $T/ghidra/support/launch.sh 2>/dev/null || true
+printf '#!/bin/sh\\nexec $T/ghidra/support/analyzeHeadless \"\$@\"\\n' > /usr/local/bin/analyzeHeadless
+chmod 755 /usr/local/bin/analyzeHeadless
+" || die "Could not install Ghidra"
+    [ -e "$ROOTFS$JAVA_BIN" ] || say "Note: Ghidra also needs the 'java' step."
+    ok "Ghidra installed (analyzeHeadless on PATH)"
+}
+
 # Ubuntu has no rizin package (24.04 has none): the rizin project builds its own Ubuntu packages on openSUSE's build
 # service (home:RizinOrg, xUbuntu_<version>, arm64 and amd64). Adds that repository, signed with its key.
 add_rizin_repo() {
@@ -354,6 +389,7 @@ step_status() {
     echo "rea=$(installed "$ROOTFS$T/node/lib/node_modules/rea-agents/package.json")"
     echo "jadx=$(installed "$ROOTFS$T/$JADX_JAR")"
     echo "apktool=$(installed "$ROOTFS$T/apktool.jar")"
+    echo "ghidra=$(installed "$ROOTFS$T/ghidra/support/analyzeHeadless")"
     echo "launcher=$(installed "$BIN/rea-mcp")"
     if [ "$RUNTIME" = chroot ]; then
         echo "native=$( [ -e /usr/bin/objdump ] && command -v rizin >/dev/null 2>&1 && echo yes || echo no)"
@@ -373,9 +409,9 @@ step_status() {
 }
 
 step_uninstall() {
-    say "Removing REA, its jars, hermes-dec and the launcher (the Ubuntu container, Java and Node stay)…"
+    say "Removing REA, its jars, Ghidra, hermes-dec and the launcher (the Ubuntu container, Java and Node stay)…"
     if has_container; then
-        inside "[ -x $T/node/bin/npm ] && npm uninstall -g rea-agents; rm -rf $T/$JADX_JAR $T/apktool.jar /usr/local/bin/apktool $T/hermes /usr/local/bin/hbc-*; true"
+        inside "[ -x $T/node/bin/npm ] && npm uninstall -g rea-agents; rm -rf $T/$JADX_JAR $T/apktool.jar /usr/local/bin/apktool $T/ghidra /usr/local/bin/analyzeHeadless $T/hermes /usr/local/bin/hbc-*; true"
     fi
     rm -f "$BIN/rea-mcp" "$BIN/rea-shell"
     rm -rf "$SHARE"
@@ -405,16 +441,17 @@ Usage: bash rea-setup.sh STEP [STEP...]
 
 Groups of steps
   android     container base java node rea jadx apktool native launcher (APK analysis, recommended)
-  all         android + adb hermes debug firmware
+  all         android + adb hermes debug firmware ghidra
 
 Steps (each can be rerun to repair or update)
   container   proot-distro and the Ubuntu 24.04 container (in the Ubuntu chroot: nothing to install)
-  base        curl, Python, git, unzip in Ubuntu (needed by node, jadx, apktool, hermes)
-  java        OpenJDK 21 headless (JADX and apktool run on it)
+  base        curl, Python, git, unzip in Ubuntu (needed by node, jadx, apktool, ghidra, hermes)
+  java        OpenJDK 21 headless (JADX, apktool and Ghidra run on it)
   node        Node.js $NODE_MAJOR through nvm (REA runs on it)
   rea         REA itself (npm rea-agents); rerun to update
   jadx        jadx-headless-mcp $JADX_VERSION jar: Java/Kotlin decompiling of APKs
   apktool     latest apktool jar: manifest, resources and strings
+  ghidra      latest Ghidra: headless pseudo-C decompiling of any binary (analyzeHeadless)
   native      objdump (Ubuntu) and rizin (Termux's; in the chroot the rizin project's Ubuntu package) for .so libraries
   launcher    rea-mcp (the MCP server command), rea-shell and the tool filter
   adb         adb in Termux (in the chroot: Ubuntu's adb and fastboot), for REA's device tools
@@ -434,8 +471,8 @@ EOF
 run_step() {
     case "$1" in
         android) for s in container base java node rea jadx apktool native launcher; do run_step "$s" || return $?; done ;;
-        all) for s in container base java node rea jadx apktool native launcher adb hermes debug firmware; do run_step "$s" || return $?; done ;;
-        container|base|java|node|rea|jadx|apktool|native|launcher|adb|hermes|debug|firmware|tools|doctor|status|uninstall)
+        all) for s in container base java node rea jadx apktool native launcher adb hermes debug firmware ghidra; do run_step "$s" || return $?; done ;;
+        container|base|java|node|rea|jadx|apktool|ghidra|native|launcher|adb|hermes|debug|firmware|tools|doctor|status|uninstall)
             "step_$1" ;;
         remove-container) step_remove_container ;;
         help|-h|--help) usage ;;

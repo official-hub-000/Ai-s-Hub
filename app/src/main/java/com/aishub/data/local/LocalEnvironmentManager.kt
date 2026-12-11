@@ -32,6 +32,7 @@ import java.text.DecimalFormat
 import java.util.concurrent.TimeUnit
 import java.util.zip.ZipInputStream
 import com.aishub.i18n.L
+import com.aishub.data.remote.GitHubWeb
 
 data class LocalCommandResult(
     val exitCode: Int,
@@ -68,6 +69,7 @@ sealed class BootstrapSource {
 object LocalEnvironmentManager {
 
     private const val TAG = "LocalEnvironmentManager"
+    private const val TERMUX_REPO = "termux/termux-packages"
     private const val BOOTSTRAP_VERSION = "2026.08"
     // Minimum 10 MB required for a real Termux bootstrap archive
     private const val MIN_BOOTSTRAP_SIZE_BYTES = 10 * 1024 * 1024L
@@ -648,71 +650,33 @@ object LocalEnvironmentManager {
         info
     }
 
-    private fun resolveBootstrapUrls(arch: String): List<String> {
+    private suspend fun resolveBootstrapUrls(arch: String): List<String> {
         val urls = mutableListOf<String>()
 
-        // 1. Query GitHub API for latest release assets dynamically
+        // 1. The newest release's assets, read from github.com's asset list. api.github.com allows an unauthenticated
+        //    client 60 requests an hour per IP, and a phone's mobile network shares one with everyone else on it —
+        //    the API answers 403 (rate limited) exactly when a fresh install needs the bootstrap.
         try {
-            val apiRequest = Request.Builder()
-                .url("https://api.github.com/repos/termux/termux-packages/releases/latest")
-                .header("User-Agent", "GeminiApp-BootstrapInstaller/1.0")
-                .header("Accept", "application/vnd.github.v3+json")
-                .build()
-
-            httpClient.newCall(apiRequest).execute().use { response ->
-                if (response.isSuccessful) {
-                    val bodyString = response.body?.string()
-                    if (!bodyString.isNullOrBlank()) {
-                        val json = JSONObject(bodyString)
-                        val assets = json.optJSONArray("assets")
-                        if (assets != null) {
-                            for (i in 0 until assets.length()) {
-                                val asset = assets.getJSONObject(i)
-                                val name = asset.optString("name", "")
-                                val downloadUrl = asset.optString("browser_download_url", "")
-                                if (name == "bootstrap-$arch.zip" && downloadUrl.isNotBlank()) {
-                                    urls.add(downloadUrl)
-                                }
-                            }
-                        }
-                    }
+            val tag = GitHubWeb.latestReleaseTag(TERMUX_REPO)
+            if (tag != null) {
+                for (url in GitHubWeb.releaseAssets(TERMUX_REPO, tag)) {
+                    if (url.substringAfterLast('/') == "bootstrap-$arch.zip") urls.add(url)
                 }
             }
         } catch (e: Exception) {
-            Log.w(TAG, "Failed to query GitHub API latest release: ${e.message}")
+            Log.w(TAG, "Failed to read the newest Termux release: ${e.message}")
         }
 
-        // 2. Query GitHub API releases list if latest didn't yield assets
+        // 2. Older releases from the releases list if the newest one didn't carry this architecture's bootstrap
         if (urls.isEmpty()) {
             try {
-                val apiRequest = Request.Builder()
-                    .url("https://api.github.com/repos/termux/termux-packages/releases?per_page=5")
-                    .header("User-Agent", "GeminiApp-BootstrapInstaller/1.0")
-                    .header("Accept", "application/vnd.github.v3+json")
-                    .build()
-
-                httpClient.newCall(apiRequest).execute().use { response ->
-                    if (response.isSuccessful) {
-                        val bodyString = response.body?.string()
-                        if (!bodyString.isNullOrBlank()) {
-                            val releases = JSONArray(bodyString)
-                            for (r in 0 until releases.length()) {
-                                val releaseObj = releases.getJSONObject(r)
-                                val assets = releaseObj.optJSONArray("assets") ?: continue
-                                for (i in 0 until assets.length()) {
-                                    val asset = assets.getJSONObject(i)
-                                    val name = asset.optString("name", "")
-                                    val downloadUrl = asset.optString("browser_download_url", "")
-                                    if (name == "bootstrap-$arch.zip" && downloadUrl.isNotBlank() && !urls.contains(downloadUrl)) {
-                                        urls.add(downloadUrl)
-                                    }
-                                }
-                            }
-                        }
+                for (tag in GitHubWeb.releaseTags(TERMUX_REPO)) {
+                    for (url in GitHubWeb.releaseAssets(TERMUX_REPO, tag)) {
+                        if (url.substringAfterLast('/') == "bootstrap-$arch.zip" && !urls.contains(url)) urls.add(url)
                     }
                 }
             } catch (e: Exception) {
-                Log.w(TAG, "Failed to query GitHub API releases list: ${e.message}")
+                Log.w(TAG, "Failed to read Termux's release list: ${e.message}")
             }
         }
 

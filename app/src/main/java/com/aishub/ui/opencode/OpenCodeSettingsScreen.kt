@@ -104,6 +104,7 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import com.aishub.ui.components.RobotCheckbox
 import com.aishub.ui.components.RobotRadioButton
+import com.aishub.data.omniroute.OmniRoute
 
 /** A built-inn OpenCode provider (integration) and the saved connections the user made for it. */
 private data class Integration(val id: String, val name: String, val keyLogin: Boolean, val envNames: List<String>, val connections: List<Pair<String, String>>)
@@ -370,6 +371,9 @@ fun OpenCodeSettingsScreen(
         // ---- built-in providers: accounts and signing in
         if (page == OpenCodeSettingsPage.PROVIDERS) OpenCodeProvidersPage(backend)
 
+        // ---- OmniRoute: the one-tap free-models gateway (install → start → models in the picker)
+        if (page == OpenCodeSettingsPage.PROVIDERS) OmniRouteCard(backend)
+
         // ---- custom endpoints
         // ---- manual: any OpenAI- / Anthropic-compatible API by its address (on the same page as the providers)
         if (page == OpenCodeSettingsPage.PROVIDERS) ClaudeCard {
@@ -424,6 +428,117 @@ fun OpenCodeSettingsScreen(
                 scope.launch { reload() }
             }
         )
+    }
+}
+
+/**
+ * Settings → OpenCode → Providers: OmniRoute — one tap installs the free-models gateway into this
+ * phone's Linux environment, starts it on port 20128, and puts every model it can route to into the
+ * model picker. The dashboard (linked here) is where the gateway's own free providers get connected.
+ */
+@Composable
+private fun OmniRouteCard(backend: OpenCodeChatBackend) {
+    val state by OmniRoute.state.collectAsState()
+    val log by OmniRoute.log.collectAsState()
+    val scope = rememberCoroutineScope()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val installed = remember(state) { OmniRoute.installed() }
+    val busy = state is OmniRoute.State.Busy
+    ClaudeCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.Dns, null, tint = OpenCodeAccent, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
+            Column(Modifier.weight(1f)) {
+                Text("OmniRoute", fontWeight = FontWeight.Bold, fontSize = 14.5.sp)
+                Text(
+                    when (val s = state) {
+                        is OmniRoute.State.Running -> s.note ?: OmniRoute.DASHBOARD_URL
+                        is OmniRoute.State.Failed -> s.why
+                        is OmniRoute.State.Busy -> s.label
+                        else -> if (installed) OmniRoute.DASHBOARD_URL else L.opencode.providers.omnirouteNotInstalled
+                    },
+                    fontSize = 11.5.sp,
+                    color = when (state) {
+                        is OmniRoute.State.Running -> OpenCodeAccent
+                        is OmniRoute.State.Failed -> MaterialTheme.colorScheme.error
+                        else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                    },
+                    maxLines = 2, overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (busy) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = OpenCodeAccent)
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            L.opencode.providers.omnirouteSubtitle,
+            fontSize = 12.sp, lineHeight = 16.sp,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+        )
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            val s = state
+            if (!installed) {
+                Button(
+                    onClick = { OmniRoute.install() },
+                    enabled = !busy,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = OpenCodeAccent, contentColor = Color.White)
+                ) { Text(if (busy) L.opencode.providers.omnirouteInstalling else L.common.install) }
+            } else when (s) {
+                is OmniRoute.State.Running -> {
+                    OutlinedButton(onClick = { OmniRoute.stop() }, enabled = !busy, shape = RoundedCornerShape(12.dp)) {
+                        Text(L.common.stop)
+                    }
+                    Button(
+                        onClick = {
+                            scope.launch {
+                                runCatching { OmniRoute.connectOpenCode() }
+                                    .onSuccess { toast(it); backend.refreshModels() }
+                                    .onFailure { toast(it.message ?: "…", ok = false) }
+                            }
+                        },
+                        enabled = !busy,
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = OpenCodeAccent, contentColor = Color.White)
+                    ) { Text(L.common.connect) }
+                }
+                is OmniRoute.State.Failed -> Button(
+                    onClick = { OmniRoute.start() },
+                    enabled = !busy,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = OpenCodeAccent, contentColor = Color.White)
+                ) { Text(L.common.retry) }
+                is OmniRoute.State.Busy -> Button(onClick = {}, enabled = false, shape = RoundedCornerShape(12.dp)) { Text(s.label) }
+                else -> Button(
+                    onClick = { OmniRoute.start() },
+                    enabled = !busy,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = OpenCodeAccent, contentColor = Color.White)
+                ) { Text(L.common.start) }
+            }
+            if (installed) {
+                OutlinedButton(onClick = { OmniRoute.openDashboard(context) }, enabled = !busy, shape = RoundedCornerShape(12.dp)) {
+                    Text(L.opencode.providers.omnirouteDashboard)
+                }
+            }
+        }
+        if (state is OmniRoute.State.Running) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                L.opencode.providers.omnirouteFreeHint,
+                fontSize = 11.sp, lineHeight = 15.sp,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
+            )
+        }
+        if (log.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                log.takeLast(5).joinToString("\n"),
+                fontSize = 10.5.sp, fontFamily = FontFamily.Monospace, lineHeight = 14.sp,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f),
+                maxLines = 6, overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }
 

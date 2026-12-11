@@ -102,6 +102,7 @@ object ReaManager {
         REA("rea", { "REA" }, { L.rea.manager.reasCommandAndMcpServerNpm }, "≈60 MB", true),
         JADX("jadx", { L.rea.manager.jadxDecompiler }, { L.rea.manager.jadxHeadlessMcpJavaKotlinSource }, "≈45 MB", true),
         APKTOOL("apktool", { "apktool" }, { L.rea.manager.theOfficialApktoolJarLatestManifest }, "≈16 MB", true),
+        GHIDRA("ghidra", { L.rea.manager.ghidraDecompiler }, { L.rea.manager.ghidraHeadlessPseudoCForAny }, "≈700 MB", false),
         LAUNCHER("launcher", { L.rea.manager.mcpLauncher }, { L.rea.manager.reaMcpTheCommandAgentsStart }, "<1 MB", true),
         NATIVE("native", { L.rea.manager.nativeCodeTools }, { L.rea.manager.objdumpAndRizinForSoLibraries }, "≈40 MB", false,
             chrootDescription = { L.rea.manager.objdumpAndRizinForSoLibraries2 }),
@@ -120,7 +121,7 @@ object ReaManager {
                 BASE, JAVA, LAUNCHER, NATIVE, DEBUG, FIRMWARE -> listOf(CONTAINER)
                 NODE -> listOf(CONTAINER, BASE)
                 REA -> listOf(CONTAINER, BASE, NODE)
-                JADX, APKTOOL -> listOf(CONTAINER, BASE, JAVA)
+                JADX, APKTOOL, GHIDRA -> listOf(CONTAINER, BASE, JAVA)
                 HERMES -> listOf(CONTAINER, BASE)
             }
     }
@@ -310,6 +311,7 @@ object ReaManager {
             if (File(root, "root/tools/node/lib/node_modules/rea-agents/package.json").exists()) add(Component.REA)
             if (File(root, JADX_JAR).exists()) add(Component.JADX)
             if (File(root, "root/tools/apktool.jar").exists() && File(root, "usr/local/bin/apktool").exists()) add(Component.APKTOOL)
+            if (File(root, "root/tools/ghidra/support/analyzeHeadless").exists()) add(Component.GHIDRA)
             if (File(bin, "rea-mcp").exists() && File(shareDir, "rea-filter.mjs").exists()) add(Component.LAUNCHER)
             if (File(root, "usr/bin/objdump").exists() && File(bin, "rizin").exists()) add(Component.NATIVE)
             if (File(bin, "adb").exists()) add(Component.ADB)

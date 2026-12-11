@@ -1,6 +1,8 @@
 package com.aishub.ui.agents
 
 import androidx.compose.foundation.BorderStroke
+import com.aishub.ui.components.IconMotion
+import com.aishub.ui.components.iconMotion
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -104,7 +106,12 @@ private fun AccountAvatar(
     Box(Modifier.size(size)) {
         val ring = Modifier.size(size).clip(CircleShape).border(1.5.dp, accent.copy(alpha = 0.7f), CircleShape)
         when {
-            !entry.isReady -> Box(ring.background(accent.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
+            !entry.isReady -> Box(
+                ring.background(accent.copy(alpha = 0.12f))
+                    // the signed-out / not-installed glyph breathes with a soft glow (drawer's pill)
+                    .iconMotion(IconMotion.BREATHE, seed = "acct_${agent.name}", effects = accent),
+                contentAlignment = Alignment.Center
+            ) {
                 if (entry.isSignedOut) {
                     Icon(Icons.AutoMirrored.Outlined.Login, null, tint = accent, modifier = Modifier.size(size * 0.5f))
                 } else {

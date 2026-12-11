@@ -34,8 +34,9 @@ field names, string literals and, with the binary, method addresses. Page result
 
 ## Pseudo-C decompiling
 
-The `decompiler` group (open_binary, procedure_pseudo_code…) needs Ghidra, IDA, Hopper or Kuna, which this setup
-does not install. Without them, use rizin disassembly and explain the code from assembly. Do not promise
+The `decompiler` group (open_binary, procedure_pseudo_code…) needs an engine: Ghidra, IDA, Hopper or Kuna. The setup
+installs **Ghidra** (Settings → REA → Ghidra decompiler, or `bash <setup>/rea-setup.sh ghidra`): see `ghidra.md` for
+headless use. When no engine is installed, use rizin disassembly and explain the code from assembly. Do not promise
 pseudo-C.
 
 ## Debugging (group `debug`)

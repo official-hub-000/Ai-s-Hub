@@ -212,7 +212,7 @@ internal fun MoreForDesktopCard(cardBg: Color, cardBorder: BorderStroke, onNavig
         CardTitle(Icons.Outlined.Widgets, "More for your desktop")
         val rows = listOf(
             Triple(Icons.Outlined.Storefront, SettingsSection.LINUX_APP_STORE, "Apps, games, emulators, Windows tools and cloud gaming, one-tap install"),
-            Triple(Icons.Outlined.Layers, SettingsSection.LINUX_DISTROS, "Debian, Kali Linux and Ubuntu built into Ai'sHub, with their apps in the menu"),
+            Triple(Icons.Outlined.Layers, SettingsSection.LINUX_DISTROS, "Debian, Kali Linux and Ubuntu without root, with their apps in the menu"),
             Triple(Icons.Outlined.Android, SettingsSection.ANDROID_ON_DESKTOP, "Open your phone's apps from the Linux menu, Desktop and dock"),
             Triple(Icons.Outlined.TouchApp, SettingsSection.DESKTOP_TOOLS, "Touch-friendly layout, clipboard sharing and desktop snapshots"),
             Triple(Icons.Outlined.Storage, SettingsSection.LINUX_STORAGE, "How much space Linux uses on this phone, and cleaning up")
@@ -368,6 +368,7 @@ private fun FeaturedTab(env: RowEnv, cardBg: Color, cardBorder: BorderStroke) {
                 LinuxAppCatalog.Category.ANDROID_MOD -> Hint("Tools to take Android apps apart and put them back together. Most work in a terminal (Terminal in the desktop's menu). Apktool adds apkmod, which does it in one go: apkmod d app.apk decodes it, edit the folder, apkmod b app rebuilds and signs it, apkmod merge app.apks joins split APKs. Only modify apps you have the right to.")
                 LinuxAppCatalog.Category.WINDOWS -> Hint("Wine runs light Windows programs and older games in Ai'sHub's own Linux (not in the Ubuntu chroot or the distributions). Modern big games and Adobe apps don't run.")
                 LinuxAppCatalog.Category.ONLINE -> Hint("Launchers in the desktop's menu that open in the phone's browser (much smoother than inside Linux, and they need the desktop running). Cloud gaming needs a free account and works in some countries only; GeForce NOW and Xbox may not serve yours.")
+                LinuxAppCatalog.Category.SECURITY -> Hint("WiFi auditing tools: Airgorah and Wifite need root and a wireless card that supports monitor mode (a phone's built-in WiFi usually doesn't — use a USB adapter); aircrack-ng and nmap run anywhere. Only audit networks you own or have permission to test.")
                 LinuxAppCatalog.Category.CLOUD -> Hint("Launchers in the desktop's menu. They open in the Linux browser: install Firefox or Chromium first.")
                 else -> {}
             }
@@ -551,7 +552,7 @@ fun LinuxDistrosScreen(cardBg: Color, cardBorder: BorderStroke) {
     PageColumn {
         PageCard(cardBg, cardBorder) {
             CardTitle(Icons.Outlined.Layers, "Linux distributions")
-            Hint("Run Debian, Kali Linux or Ubuntu next to your desktop, without root (proot). All three come built into Ai'sHub and set themselves up the first time the desktop starts — no image to download. Their apps open on the same desktop, from their own submenu, and the Linux App Store installs into them.")
+            Hint("Run Debian, Kali Linux or Ubuntu next to your desktop, without root (proot). Install sets each one up the first time (a one-time image download when it isn't built into this APK). Their apps open on the same desktop, from their own submenu, and the Linux App Store installs into them.")
         }
         ExtrasMessage(s)
         if (s.distrosKnown && !s.distrosSupported) {
@@ -574,9 +575,9 @@ fun LinuxDistrosScreen(cardBg: Color, cardBorder: BorderStroke) {
                     if (installed) Pill("Installed", QuotaGreen)
                 }
                 Hint(when (d.id) {
-                    "debian" -> "Stable and light: the most compatible choice for desktop apps (Ai'sHub apps, Firefox ESR, Krita…). Built into Ai'sHub; the first setup fetches only its graphics packages. ≈ 0.3 GB on disk (base only — a desktop inside adds about 1–2.5 GB)."
-                    "kali" -> "Debian-based, with Kali's security tools repository: install nmap, wireshark, metasploit-framework, burpsuite… from the Linux App Store. Built into Ai'sHub; the first setup fetches only its graphics packages. ≈ 0.5 GB on disk (base only — a desktop inside adds about 1–2.5 GB)."
-                    else -> "Ubuntu 24.04 LTS: the most common Linux, with the most guides. Built into Ai'sHub; the first setup fetches only its graphics packages. ≈ 0.3 GB on disk (base only — a desktop inside adds about 1–2.5 GB)."
+                    "debian" -> "Stable and light: the most compatible choice for desktop apps (Ai'sHub apps, Firefox ESR, Krita…). First setup downloads the base image if this build doesn't bundle it, then only its graphics packages. ≈ 0.3 GB on disk (base only — a desktop inside adds about 1–2.5 GB)."
+                    "kali" -> "Debian-based, with Kali's security tools repository: install nmap, wireshark, metasploit-framework, burpsuite… from the Linux App Store. First setup downloads the base image if this build doesn't bundle it, then only its graphics packages. ≈ 0.5 GB on disk (base only — a desktop inside adds about 1–2.5 GB)."
+                    else -> "Ubuntu 24.04 LTS: the most common Linux, with the most guides. First setup downloads the base image if this build doesn't bundle it, then only its graphics packages. ≈ 0.3 GB on disk (base only — a desktop inside adds about 1–2.5 GB)."
                 })
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (!installed) {

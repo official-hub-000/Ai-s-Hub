@@ -44,7 +44,11 @@ import com.aishub.ui.components.bouncyVerticalScroll
 fun OfflineAiScreen() {
     val context = LocalContext.current
     remember { OfflineAi.init(context) }
-    LaunchedEffect(Unit) { OfflineAi.refreshCatalog() }
+    LaunchedEffect(Unit) {
+        OfflineAi.refreshCatalog()
+        // media tools are invisible until installed — install them the first time this screen opens
+        if (!OfflineAi.toolsInstalled.value && !OfflineAi.remote) OfflineAi.installTools()
+    }
     val catalog by OfflineAi.catalog.collectAsState()
     val catalogState by OfflineAi.catalogState.collectAsState()
     val installed by OfflineAi.installed.collectAsState()

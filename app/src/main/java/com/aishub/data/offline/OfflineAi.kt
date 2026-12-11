@@ -3,6 +3,7 @@ package com.aishub.data.offline
 import android.app.ActivityManager
 import android.content.Context
 import android.content.SharedPreferences
+import android.util.Log
 import com.aishub.data.agent.opencode.OpenCodeBridgeClient
 import com.aishub.data.agent.opencode.OpenCodeCustomModel
 import com.aishub.data.agent.opencode.OpenCodeCustomProvider
@@ -712,7 +713,17 @@ object OfflineAi {
             models = models
         )
         client.saveCustomProvider(p).fold(
-            onSuccess = { if (first != null) L.offlineAi.openCodeReady("${first.name} (offline)") else "" },
+            onSuccess = {
+                // capabilities.tools=false lives in OPENCODE_CONFIG; a running server only re-reads
+                // that on a full restart (location/reload alone leaves the old tool list live →
+                // offline chats still run tools and hang on the no-tools model)
+                if (first != null && models.any { it.no_tools }) {
+                    client.restart().onFailure {
+                        Log.w("OfflineAi", "could not restart OpenCode after saving no_tools: ${it.message}")
+                    }
+                }
+                if (first != null) L.offlineAi.openCodeReady("${first.name} (offline)") else ""
+            },
             onFailure = { L.offlineAi.openCodeFailed(it.message ?: "") }
         )
     }
@@ -761,8 +772,9 @@ object OfflineAi {
 
     /** First-message section for agents on this phone: the offline model and the media commands. Null when there is nothing. */
     fun promptSection(): String? {
-        if (app == null || remote || !_toolsInstalled.value) return null
+        if (app == null || remote) return null
         val s = _server.value
+        val tools = _toolsInstalled.value
         return buildString {
             append("## Offline AI and media tools on this phone (AiShub)\n")
             if (s is Server.Running) {
@@ -771,8 +783,12 @@ object OfflineAi {
             } else {
                 append("- An offline model can run on this phone (the user starts it in Settings → Offline AI); `offline-ai status` tells whether it is on.\n")
             }
-            append("- Understanding media with it: `offline-ai see <image> [question]`, `offline-ai hear <audio> [instruction]` (transcribe/translate), `offline-ai watch <video> [question]`, `offline-ai ask <prompt>`, `offline-ai say <text> [out.wav]` (offline speech).\n")
-            append("- Editing media: `ffmpeg`/`ffprobe` (video, audio), ImageMagick `magick` (photos), `sox` (audio), `espeak` (text to speech).")
+            if (tools) {
+                append("- Understanding media with it: `offline-ai see <image> [question]`, `offline-ai hear <audio> [instruction]` (transcribe/translate), `offline-ai watch <video> [question]`, `offline-ai ask <prompt>`, `offline-ai say <text> [out.wav]` (offline speech).\n")
+                append("- Editing media: `ffmpeg`/`ffprobe` (video, audio), ImageMagick `magick` (photos), `sox` (audio), `espeak` (text to speech).")
+            } else {
+                append("- Photo, video and audio tools (`offline-ai`, ffmpeg, SoX, eSpeak) are not installed yet: tell the user to open Settings → Offline AI and tap Install under \"Photo, video and audio tools\".")
+            }
         }
     }
 }

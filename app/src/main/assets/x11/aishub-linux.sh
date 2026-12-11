@@ -59,6 +59,7 @@ apt_install() {
 installed() {
     case "$1" in
         omniroute) command -v omniroute >/dev/null 2>&1 ;; # installed from npm, no dpkg record (NPM_APPS)
+        ghdeb:*) installed "${1##*/}" ;; # GitHub .deb apps: the package carries the repo's name
         *) [ "$(dpkg-query -W -f='${db:Status-Abbrev}' "$1" 2>/dev/null | cut -c1-2)" = ii ];;
     esac
 }
@@ -185,9 +186,10 @@ cmd_pkg_size() {
 cmd_store_install() {
     [ $# -gt 0 ] || die "No package given"
     local p apt_pk="" npm_pk=""
-    for p in "$@"; do valid_pkg "$p"; done
+    for p in "$@"; do case "$p" in ghdeb:*) ;; *) valid_pkg "$p" ;; esac; done
     for p in "$@"; do
         if is_own_app "$p"; then own_app_install "$p"
+        elif is_ghdeb "$p"; then ghdeb_install "$p"
         elif is_npm_app "$p"; then npm_pk="$npm_pk $p"
         else apt_pk="$apt_pk $p"; fi
     done
@@ -230,6 +232,46 @@ own_app_install() {
     # shellcheck disable=SC2086
     apt-get install -y --no-install-recommends $KEEP "$f" || { rm -rf "$(dirname "$f")"; die "Could not install $p"; }
     rm -rf "$(dirname "$f")"
+}
+
+# GitHub .deb apps with no apt package (airgorah): "ghdeb:owner/repo" installs that repo's newest release's
+# .deb for this architecture, straight from its GitHub releases.
+is_ghdeb() { case "$1" in ghdeb:*/*) return 0 ;; *) return 1 ;; esac; }
+ghdeb_install() {
+    local spec="$1" arch uarch f url json
+    spec="${spec#ghdeb:}"
+    [ "$RUNTIME" = termux ] && die "${spec##*/} runs in Debian, Kali or Ubuntu: install one in Linux distributions, then install it there"
+    arch="$(dpkg --print-architecture)"
+    case "$arch" in
+        arm64) uarch="aarch64" ;; # release assets are named after `uname -m`
+        amd64) uarch="x86_64" ;;
+        *) die "${spec##*/} ships arm64 and amd64 builds only (this is $arch)" ;;
+    esac
+    if ! command -v curl >/dev/null 2>&1 && ! command -v wget >/dev/null 2>&1; then
+        say "Installing curl…"
+        apt_install curl ca-certificates
+    fi
+    say "Finding the newest ${spec##*/} release…"
+    if command -v curl >/dev/null 2>&1; then
+        json="$(curl -fsSL --retry 3 --connect-timeout 30 "https://api.github.com/repos/$spec/releases/latest")" || die "Could not reach GitHub for $spec"
+    else
+        json="$(wget -qO- "https://api.github.com/repos/$spec/releases/latest")" || die "Could not reach GitHub for $spec"
+    fi
+    url="$(printf '%s' "$json" | grep -o "https://github.com/${spec}/releases/download/[^\"]*_${uarch}\\.deb" | head -n1)"
+    [ -n "$url" ] || die "The newest ${spec##*/} release has no $arch build"
+    f="$(mktemp -d /tmp/aishub-app.XXXXXX)/${spec##*/}.deb"
+    say "Downloading ${spec##*/}…"
+    if command -v curl >/dev/null 2>&1; then
+        curl -fL --retry 3 --connect-timeout 30 -o "$f" "$url" || die "Could not download ${spec##*/} (check the internet connection)"
+    else
+        wget -q -O "$f" "$url" || die "Could not download ${spec##*/} (check the internet connection)"
+    fi
+    say "Installing ${spec##*/} and the libraries it needs…"
+    apt_update
+    # shellcheck disable=SC2086
+    apt-get install -y --no-install-recommends $KEEP "$f" || { rm -rf "$(dirname "$f")"; die "Could not install ${spec##*/}"; }
+    rm -rf "$(dirname "$f")"
+    after_install "${spec##*/}"
 }
 
 # Apps installed from npm instead of apt: OmniRoute, the AI gateway (github.com/cheaper-inference/OmniRoute).
@@ -443,7 +485,7 @@ PROTECTED=" bash apt dpkg coreutils termux-tools termux-exec termux-keyring dbus
 cmd_store_remove() {
     [ $# -eq 1 ] || die "Remove one package at a time"
     local p="$1" flags
-    valid_pkg "$p"
+    case "$p" in ghdeb:*) p="${p##*/}" ;; *) valid_pkg "$p" ;; esac # GitHub .deb apps: remove by their package name
     installed "$p" || die "$p is not installed"
     if is_npm_app "$p"; then npm_app_remove "$p"; return 0; fi
     case "$PROTECTED" in *" $p "*) die "$p is part of the Linux system itself and can't be removed here" ;; esac

@@ -8,7 +8,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -30,6 +32,8 @@ import com.aishub.i18n.L
 fun AttachmentSelectorBottomSheet(
     onPickImage: () -> Unit,
     onTakePhoto: () -> Unit,
+    onPickVideo: () -> Unit,
+    onPickAudio: () -> Unit,
     onPickFile: () -> Unit,
     onPickFromFiles: () -> Unit,
     onDismiss: () -> Unit
@@ -78,6 +82,32 @@ fun AttachmentSelectorBottomSheet(
                 onClick = {
                     onDismiss()
                     onPickImage()
+                }
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            AttachmentOptionRow(
+                icon = Icons.Outlined.Videocam,
+                iconColor = GeminiBlue,
+                title = L.components.attachmentSelectorBottom.videoFile,
+                subtitle = L.components.attachmentSelectorBottom.clipFromYourPhone,
+                onClick = {
+                    onDismiss()
+                    onPickVideo()
+                }
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            AttachmentOptionRow(
+                icon = Icons.Outlined.MusicNote,
+                iconColor = GeminiBlue,
+                title = L.components.attachmentSelectorBottom.audioFile,
+                subtitle = L.components.attachmentSelectorBottom.soundFromYourPhone,
+                onClick = {
+                    onDismiss()
+                    onPickAudio()
                 }
             )
 
