@@ -84,7 +84,10 @@ object X11DesktopManager {
      * they need, so a new package next to older libraries can fail to run (dbus 1.16 couldn't start with the base
      * system's older libexpat, and the desktop with it).
      */
-    private const val UPGRADE = "apt-get full-upgrade -y $KEEP_CONFIGS"
+    /** apt waits for another package operation's lock (up to 15 minutes) instead of failing with exit 100: a phone's
+     *  terminal or another installer in the app may be busy with apt at the same moment. */
+    private const val APT = "apt-get -o DPkg::Lock::Timeout=900"
+    private const val UPGRADE = "${APT} full-upgrade -y $KEEP_CONFIGS"
 
     /** How long Start waits for the X server to listen on display :0. */
     private const val START_TIMEOUT_MS = 20_000L
@@ -416,7 +419,7 @@ object X11DesktopManager {
             appendLog(L.x11.desktopManager.notNeededInTheUbuntuChroot)
             return@runTask
         }
-        val enableRepo = "apt-get update && apt-get install -y $KEEP_CONFIGS x11-repo && apt-get update"
+        val enableRepo = "${APT} update && ${APT} install -y $KEEP_CONFIGS x11-repo && ${APT} update"
         val deb = File(LocalEnvironmentManager.getTmpDir(appContext), "$COMPANION_AISHUB.deb")
         appendLog(L.x11.desktopManager.findingTheLatestCompanionAishubPackage(COMPANION_AISHUB))
         val url = latestForkDebUrl()
@@ -425,7 +428,7 @@ object X11DesktopManager {
         appendLog(L.x11.desktopManager.downloadedValueKb(deb.length() / 1024))
         // A path (not a name) makes apt install the file and pull its dependency (xkeyboard-config) from x11-repo;
         // it also removes termux-x11-nightly, which it conflicts with
-        val command = "$enableRepo && apt-get install -y $KEEP_CONFIGS '${deb.absolutePath}'; s=\$?; rm -f '${deb.absolutePath}'; exit \$s"
+        val command = "$enableRepo && ${APT} install -y $KEEP_CONFIGS '${deb.absolutePath}'; s=\$?; rm -f '${deb.absolutePath}'; exit \$s"
         shellTask("Installing $COMPANION_AISHUB…", command, 1800)
     }
 
@@ -453,7 +456,7 @@ object X11DesktopManager {
             // nothing (a black screen)
             val recommends = if (desktop == Desktop.KDE || desktop == Desktop.CINNAMON) "" else "--no-install-recommends "
             chrootTask(install, L.x11.desktopManager.installingLabelInTheUbuntuChroot(desktop.label),
-                "export DEBIAN_FRONTEND=noninteractive; apt-get update && apt-get install -y $recommends$KEEP_CONFIGS ${ubuntuPackages(desktop)}",
+                "export DEBIAN_FRONTEND=noninteractive; ${APT} update && ${APT} install -y $recommends$KEEP_CONFIGS ${ubuntuPackages(desktop)}",
                 asRoot = true, timeoutSeconds = 3600)
             // the keyboard files may be new or updated: copied again at the next start
             xkbDir.deleteRecursively()
@@ -461,8 +464,8 @@ object X11DesktopManager {
         }
         shellTask(
             L.x11.desktopManager.updatingInstalledPackagesThenInstalling(desktop.label),
-            "apt-get update && apt-get install -y $KEEP_CONFIGS x11-repo && apt-get update && " +
-                "$UPGRADE && apt-get install -y $KEEP_CONFIGS dbus ${desktop.packages}",
+            "${APT} update && ${APT} install -y $KEEP_CONFIGS x11-repo && ${APT} update && " +
+                "$UPGRADE && ${APT} install -y $KEEP_CONFIGS dbus ${desktop.packages}",
             3600
         )
     }
@@ -479,14 +482,14 @@ object X11DesktopManager {
         }
         chroot?.let { install ->
             chrootTask(install, L.x11.desktopManager.removingLabelInTheUbuntuChroot(desktop.label),
-                "export DEBIAN_FRONTEND=noninteractive; apt-get remove --purge -y ${ubuntuDesktopPackages(desktop)} && " +
-                    "apt-get autoremove -y",
+                "export DEBIAN_FRONTEND=noninteractive; ${APT} remove --purge -y ${ubuntuDesktopPackages(desktop)} && " +
+                    "${APT} autoremove -y",
                 asRoot = true, timeoutSeconds = 3600)
             return@runTask
         }
         shellTask(
             L.x11.desktopManager.removingLabelAndItsPackages(desktop.label),
-            "apt-get remove --purge -y ${desktop.packages} && apt-get autoremove -y",
+            "${APT} remove --purge -y ${desktop.packages} && ${APT} autoremove -y",
             3600
         )
     }
@@ -499,20 +502,20 @@ object X11DesktopManager {
             // the PPA's key (pinned fingerprint), its source, and a pin so its Chromium / Firefox win over Ubuntu's snap ones
             val ppa = "https://ppa.launchpadcontent.net/xtradeb/apps/ubuntu"
             val command = "export DEBIAN_FRONTEND=noninteractive; set -e; " +
-                ". /etc/os-release; command -v curl >/dev/null || { apt-get update && apt-get install -y --no-install-recommends ca-certificates curl; }; " +
+                ". /etc/os-release; command -v curl >/dev/null || { ${APT} update && ${APT} install -y --no-install-recommends ca-certificates curl; }; " +
                 "mkdir -p /etc/apt/keyrings; " +
                 "curl -fsSL --retry 3 'https://keyserver.ubuntu.com/pks/lookup?op=get&options=mr&search=0x$XTRADEB_KEY_FINGERPRINT' -o /etc/apt/keyrings/xtradeb.asc.part; " +
                 "mv -f /etc/apt/keyrings/xtradeb.asc.part /etc/apt/keyrings/xtradeb.asc; chmod 644 /etc/apt/keyrings/xtradeb.asc; " +
                 "echo \"deb [signed-by=/etc/apt/keyrings/xtradeb.asc] $ppa \$VERSION_CODENAME main\" > /etc/apt/sources.list.d/xtradeb-apps.list; " +
                 "printf 'Package: chromium* firefox*\\nPin: release o=LP-PPA-xtradeb-apps\\nPin-Priority: 1001\\n' > /etc/apt/preferences.d/aishub-xtradeb; " +
-                "apt-get update && apt-get install -y $KEEP_CONFIGS ${browser.packageName}"
+                "${APT} update && ${APT} install -y $KEEP_CONFIGS ${browser.packageName}"
             chrootTask(install, L.x11.desktopManager.installingLabelInTheUbuntuChroot2(browser.label), command, asRoot = true, timeoutSeconds = 3600)
             return@runTask
         }
         shellTask(
             L.x11.desktopManager.updatingInstalledPackagesThenInstalling2(browser.label),
-            "apt-get update && apt-get install -y $KEEP_CONFIGS tur-repo && apt-get update && " +
-                "$UPGRADE && apt-get install -y $KEEP_CONFIGS ${browser.packageName}",
+            "${APT} update && ${APT} install -y $KEEP_CONFIGS tur-repo && ${APT} update && " +
+                "$UPGRADE && ${APT} install -y $KEEP_CONFIGS ${browser.packageName}",
             3600
         )
     }
@@ -943,8 +946,13 @@ object X11DesktopManager {
         appendLog("$ $command")
         val result = shell(command, timeoutSeconds) { line -> if (line.isNotBlank()) appendLog(line) }
         if (result.exitCode != 0) {
-            report(if (ranOutOfSpace()) StorageSpace.outOfSpaceMessage()
-                else L.x11.desktopManager.failedExitExitcodeCheckTheLog(result.exitCode), isError = true)
+            report(
+                when {
+                    ranOutOfSpace() -> StorageSpace.outOfSpaceMessage()
+                    aptLockHeld() -> L.x11.desktopManager.anotherPackageOperationIsRunningAnd
+                    else -> L.x11.desktopManager.failedExitExitcodeCheckTheLog(result.exitCode)
+                }, isError = true
+            )
         } else {
             appendLog("✓ Done")
         }
@@ -958,12 +966,24 @@ object X11DesktopManager {
         val wrapped = "( $command ) < /dev/null 2>&1"
         val r = if (asRoot) ChrootSetup.asRoot(appContext, install, wrapped, timeoutMs = timeoutSeconds * 1000, onLine = onLine)
         else ChrootSetup.asUser(appContext, install, wrapped, timeoutMs = timeoutSeconds * 1000, onLine = onLine)
-        if (!r.ok) report(if (ranOutOfSpace()) StorageSpace.outOfSpaceMessage() else L.x11.desktopManager.failedExitExitcodeCheckTheLog2(r.exitCode), isError = true)
+        if (!r.ok) report(
+            when {
+                ranOutOfSpace() -> StorageSpace.outOfSpaceMessage()
+                aptLockHeld() -> L.x11.desktopManager.anotherPackageOperationIsRunningAnd
+                else -> L.x11.desktopManager.failedExitExitcodeCheckTheLog2(r.exitCode)
+            }, isError = true
+        )
         else appendLog("✓ Done")
     }
 
     /** The step's output says the storage is full (apt checks free space itself before it downloads). */
     private fun ranOutOfSpace() = _state.value.log.takeLast(40).any(StorageSpace::isOutOfSpaceLine)
+
+    /** The step's output says another apt/dpkg operation holds the frontend lock — the common exit 100 while a
+     *  terminal's `pkg upgrade` or another installer in the app is still running. */
+    private fun aptLockHeld() = _state.value.log.takeLast(60).any {
+        "Could not get lock" in it || "Unable to acquire the dpkg frontend lock" in it
+    }
 
     private suspend fun shell(command: String, timeoutSeconds: Long, onLine: ((String) -> Unit)? = null): LocalCommandResult =
         LocalEnvironmentManager.executeCommand(

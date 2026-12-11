@@ -8710,7 +8710,8 @@
     "imageStudio.inChatBody": "Agents on this phone draw with image-gen: `image-gen \"prompt\"` for the free model, `image-gen --model <id> \"prompt\"` for a hub model. The picture lands in the chat and on disk.",
     "imageStudio.toolsCommands": "image-gen \"prompt\"\nimage-gen --model <model-id> \"prompt\"\nimage-gen models [image|video|audio]\nimage-gen status",
     "imageStudio.toolsFailed": "Install failed (exit {exitCode}). Try again.",
-    "imageStudio.remoteNote": "Agents run on a server right now (Settings → Where agents run). The image-gen command works for agents on this phone — the picture making above works anywhere."
+    "imageStudio.remoteNote": "Agents run on a server right now (Settings → Where agents run). The image-gen command works for agents on this phone — the picture making above works anywhere.",
+    "x11.desktopManager.anotherPackageOperationIsRunningAnd": "Another package operation is running and holds apt's lock. Wait for it to finish (or close that terminal), then try again."
   },
   "notes": {
     "settings.language.aiOff": "Segmented button: the agent picks its reply language",
