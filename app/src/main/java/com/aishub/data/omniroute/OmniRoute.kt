@@ -191,6 +191,21 @@ object OmniRoute {
             return
         }
         stopNow()
+        // npm can link the global bin without its execute bit, and installed() then skips reinstalling forever:
+        // every Retry then dies with "env: 'omniroute': Permission denied". Repair the mode first; when the binary
+        // is still missing or not runnable, force npm to relink it.
+        val bin = sh(
+            "B=\$(command -v $PACKAGE 2>/dev/null || true); " +
+                "if [ -n \"\$B\" ]; then chmod +x \"\$B\" \"\$(readlink -f \"\$B\" 2>/dev/null || true)\" 2>/dev/null; fi; " +
+                "T=\$(readlink -f \"\$B\" 2>/dev/null || true); " +
+                "if [ -n \"\$T\" ] && [ -f \"\$T\" ] && [ -x \"\$T\" ]; then echo BIN_OK; else echo BIN_BAD; fi", 30)
+        if (!bin.output.contains("BIN_OK")) {
+            val cmd = "npm install -g --force $PACKAGE"
+            appendLog("$ $cmd")
+            sh(cmd, 1500) { l -> if (l.isNotBlank()) appendLog(l) }
+            sh("chmod +x \$(command -v $PACKAGE 2>/dev/null) " +
+                "\$(readlink -f \$(command -v $PACKAGE 2>/dev/null) 2>/dev/null) 2>/dev/null; true", 20)
+        }
         val launch = "cd \"\$HOME\" && nohup env OMNIROUTE_SERVER_HOST=127.0.0.1 $PACKAGE " +
             "> ${q(logFile!!.absolutePath)} 2>&1 < /dev/null & echo \$! > ${q(pidFile!!.absolutePath)}"
         sh(launch, 20)

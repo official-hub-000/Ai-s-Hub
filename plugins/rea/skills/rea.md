@@ -22,6 +22,7 @@ Detail files (read with `get_skill_file`, name `rea`):
 | `flutter.md` | Flutter apps (libapp.so, libflutter.so) |
 | `react-native.md` | React Native apps: Hermes bytecode and plain JS bundles |
 | `native.md` | .so libraries and other binaries: objdump, rizin, exports, JNI, Unity IL2CPP, gdb |
+| `ghidra.md` | Pseudo-C decompiling: Ghidra headless (the `decompiler` group's engine), IDA alternatives |
 | `device.md` | REA's adb tools on this phone: installed packages, pulling APKs, logcat, screenshots |
 | `troubleshooting.md` | Errors and their fixes |
 
