@@ -1745,6 +1745,7 @@ class OpenCodeChatBackend(
                 { if (providerOf(it.id) == providerOf(failed)) 1 else 0 }
             ))
             .firstOrNull()
+        return next
     }
 
     /**
