@@ -1714,16 +1714,31 @@ class OpenCodeChatBackend(
     }
 
     /** The model to try instead of [failed]: free for a free one, not resting, not broken, best known first. */
+    /** Uncensored by name: the keyless abliterated gateways and the offline abliterated models. */
+    private fun looksUncensored(id: String): Boolean {
+        val s = id.lowercase()
+        return "uncensored" in s || "abliterated" in s
+    }
+
     private fun pickFallback(failed: String, otherProvider: Boolean): AiModel? {
         val now = System.currentTimeMillis()
         val failedFree = _allModels.value.firstOrNull { it.id == failed }?.isFree ?: true
-        return _availableModels.value
+        // An uncensored chat must not fall back to a model with guardrails: prefer another uncensored model
+        // (a sibling on the same gateway counts — its limit may be per-model), and switch nowhere else
+        val keepUncensored = looksUncensored(failed)
+        val next = _availableModels.value
             .filter { m ->
                 m.id != failed && (resting[m.id] ?: 0L) < now && m.id !in prefs.brokenModels.value &&
                     !com.aishub.data.offline.OfflineAi.isOfflineModel(m.id) &&
-                    (!otherProvider || providerOf(m.id) != providerOf(failed)) && (!failedFree || m.isFree)
+                    (!otherProvider || providerOf(m.id) != providerOf(failed) ||
+                        (keepUncensored && looksUncensored(m.id))) &&
+                    (!failedFree || m.isFree) &&
+                    // an uncensored chat only ever falls back to another uncensored model — never to one with guardrails
+                    (!keepUncensored || looksUncensored(m.id))
             }
             .sortedWith(compareBy(
+                // uncensored first when the failed model was uncensored
+                { if (keepUncensored && !looksUncensored(it.id)) 1 else 0 },
                 // a provider the user connected a key to comes first: that key is what they connected it for
                 { if (it.id.substringBefore('/') in connectedIds.value) 0 else 1 },
                 { rank(it.id) },
@@ -1758,10 +1773,13 @@ class OpenCodeChatBackend(
             return
         }
         // "remove the models that do not work": three failures in a session and the model is hidden as broken —
-        // the picker drops it right away; Settings → OpenCode shows "failed models hidden" with a way to show them again
-        val strikes = (failCounts[failed] ?: 0) + 1
-        failCounts[failed] = strikes
-        val hide = kind == Failure.BROKEN || strikes >= FAILS_TO_HIDE
+        // the picker drops it right away; Settings → OpenCode shows "failed models hidden" with a way to show them again.
+        // A rate limit is the provider saying "later", not a model that does not work: it rests (the picker shows it
+        // resting) and never collects a strike toward being hidden — free gateways limit every few messages
+        val counted = kind != Failure.LIMIT
+        val strikes = (failCounts[failed] ?: 0) + if (counted) 1 else 0
+        if (counted) failCounts[failed] = strikes
+        val hide = kind == Failure.BROKEN || (counted && strikes >= FAILS_TO_HIDE)
         val until = System.currentTimeMillis() + restMillis(err, kind)
         when {
             hide -> prefs.addBrokenModel(failed)
