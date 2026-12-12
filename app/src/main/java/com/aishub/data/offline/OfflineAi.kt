@@ -257,15 +257,11 @@ object OfflineAi {
         sp?.edit()?.putInt("context", size)?.apply()
     }
 
-    /** Quick replies on/off: OpenCode is told again at once (no restart needed). */
+    /** Quick replies on/off: the running model restarts with it (Quick replies answers without thinking). */
     fun setQuickReplies(on: Boolean) {
         _quick.value = on
         sp?.edit()?.putBoolean("quick", on)?.apply()
-        val m = runningModel() ?: return
-        scope.launch {
-            val note = connectOpenCode(m, _contextSize.value)
-            (_server.value as? Server.Running)?.takeIf { it.id == m.id }?.let { _server.value = it.copy(openCode = note) }
-        }
+        runningModel()?.let { start(it) }
     }
 
     /** Thinking on/off: the running model restarts with it (llama-server takes it as a start option). */
@@ -632,8 +628,10 @@ object OfflineAi {
                     // the fast cores only, for answering and for reading the prompt
                     append(" -t $threads")
                     if ("--threads-batch" in help) append(" -tb $threads")
-                    // thinking off: the model answers at once instead of first writing (hidden) thoughts
-                    if (!_thinking.value) when {
+                    // thinking off: the model answers at once instead of first writing (hidden) thoughts.
+                    // Quick replies also forces it off — its promise is answers in seconds, and a thinking
+                    // model spends tens of seconds on hidden thoughts before the first visible word
+                    if (!_thinking.value || _quick.value) when {
                         "--reasoning " in help || "--reasoning," in help || "-rea," in help -> append(" --reasoning off")
                         "--reasoning-budget" in help -> append(" --reasoning-budget 0")
                     }
@@ -704,8 +702,9 @@ object OfflineAi {
         val models = order.map { m ->
             OpenCodeCustomModel(
                 id = m.id, name = "${m.name} (offline)", context_length = ctxSize.toLong(), max_output_tokens = 4096,
-                // thinking on: its thoughts stream in the chat; Quick replies: no tools, so the prompt stays short
-                reasoning = _thinking.value, no_tools = !m.agent || _quick.value, images = m.vision
+                // thinking on (and Quick replies off): its thoughts stream in the chat; Quick replies: no tools
+                // and no thinking, so the prompt stays short and the answer starts at once
+                reasoning = _thinking.value && !_quick.value, no_tools = !m.agent || _quick.value, images = m.vision
             )
         }
         val p = (existing ?: OpenCodeCustomProvider()).copy(
