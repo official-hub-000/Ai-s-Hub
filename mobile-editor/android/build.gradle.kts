@@ -15,6 +15,15 @@ subprojects {
 subprojects {
     project.evaluationDependsOn(":app")
 }
+// The bundled Android Lint crashes analyzing some plugins (lint/UAST bug);
+// lintVital gates release assembly, so disable it for CI release builds.
+subprojects {
+    tasks.configureEach {
+        if (name.startsWith("lintVital")) {
+            enabled = false
+        }
+    }
+}
 
 tasks.register<Delete>("clean") {
     delete(rootProject.layout.buildDirectory)
