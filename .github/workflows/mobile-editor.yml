@@ -33,10 +33,16 @@ jobs:
           flutter analyze --no-fatal-infos --no-fatal-warnings 2>&1 | tee "$RUNNER_TEMP/analyze.txt"
           code=${PIPESTATUS[0]}
           if [ "$code" -ne 0 ]; then
-            grep -E " • (error|warning) • " "$RUNNER_TEMP/analyze.txt" | head -60 | while IFS= read -r line; do
+            grep -E "^[[:space:]]*(error|warning) • " "$RUNNER_TEMP/analyze.txt" | head -60 > "$RUNNER_TEMP/errs.txt" || true
+            if [ ! -s "$RUNNER_TEMP/errs.txt" ]; then
+              grep " • " "$RUNNER_TEMP/analyze.txt" | head -40 > "$RUNNER_TEMP/errs.txt" || true
+            fi
+            if [ ! -s "$RUNNER_TEMP/errs.txt" ]; then
+              sed -n '1,40p' "$RUNNER_TEMP/analyze.txt" > "$RUNNER_TEMP/errs.txt" || true
+            fi
+            while IFS= read -r line; do
               printf '::error title=Dart::%s\n' "$line"
-            done
-            sed -n '1,120p' "$RUNNER_TEMP/analyze.txt" >> "$GITHUB_STEP_SUMMARY"
+            done < "$RUNNER_TEMP/errs.txt"
           fi
           exit "$code"
 
