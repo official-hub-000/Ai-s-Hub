@@ -229,6 +229,9 @@ try:
     print(next(a[\"browser_download_url\"] for a in d.get(\"assets\", []) if a[\"name\"].startswith(\"ghidra_\") and a[\"name\"].endswith(\".zip\")))
 except Exception:
     pass')
+# api.github.com allows 60 unauthenticated requests an hour per IP and phones share carrier IPs (they get 429):
+# fall back to the official 12.2 asset, so the install keeps working when the API is rate-limited
+[ -n \"\$url\" ] || url=\"https://github.com/NationalSecurityAgency/ghidra/releases/download/Ghidra_12.2_build/ghidra_12.2_PUBLIC_20261016.zip\"
 [ -n \"\$url\" ] || { echo \"Could not find the latest Ghidra release\" >&2; exit 1; }
 echo \"Downloading \$(basename \"\$url\")…\"
 mkdir -p $T

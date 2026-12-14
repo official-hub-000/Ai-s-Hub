@@ -163,6 +163,7 @@ object GlobalContext {
                 append("\n")
             }
         }
+        androidDevContext(h)?.let { append(it); append("\n") }
         append("$h Showing things in this chat (paths absolute, no spaces, each on its own line)\n")
         append("- Image: `![caption](/abs/path/pic.png)` · Video: `![caption](/abs/path/clip.mp4)` (plays in the chat)\n")
         append("- File: `[name](/abs/path/file.ext)` (the user taps to open)\n")
@@ -173,6 +174,27 @@ object GlobalContext {
         append("$h Node projects\n")
         append("New projects: use pnpm (faster, less disk) unless the user says otherwise. Existing npm projects (package-lock.json) stay on npm.")
     }.trimEnd()
+
+    /**
+     * Settings → Android Development installed the toolchain: the tools live in the Ubuntu container, so this shell's
+     * plain `flutter`/`gradle` cannot see them — the agent has to use `adev`. Null when nothing is installed or the
+     * agent runs somewhere else (a server or a computer).
+     */
+    private fun androidDevContext(h: String): String? {
+        if (!runsOnPhone) return null
+        val ad = com.aishub.data.androiddev.AndroidDevManager
+        val adev = java.io.File(filesDir, "usr/bin/adev")
+        val installed = adev.exists() ||
+            (ad.state.value.ready && com.aishub.data.androiddev.AndroidDevManager.Component.LAUNCHER in ad.state.value.installed)
+        if (!installed) return null
+        val via = if (adev.exists()) " (here: `${adev.absolutePath}`)" else ""
+        return buildString {
+            append("$h Android development (installed on this phone)\n")
+            append("- Android builds run through `adev`$via: `adev status` shows the toolchain, `adev flutter build apk --debug` and `adev ./gradlew assembleDebug` build, `adev` alone opens a shell with every tool on PATH.\n")
+            append("- New project: `adev-new compose|flutter|rn <dir> [--package com.x.y]`, then build inside it. Projects stay under the home (~/…), never /sdcard.\n")
+            append("- Plain `flutter`, `java` and `gradle` are not on this shell's PATH (they live in the Ubuntu container): they are not missing — use `adev`.\n")
+        }
+    }
 
     // ------------------------------------------------------------------ what goes where
 
