@@ -1,0 +1,55 @@
+name: Build Mobile Editor APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [arena/2d943c37-ai-s-hub]
+    paths:
+      - 'mobile-editor/**'
+      - '.github/workflows/mobile-editor.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.0'
+          cache: true
+
+      - name: Pub get
+        working-directory: mobile-editor
+        run: flutter pub get
+
+      - name: Analyze
+        working-directory: mobile-editor
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Build release APK
+        working-directory: mobile-editor
+        run: flutter build apk --release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mobile-editor-apk
+          path: mobile-editor/build/app/outputs/flutter-apk/app-release.apk
+
+      # Direct install link for the phone: tap the asset on the releases page.
+      - name: Publish APK release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          apk=mobile-editor/build/app/outputs/flutter-apk/app-release.apk
+          if gh release view mobile-editor >/dev/null 2>&1; then
+            gh release upload mobile-editor "$apk" --clobber
+          else
+            gh release create mobile-editor "$apk" \
+              --prerelease \
+              --title "Mobile Editor" \
+              --notes "Original editor: projects, canvas layers (text/image/shape), timeline drag + scrub, play, PNG frame export."
+          fi
