@@ -53,7 +53,10 @@ jobs:
           flutter build apk --release 2>&1 | tee "$RUNNER_TEMP/build.txt"
           code=${PIPESTATUS[0]}
           if [ "$code" -ne 0 ]; then
-            grep -nE "(^e: |error:|FAILURE:|What went wrong|Execution failed|Caused by:|Could not|A problem occurred|> )" "$RUNNER_TEMP/build.txt" | tail -60 > "$RUNNER_TEMP/berrs.txt" || true
+            {
+              grep -E "^e: |error:|Exception|Caused by:" "$RUNNER_TEMP/build.txt" | head -25
+              sed -n "/What went wrong/,/^\\* Try:/p" "$RUNNER_TEMP/build.txt" | head -45
+            } > "$RUNNER_TEMP/berrs.txt" || true
             if [ ! -s "$RUNNER_TEMP/berrs.txt" ]; then
               tail -40 "$RUNNER_TEMP/build.txt" > "$RUNNER_TEMP/berrs.txt" || true
             fi
