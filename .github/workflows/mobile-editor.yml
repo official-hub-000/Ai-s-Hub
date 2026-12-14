@@ -17,6 +17,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Gradle 8.3 / AGP 8.1 need Java 17; the runner default (Java 25) breaks them.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.24.0'
@@ -55,7 +61,8 @@ jobs:
           if [ "$code" -ne 0 ]; then
             {
               grep -E "^e: |error:|Exception|Caused by:" "$RUNNER_TEMP/build.txt" | head -25
-              sed -n "/What went wrong/,/^\\* Try:/p" "$RUNNER_TEMP/build.txt" | head -45
+              grep -B3 -A15 "What went wrong" "$RUNNER_TEMP/build.txt" | head -50
+              grep -B2 -A8 "Could not|Unsupported|incompatible|Execution failed" "$RUNNER_TEMP/build.txt" | head -40
             } > "$RUNNER_TEMP/berrs.txt" || true
             if [ ! -s "$RUNNER_TEMP/berrs.txt" ]; then
               tail -40 "$RUNNER_TEMP/build.txt" > "$RUNNER_TEMP/berrs.txt" || true
