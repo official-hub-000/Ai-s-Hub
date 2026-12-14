@@ -56,7 +56,7 @@ jobs:
         working-directory: mobile-editor
         run: |
           set +e
-          flutter build apk --release 2>&1 | tee "$RUNNER_TEMP/build.txt"
+          flutter build apk --release --android-skip-build-dependency-validation 2>&1 | tee "$RUNNER_TEMP/build.txt"
           code=${PIPESTATUS[0]}
           if [ "$code" -ne 0 ]; then
             {
