@@ -28,7 +28,17 @@ jobs:
 
       - name: Analyze
         working-directory: mobile-editor
-        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+        run: |
+          set +e
+          flutter analyze --no-fatal-infos --no-fatal-warnings 2>&1 | tee "$RUNNER_TEMP/analyze.txt"
+          code=${PIPESTATUS[0]}
+          if [ "$code" -ne 0 ]; then
+            grep -E " • (error|warning) • " "$RUNNER_TEMP/analyze.txt" | head -60 | while IFS= read -r line; do
+              printf '::error title=Dart::%s\n' "$line"
+            done
+            sed -n '1,120p' "$RUNNER_TEMP/analyze.txt" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit "$code"
 
       - name: Build release APK
         working-directory: mobile-editor
