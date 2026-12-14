@@ -18,7 +18,8 @@ import okhttp3.RequestBody.Companion.toRequestBody
  * Free AI that works without an account or key: OpenAI-compatible gateways whose free models answer anonymous
  * requests in a real OpenCode chat (checked by `.github/workflows/offline-ai-probe.yml`, `agentfree`: Kilo answers with
  * tools and no Authorization header at all, and refuses a made-up key: its 10 free models each finished a chat with
- * tools in 3-12 s). Added as custom providers without a key (the bridge then sends no Authorization
+ * tools in 3-12 s; the uncensored [APISFREELLM] and [UNCENSOREDLLM] each finished one in 3-9 s, run 47688175625).
+ * Added as custom providers without a key (the bridge then sends no Authorization
  * header): by themselves ([autoAdd], [VERSION]), and with one tap in Settings > OpenCode > Providers.
  */
 object FreeNoKeyProviders {
@@ -79,6 +80,40 @@ object FreeNoKeyProviders {
     )
 
     /**
+     * APIsFreeLLM (apisfreellm.com): one keyless model, free-ai — an uncensored fine-tune of about 35B parameters,
+     * 32K context, answers up to 16K tokens, 10K requests or 10M tokens a day per IP. No Authorization header at
+     * all; it finished a build-agent chat with tools in 9 s (probe run 47688175625).
+     */
+    val APISFREELLM = Preset(
+        id = "apisfreellm",
+        name = "APIsFreeLLM (no sign-up)",
+        baseUrl = "https://api.apisfreellm.com/v1",
+        fallback = listOf(
+            OpenCodeCustomModel("free-ai", "Free AI 35B (uncensored)", context_length = 32_000, no_tools = true)
+        ),
+        isFree = { id -> !NOT_CHAT.containsMatchIn(id.lowercase()) },
+        preferred = "free-ai"
+    )
+
+    /**
+     * UncensoredLLM (uncensored-llm.sbs): three abliterated models (70B, 32B, 8B; 32,768 context) served without
+     * any Authorization header. Each finished a build-agent chat with tools in 3 s (probe run 47688175625); the
+     * gateway rate-limits bursts (429 with Retry-After), which the chat's own model switch rides out.
+     */
+    val UNCENSOREDLLM = Preset(
+        id = "uncensoredllm",
+        name = "UncensoredLLM (no sign-up)",
+        baseUrl = "https://uncensored-llm.sbs/v1",
+        fallback = listOf(
+            OpenCodeCustomModel("uncensored-llm-70b", "Uncensored 70B (abliterated)", context_length = 32_768, no_tools = true),
+            OpenCodeCustomModel("uncensored-llm-70b-32b", "Uncensored 32B (abliterated)", context_length = 32_768, no_tools = true),
+            OpenCodeCustomModel("uncensored-llm-70b-8b", "Uncensored 8B (abliterated)", context_length = 32_768, no_tools = true)
+        ),
+        isFree = { id -> !NOT_CHAT.containsMatchIn(id.lowercase()) },
+        preferred = "uncensored-llm-70b"
+    )
+
+    /**
      * OmniRoute (github.com/cheaper-inference/OmniRoute), the open-source AI gateway the user runs on this phone —
      * installed from the Linux App Store (Development), dashboard at http://localhost:20128. One OpenAI-compatible
      * endpoint in front of the free provider accounts connected there; it accepts anonymous requests by default
@@ -103,10 +138,10 @@ object FreeNoKeyProviders {
         needsLocalServer = true
     )
 
-    val ALL = listOf(KILO, OMNIROUTE)
+    val ALL = listOf(KILO, APISFREELLM, UNCENSOREDLLM, OMNIROUTE)
 
     /** Bumped when [ALL] changes: the app then sets the keyless gateways up again once (adds, refreshes, retires). */
-    const val VERSION = 5
+    const val VERSION = 9
 
     /**
      * Keyless gateways the app added before that do not work in an OpenCode chat: Pollinations' free API takes at most
@@ -140,6 +175,11 @@ object FreeNoKeyProviders {
         "stealth/glyph-cluster",
         "recursive/flint-v1.0:free",
         "liquid/lfm-3-1.7b:free",
+        // keyless uncensored (probe run 47688175625: build-agent chat with tools in 3-9 s)
+        "free-ai",
+        "uncensored-llm-70b",
+        "uncensored-llm-70b-32b",
+        "uncensored-llm-70b-8b",
         // free with a free key ([WITH_KEY]): tried after the keyless ones, only when the user added that gateway
         "kimi-k3-free",
         "moonshotai/kimi-k3-free",
@@ -182,7 +222,9 @@ object FreeNoKeyProviders {
                     name = m.name?.takeIf { it.isNotBlank() && it != m.id } ?: known?.name,
                     images = m.images || known?.images == true,
                     reasoning = m.reasoning || known?.reasoning == true,
-                    context_length = m.context_length ?: known?.context_length
+                    context_length = m.context_length ?: known?.context_length,
+                    // the known fallback marked it no-tools (keyless uncensored): keep that for the live list too
+                    no_tools = m.no_tools || known?.no_tools == true
                 )
             }
         val models = live.ifEmpty { p.fallback }

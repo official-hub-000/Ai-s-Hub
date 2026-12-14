@@ -4076,6 +4076,8 @@ fun ChatScreen(
         AttachmentSelectorBottomSheet(
             onPickImage = { photoPickerLauncher.launch("image/*") },
             onTakePhoto = onTakePhotoClick,
+            onPickVideo = { filePickerLauncher.launch("video/*") },
+            onPickAudio = { filePickerLauncher.launch("audio/*") },
             onPickFile = { filePickerLauncher.launch("*/*") },
             onPickFromFiles = { showAttachFromFiles = true },
             onDismiss = { showAttachmentSelector = false }

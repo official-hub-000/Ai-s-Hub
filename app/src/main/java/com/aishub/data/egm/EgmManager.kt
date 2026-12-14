@@ -25,6 +25,8 @@ import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 import java.util.zip.ZipInputStream
 import com.aishub.i18n.L
+import com.aishub.data.remote.GitHubPageException
+import com.aishub.data.remote.GitHubWeb
 
 /**
  * Settings → Agents → EGM: Google's Elephant-Goldfish Model (github.com/google/elephant-goldfish-model, Apache-2.0).
@@ -53,8 +55,6 @@ object EgmManager {
 
     const val REPO = "google/elephant-goldfish-model"
     const val HOMEPAGE = "https://github.com/$REPO"
-    private const val LATEST_URL = "https://api.github.com/repos/$REPO/releases/latest"
-    private const val MAIN_COMMIT_URL = "https://api.github.com/repos/$REPO/commits/main"
     /** EGM's runtime ZIP (skills, personas, standards, docs) without a host's plugin folder that the app does not use. */
     private const val ASSET_PREFIX = "egm-openai-"
     /**
@@ -358,24 +358,33 @@ object EgmManager {
 
     private data class Release(val tag: String, val version: String, val zipUrl: String, val zipName: String, val sumsUrl: String?)
 
+    /** Refuses with GitHub's own words when a page is not readable (403 rate limit on the API's shared IPs, 429…). */
+    private fun refused(e: GitHubPageException) =
+        IllegalStateException("GitHub refused the request (HTTP ${e.code}, maybe its hourly limit). Try again later.")
+
     private suspend fun latestRelease(): Release {
-        val json = JSONObject(httpGet(LATEST_URL))
-        val tag = json.optString("tag_name").ifBlank { throw IllegalStateException("The newest EGM release has no version tag.") }
-        val assets = json.optJSONArray("assets") ?: JSONArray()
+        // github.com's own pages, not api.github.com: the API allows an unauthenticated client 60 requests an hour
+        // per IP, and a phone's mobile network shares one with everyone else on it — it answers 403 when needed.
+        val tag = try {
+            GitHubWeb.latestReleaseTag(REPO) ?: throw IllegalStateException("The newest EGM release has no version tag.")
+        } catch (e: GitHubPageException) {
+            throw refused(e)
+        }
+        val assets = try {
+            GitHubWeb.releaseAssets(REPO, tag)
+        } catch (e: GitHubPageException) {
+            throw refused(e)
+        }
         var zipUrl: String? = null
         var zipName = ""
         var sumsUrl: String? = null
-        for (i in 0 until assets.length()) {
-            val asset = assets.optJSONObject(i) ?: continue
-            val name = asset.optString("name")
-            val url = asset.optString("browser_download_url")
-            if (url.isBlank()) continue
+        for (url in assets) {
+            val name = url.substringAfterLast('/')
             if (name.startsWith(ASSET_PREFIX) && name.endsWith(".zip")) { zipUrl = url; zipName = name }
             if (name == "SHA256SUMS") sumsUrl = url
         }
         // A release without the runtime ZIP: the tag's source archive (one top folder, plus files EGM does not need)
-        val url = zipUrl ?: json.optString("zipball_url").ifBlank { null }
-            ?: throw IllegalStateException("The release $tag has nothing to download.")
+        val url = zipUrl ?: "https://github.com/$REPO/archive/refs/tags/$tag.zip"
         return Release(tag, tag.removePrefix("v"), url, zipName, if (zipUrl != null) sumsUrl else null)
     }
 
@@ -386,9 +395,9 @@ object EgmManager {
         if (prefs.getString(KEY_VERSION, null) == null) null
         else prefs.getString(KEY_SOURCE, null)?.let { runCatching { Source.valueOf(it) }.getOrNull() } ?: Source.RELEASE
 
-    /** The main branch's newest commit (the full SHA). */
+    /** The main branch's newest commit (the full SHA), from its atom feed — no api.github.com, no hourly limit. */
     private suspend fun latestMainCommit(): String {
-        val sha = httpGet(MAIN_COMMIT_URL, accept = "application/vnd.github.sha").trim()
+        val sha = GitHubWeb.branchCommitSha(REPO, "main")
         if (!Regex("[0-9a-f]{40}").matches(sha)) throw IllegalStateException("Could not read EGM's main branch from GitHub.")
         return sha
     }

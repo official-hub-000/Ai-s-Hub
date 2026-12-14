@@ -18,6 +18,22 @@
       "icon": "icon.svg"
     },
     {
+      "path": "plugins/craft-anything",
+      "id": "craft-anything",
+      "name": "Craft Anything · Study & Rebuild",
+      "version": "1.0.0",
+      "description": "Skill for Craft Anything (github.com/storytold/craft-anything): study any website, app or game with real inspection tools and evidence-backed answers, and rebuild your own version — find or install its CLI, run its tools and MCP server from the chat, launch the GUI from the desktop.",
+      "icon": "icon.svg"
+    },
+    {
+      "path": "plugins/apktool",
+      "id": "apktool",
+      "name": "Apktool · Decode & Rebuild APKs",
+      "version": "1.0.0",
+      "description": "Skill for Apktool and Ai'sHub's apkmod helper: decode an APK into smali and readable resources, edit it, rebuild and sign it — install paths (apt, Termux, REA's jar), the one-command apkmod flow, frameworks, split APKs and signing rules.",
+      "icon": "icon.svg"
+    },
+    {
       "path": "plugins/browser_skill",
       "id": "browser_skill",
       "name": "Browser Automation",

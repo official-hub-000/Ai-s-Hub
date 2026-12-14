@@ -1,0 +1,8 @@
+{
+  "manifest_version": 3,
+  "id": "apktool",
+  "name": "Apktool · Decode & Rebuild APKs",
+  "version": "1.0.0",
+  "description": "Skill for Apktool and Ai'sHub's apkmod helper: decode an APK into smali and readable resources, edit it, rebuild and sign it — where each install lives (apt, Termux, REA's jar), the one-command apkmod flow, frameworks, splitting and signing.",
+  "icon": "icon.svg"
+}

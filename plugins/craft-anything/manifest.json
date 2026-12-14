@@ -1,0 +1,8 @@
+{
+  "manifest_version": 3,
+  "id": "craft-anything",
+  "name": "Craft Anything · Study & Rebuild",
+  "version": "1.0.0",
+  "description": "Skill for Craft Anything (github.com/storytold/craft-anything): study any website, app or game with real inspection tools and evidence-backed answers, and rebuild your own version — drive its CLI and MCP server from the chat, its GUI from the Linux desktop.",
+  "icon": "icon.svg"
+}

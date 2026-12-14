@@ -37,11 +37,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -624,6 +619,7 @@ private fun FloatingSwitcherItemButton(
 /**
  * The collapsed pill's icon, alive: the hub's nodes turn slowly, the icon breathes, and every few seconds a soft
  * ring pings out of it like a signal going to every page. Plain icon while animated icons are off.
+ * Driven by [IconMotionTicker] (not rememberInfiniteTransition) so a system animator-duration-scale of 0 cannot freeze it.
  */
 @Composable
 private fun FloatingPillIcon(icon: ImageVector, contentDescription: String, tint: Color) {
@@ -632,11 +628,15 @@ private fun FloatingPillIcon(icon: ImageVector, contentDescription: String, tint
         Icon(imageVector = icon, contentDescription = contentDescription, tint = tint, modifier = Modifier.size(20.dp))
         return
     }
-    val t = rememberInfiniteTransition(label = "pill")
-    // one full turn every 10 s
-    val turn = t.animateFloat(0f, 360f, infiniteRepeatable(tween(10_000, easing = LinearEasing)), label = "pill-turn")
-    // breathing and the ping share one 2.8 s loop
-    val beat = t.animateFloat(0f, 1f, infiniteRepeatable(tween(2_800, easing = LinearEasing)), label = "pill-beat")
+    DisposableEffect(Unit) {
+        IconMotionTicker.retain()
+        onDispose { IconMotionTicker.release() }
+    }
+    // one full turn every 10 s; breathing and the ping share one 2.8 s loop — both phases off the shared clock
+    val ms = IconMotionTicker.ms
+    val turnP = remember { derivedStateOf { (ms.longValue % 10_000L).toFloat() / 10_000f } }
+    val beat = remember { derivedStateOf { (ms.longValue % 2_800L).toFloat() / 2_800f } }
+    val turn = remember { derivedStateOf { turnP.value * 360f } }
     val motion = motionFor(icon)
     Box(
         Modifier.size(20.dp).drawBehind {

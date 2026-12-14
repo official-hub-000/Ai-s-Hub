@@ -1,0 +1,2630 @@
+{
+ "source": "https://docs.comfy.org/catalog/router (image, video, audio)",
+ "models": [
+  {
+   "id": "freepik/ai-image-relight",
+   "name": "AI Image Relight",
+   "provider": "freepik",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "freepik/ai-image-style-transfer",
+   "name": "AI Image Style Transfer",
+   "provider": "freepik",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "freepik/ai-image-upscaler-precision-v2",
+   "name": "AI Image Upscaler Precision V2",
+   "provider": "freepik",
+   "inputs": [
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "freepik/ai-skin-enhancer-creative",
+   "name": "AI Skin Enhancer Creative",
+   "provider": "freepik",
+   "inputs": [
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "freepik/ai-skin-enhancer-faithful",
+   "name": "AI Skin Enhancer Faithful",
+   "provider": "freepik",
+   "inputs": [
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "runway/aleph2",
+   "name": "Aleph 2",
+   "provider": "runway",
+   "inputs": [
+    "video",
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "video"
+   ]
+  },
+  {
+   "id": "quiver/arrow-2",
+   "name": "Arrow 2",
+   "provider": "quiver",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "quiver/arrow-2-telos",
+   "name": "Arrow 2 Telos",
+   "provider": "quiver",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "veed/clean-audio",
+   "name": "Clean Audio",
+   "provider": "veed",
+   "inputs": [
+    "audio"
+   ],
+   "kinds": [
+    "audio"
+   ]
+  },
+  {
+   "id": "veed/clean-audio-video",
+   "name": "Clean Audio Video",
+   "provider": "veed",
+   "inputs": [
+    "video"
+   ],
+   "kinds": [
+    "audio",
+    "video"
+   ]
+  },
+  {
+   "id": "stability/control-sketch",
+   "name": "Control Sketch",
+   "provider": "stability",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "stability/control-structure",
+   "name": "Control Structure",
+   "provider": "stability",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "stability/control-style",
+   "name": "Control Style",
+   "provider": "stability",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "stability/control-style-transfer",
+   "name": "Control Style Transfer",
+   "provider": "stability",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "fal/crystal-upscaler",
+   "name": "Crystal Upscaler",
+   "provider": "fal",
+   "inputs": [
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "fal/crystal-video-upscaler",
+   "name": "Crystal Video Upscaler",
+   "provider": "fal",
+   "inputs": [
+    "video"
+   ],
+   "kinds": [
+    "video"
+   ]
+  },
+  {
+   "id": "byteplus/dreamina-seedance-2-0-260128",
+   "name": "Dreamina Seedance 2.0 260128",
+   "provider": "bytedance",
+   "inputs": [
+    "text",
+    "image",
+    "video",
+    "audio"
+   ],
+   "kinds": [
+    "audio",
+    "video"
+   ]
+  },
+  {
+   "id": "byteplus/dreamina-seedance-2-0-fast-260128",
+   "name": "Dreamina Seedance 2.0 Fast 260128",
+   "provider": "bytedance",
+   "inputs": [
+    "text",
+    "image",
+    "video",
+    "audio"
+   ],
+   "kinds": [
+    "audio",
+    "video"
+   ]
+  },
+  {
+   "id": "byteplus/dreamina-seedance-2-0-mini",
+   "name": "Dreamina Seedance 2.0 Mini",
+   "provider": "bytedance",
+   "inputs": [
+    "text",
+    "image",
+    "video",
+    "audio"
+   ],
+   "kinds": [
+    "audio",
+    "video"
+   ]
+  },
+  {
+   "id": "byteplus/dreamina-seedance-2-5-260628",
+   "name": "Dreamina Seedance 2.5 260628",
+   "provider": "bytedance",
+   "inputs": [
+    "text",
+    "image",
+    "video",
+    "audio"
+   ],
+   "kinds": [
+    "audio",
+    "video"
+   ]
+  },
+  {
+   "id": "stability/edit-erase",
+   "name": "Edit Erase",
+   "provider": "stability",
+   "inputs": [
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "stability/edit-inpaint",
+   "name": "Edit Inpaint",
+   "provider": "stability",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "stability/edit-outpaint",
+   "name": "Edit Outpaint",
+   "provider": "stability",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "stability/edit-remove-background",
+   "name": "Edit Remove Background",
+   "provider": "stability",
+   "inputs": [
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "stability/edit-replace-background-and-relight",
+   "name": "Edit Replace Background And Relight",
+   "provider": "stability",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "stability/edit-search-and-recolor",
+   "name": "Edit Search And Recolor",
+   "provider": "stability",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "stability/edit-search-and-replace",
+   "name": "Edit Search And Replace",
+   "provider": "stability",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "elevenlabs/eleven_multilingual_v2",
+   "name": "Eleven Multilingual V2",
+   "provider": "elevenlabs",
+   "inputs": [
+    "text"
+   ],
+   "kinds": [
+    "audio"
+   ]
+  },
+  {
+   "id": "elevenlabs/eleven_sfx_v2",
+   "name": "Eleven Sfx V2",
+   "provider": "elevenlabs",
+   "inputs": [
+    "text"
+   ],
+   "kinds": [
+    "audio"
+   ]
+  },
+  {
+   "id": "elevenlabs/eleven_v3",
+   "name": "Eleven V3",
+   "provider": "elevenlabs",
+   "inputs": [
+    "text"
+   ],
+   "kinds": [
+    "audio"
+   ]
+  },
+  {
+   "id": "elevenlabs/eleven_v4",
+   "name": "Eleven V4",
+   "provider": "elevenlabs",
+   "inputs": [
+    "text"
+   ],
+   "kinds": [
+    "audio"
+   ]
+  },
+  {
+   "id": "elevenlabs/eleven_v4_turbo",
+   "name": "Eleven V4 Turbo",
+   "provider": "elevenlabs",
+   "inputs": [
+    "text"
+   ],
+   "kinds": [
+    "audio"
+   ]
+  },
+  {
+   "id": "bfl/erase-v1",
+   "name": "Erase V1",
+   "provider": "bfl",
+   "inputs": [
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "veed/fabric-1.0",
+   "name": "Fabric 1.0",
+   "provider": "veed",
+   "inputs": [
+    "image",
+    "audio"
+   ],
+   "kinds": [
+    "audio",
+    "video"
+   ]
+  },
+  {
+   "id": "bria/fibo",
+   "name": "Fibo",
+   "provider": "bria",
+   "inputs": [
+    "image",
+    "text"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "wavespeed/flashvsr",
+   "name": "Flashvsr",
+   "provider": "wavespeed",
+   "inputs": [
+    "video"
+   ],
+   "kinds": [
+    "video"
+   ]
+  },
+  {
+   "id": "bfl/flux-pro-1.1-ultra",
+   "name": "Flux 1.1 Pro Ultra Image",
+   "provider": "bfl",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "bfl/flux-2-max",
+   "name": "FLUX 2 Max",
+   "provider": "bfl",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "bfl/flux-2-pro",
+   "name": "FLUX 2 Pro",
+   "provider": "bfl",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "bfl/flux-3-image",
+   "name": "FLUX 3 Image",
+   "provider": "bfl",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "fal/flux-3-max",
+   "name": "FLUX 3 Max",
+   "provider": "fal",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "audio",
+    "video"
+   ]
+  },
+  {
+   "id": "bfl/flux-3-video",
+   "name": "FLUX 3 Video",
+   "provider": "bfl",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "audio",
+    "video"
+   ]
+  },
+  {
+   "id": "bfl/flux-pro-1.0-expand",
+   "name": "FLUX Pro 1.0 Expand",
+   "provider": "bfl",
+   "inputs": [
+    "image",
+    "text"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "bfl/flux-pro-1.0-fill",
+   "name": "FLUX Pro 1.0 Fill",
+   "provider": "bfl",
+   "inputs": [
+    "image",
+    "text"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "bfl/video-upscale-v1",
+   "name": "FLUX Video Upscale",
+   "provider": "bfl",
+   "inputs": [
+    "video"
+   ],
+   "kinds": [
+    "audio",
+    "video"
+   ]
+  },
+  {
+   "id": "bfl/flux-kontext-pro",
+   "name": "FLUX.1 Kontext",
+   "provider": "bfl",
+   "inputs": [
+    "image",
+    "text"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "vertexai/gemini-2.5-flash-image",
+   "name": "Gemini 2.5 Flash Image",
+   "provider": "gemini",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "vertexai/gemini-nano-banana-2.1",
+   "name": "Gemini Nano Banana 2.1",
+   "provider": "gemini",
+   "inputs": [
+    "text",
+    "image",
+    "video"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "gemini-interactions/gemini-omni-1.1-flash",
+   "name": "Gemini Omni 1.1 Flash",
+   "provider": "gemini",
+   "inputs": [
+    "text",
+    "image",
+    "audio",
+    "video"
+   ],
+   "kinds": [
+    "audio",
+    "image"
+   ]
+  },
+  {
+   "id": "gemini-interactions/gemini-omni-1.2-flash",
+   "name": "Gemini Omni 1.2 Flash",
+   "provider": "gemini",
+   "inputs": [
+    "text",
+    "image",
+    "audio",
+    "video"
+   ],
+   "kinds": [
+    "video"
+   ]
+  },
+  {
+   "id": "gemini-interactions/gemini-omni-flash-preview",
+   "name": "Gemini Omni Flash Preview",
+   "provider": "gemini",
+   "inputs": [
+    "text",
+    "image",
+    "audio",
+    "video"
+   ],
+   "kinds": [
+    "audio",
+    "image"
+   ]
+  },
+  {
+   "id": "runway/gen4_image",
+   "name": "Gen 4 Image",
+   "provider": "runway",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "runway/gen4_turbo",
+   "name": "Gen 4 Turbo",
+   "provider": "runway",
+   "inputs": [
+    "image",
+    "text"
+   ],
+   "kinds": [
+    "video"
+   ]
+  },
+  {
+   "id": "stability/generate-core",
+   "name": "Generate Core",
+   "provider": "stability",
+   "inputs": [
+    "text"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "stability/generate-ultra",
+   "name": "Generate Ultra",
+   "provider": "stability",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "vertexai/gemini-3.1-pro-preview",
+   "name": "Google Gemini",
+   "provider": "gemini",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "audio",
+    "image"
+   ]
+  },
+  {
+   "id": "openai/gpt-image-1.5",
+   "name": "GPT Image 1.5",
+   "provider": "openai",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "openai/gpt-image-2",
+   "name": "GPT Image 2",
+   "provider": "openai",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "openai/gpt-image-2.5-flare",
+   "name": "GPT Image 2.5 Flare",
+   "provider": "openai",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "openai/gpt-image-2.5-sunburst",
+   "name": "GPT Image 2.5 Sunburst",
+   "provider": "openai",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "openai/gpt-image-2.6-flare",
+   "name": "GPT Image 2.6 Flare",
+   "provider": "openai",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "openai/gpt-image-2.6-sunburst",
+   "name": "GPT Image 2.6 Sunburst",
+   "provider": "openai",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "xai/grok-imagine-image",
+   "name": "Grok Imagine Image",
+   "provider": "xai",
+   "inputs": [
+    "image",
+    "text"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "xai/grok-imagine-image-2.0",
+   "name": "Grok Imagine Image 2.0",
+   "provider": "xai",
+   "inputs": [
+    "image",
+    "text"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "xai/grok-imagine-image-pro",
+   "name": "Grok Imagine Image Pro",
+   "provider": "xai",
+   "inputs": [
+    "image",
+    "text"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "xai/grok-imagine-image-quality",
+   "name": "Grok Imagine Image Quality",
+   "provider": "xai",
+   "inputs": [
+    "image",
+    "text"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "xai/grok-imagine-video",
+   "name": "Grok Imagine Video",
+   "provider": "xai",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "video"
+   ]
+  },
+  {
+   "id": "xai/grok-imagine-video-1.5",
+   "name": "Grok Imagine Video 1.5",
+   "provider": "xai",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "video"
+   ]
+  },
+  {
+   "id": "xai/grok-imagine-video-1.5-lite",
+   "name": "Grok Imagine Video 1.5 Lite",
+   "provider": "xai",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "video"
+   ]
+  },
+  {
+   "id": "xai/grok-imagine-video-1.5-preview",
+   "name": "Grok Imagine Video 1.5 Preview",
+   "provider": "xai",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "video"
+   ]
+  },
+  {
+   "id": "fal/h3-max",
+   "name": "H3 Max",
+   "provider": "fal",
+   "inputs": [
+    "text",
+    "image",
+    "video",
+    "audio"
+   ],
+   "kinds": [
+    "audio",
+    "video"
+   ]
+  },
+  {
+   "id": "fal/h3-max-turbo",
+   "name": "H3 Max Turbo",
+   "provider": "fal",
+   "inputs": [
+    "text",
+    "image",
+    "video",
+    "audio"
+   ],
+   "kinds": [
+    "audio",
+    "video"
+   ]
+  },
+  {
+   "id": "wan/happyhorse-1.0-i2v",
+   "name": "HappyHorse 1.0 I2V",
+   "provider": "wan",
+   "inputs": [
+    "image",
+    "text"
+   ],
+   "kinds": [
+    "video"
+   ]
+  },
+  {
+   "id": "wan/happyhorse-1.0-r2v",
+   "name": "HappyHorse 1.0 R2V",
+   "provider": "wan",
+   "inputs": [
+    "image",
+    "text"
+   ],
+   "kinds": [
+    "video"
+   ]
+  },
+  {
+   "id": "wan/happyhorse-1.0-t2v",
+   "name": "HappyHorse 1.0 T2V",
+   "provider": "wan",
+   "inputs": [
+    "image",
+    "text"
+   ],
+   "kinds": [
+    "video"
+   ]
+  },
+  {
+   "id": "wan/happyhorse-1.0-videoedit",
+   "name": "HappyHorse 1.0 Video Edit",
+   "provider": "wan",
+   "inputs": [
+    "video",
+    "image",
+    "text"
+   ],
+   "kinds": [
+    "video"
+   ]
+  },
+  {
+   "id": "wan/happyhorse-1.1-i2v",
+   "name": "HappyHorse 1.1 I2V",
+   "provider": "wan",
+   "inputs": [
+    "image",
+    "text"
+   ],
+   "kinds": [
+    "video"
+   ]
+  },
+  {
+   "id": "wan/happyhorse-1.1-r2v",
+   "name": "HappyHorse 1.1 R2V",
+   "provider": "wan",
+   "inputs": [
+    "image",
+    "text"
+   ],
+   "kinds": [
+    "video"
+   ]
+  },
+  {
+   "id": "wan/happyhorse-1.1-t2v",
+   "name": "HappyHorse 1.1 T2V",
+   "provider": "wan",
+   "inputs": [
+    "image",
+    "text"
+   ],
+   "kinds": [
+    "video"
+   ]
+  },
+  {
+   "id": "higgsfield/higgsfield-genjutsu-motion-transfer-v1.0",
+   "name": "Higgsfield Genjutsu Motion Transfer V1.0",
+   "provider": "higgsfield",
+   "inputs": [
+    "video",
+    "image",
+    "text"
+   ],
+   "kinds": [
+    "video"
+   ]
+  },
+  {
+   "id": "higgsfield/higgsfield-kling-3-pro",
+   "name": "Higgsfield Kling 3 Pro",
+   "provider": "higgsfield",
+   "inputs": [
+    "text"
+   ],
+   "kinds": [
+    "audio",
+    "video"
+   ]
+  },
+  {
+   "id": "higgsfield/higgsfield-kling-3-4k",
+   "name": "Higgsfield Kling 3.4k",
+   "provider": "higgsfield",
+   "inputs": [
+    "text"
+   ],
+   "kinds": [
+    "audio",
+    "video"
+   ]
+  },
+  {
+   "id": "ideogram/ideogram-v4",
+   "name": "Ideogram 4.0",
+   "provider": "ideogram",
+   "inputs": [
+    "text"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "ideogram/ideogram-4-5",
+   "name": "Ideogram 4.5",
+   "provider": "ideogram",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "ideogram/ideogram-4-6",
+   "name": "Ideogram 4.6",
+   "provider": "ideogram",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "ideogram/ideogram-v3",
+   "name": "Ideogram V3",
+   "provider": "ideogram",
+   "inputs": [
+    "text"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "bria/image",
+   "name": "Image",
+   "provider": "bria",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "bria/image-edit-add-object-by-text",
+   "name": "Image Edit Add Object By Text",
+   "provider": "bria",
+   "inputs": [
+    "image",
+    "text"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "bria/image-edit-erase",
+   "name": "Image Edit Erase",
+   "provider": "bria",
+   "inputs": [
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "bria/image-edit-erase-by-text",
+   "name": "Image Edit Erase By Text",
+   "provider": "bria",
+   "inputs": [
+    "image",
+    "text"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "bria/image-edit-erase-foreground",
+   "name": "Image Edit Erase Foreground",
+   "provider": "bria",
+   "inputs": [
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "bria/image-edit-expand",
+   "name": "Image Edit Expand",
+   "provider": "bria",
+   "inputs": [
+    "image",
+    "text"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "bria/image-edit-gen-fill",
+   "name": "Image Edit Gen Fill",
+   "provider": "bria",
+   "inputs": [
+    "image",
+    "text"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "bria/image-edit-increase-resolution",
+   "name": "Image Edit Increase Resolution",
+   "provider": "bria",
+   "inputs": [
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "bria/image-edit-product-holding",
+   "name": "Image Edit Product Holding",
+   "provider": "bria",
+   "inputs": [
+    "image",
+    "text"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "bria/image-edit-product-virtual-tryon",
+   "name": "Image Edit Product Virtual Tryon",
+   "provider": "bria",
+   "inputs": [
+    "image",
+    "text"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "bria/image-edit-relight",
+   "name": "Image Edit Relight",
+   "provider": "bria",
+   "inputs": [
+    "image",
+    "text"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "bria/image-edit-remove-background",
+   "name": "Image Edit Remove Background",
+   "provider": "bria",
+   "inputs": [
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "bria/image-edit-remove-background-guided",
+   "name": "Image Edit Remove Background Guided",
+   "provider": "bria",
+   "inputs": [
+    "image",
+    "text"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "bria/image-edit-replace-background",
+   "name": "Image Edit Replace Background",
+   "provider": "bria",
+   "inputs": [
+    "image",
+    "text"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "bria/image-edit-replace-object-by-text",
+   "name": "Image Edit Replace Object By Text",
+   "provider": "bria",
+   "inputs": [
+    "image",
+    "text"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "bria/image-edit-reseason",
+   "name": "Image Edit Reseason",
+   "provider": "bria",
+   "inputs": [
+    "image",
+    "text"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "bria/image-edit-restore",
+   "name": "Image Edit Restore",
+   "provider": "bria",
+   "inputs": [
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "kling/kling-3.0-turbo",
+   "name": "Kling 3.0 Turbo",
+   "provider": "kling",
+   "inputs": [
+    "text"
+   ],
+   "kinds": [
+    "video"
+   ]
+  },
+  {
+   "id": "kling/kling-4.0",
+   "name": "Kling 4.0",
+   "provider": "kling",
+   "inputs": [
+    "text",
+    "image",
+    "video"
+   ],
+   "kinds": [
+    "video"
+   ]
+  },
+  {
+   "id": "kling/kling-image-4.0",
+   "name": "Kling Image 4.0",
+   "provider": "kling",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "kling/kling-image-o1",
+   "name": "Kling Image O1",
+   "provider": "kling",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "kling/kling-long-image-4.0",
+   "name": "Kling Long Image 4.0",
+   "provider": "kling",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "kling/kling-v2-5-turbo",
+   "name": "Kling V2.5 Turbo",
+   "provider": "kling",
+   "inputs": [
+    "image",
+    "text"
+   ],
+   "kinds": [
+    "video"
+   ]
+  },
+  {
+   "id": "kling/kling-v2-6",
+   "name": "Kling V2.6",
+   "provider": "kling",
+   "inputs": [
+    "image",
+    "text"
+   ],
+   "kinds": [
+    "video"
+   ]
+  },
+  {
+   "id": "kling/kling-v3",
+   "name": "Kling V3",
+   "provider": "kling",
+   "inputs": [
+    "image",
+    "text"
+   ],
+   "kinds": [
+    "video"
+   ]
+  },
+  {
+   "id": "kling/kling-v3-omni",
+   "name": "Kling V3 Omni",
+   "provider": "kling",
+   "inputs": [
+    "text",
+    "image",
+    "video"
+   ],
+   "kinds": [
+    "video"
+   ]
+  },
+  {
+   "id": "kling/kling-video-o1",
+   "name": "Kling Video O1",
+   "provider": "kling",
+   "inputs": [
+    "text",
+    "image",
+    "video"
+   ],
+   "kinds": [
+    "video"
+   ]
+  },
+  {
+   "id": "krea/krea-2",
+   "name": "Krea 2",
+   "provider": "krea",
+   "inputs": [
+    "text"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "krea/krea-2-large",
+   "name": "Krea 2 Large",
+   "provider": "krea",
+   "inputs": [
+    "text"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "krea/krea-2-medium",
+   "name": "Krea 2 Medium",
+   "provider": "krea",
+   "inputs": [
+    "text"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "krea/krea-2-medium-turbo",
+   "name": "Krea 2 Medium Turbo",
+   "provider": "krea",
+   "inputs": [
+    "text"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "krea/krea-3",
+   "name": "Krea 3",
+   "provider": "krea",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "veed/lipsync-2.0",
+   "name": "Lipsync 2.0",
+   "provider": "veed",
+   "inputs": [
+    "video",
+    "audio"
+   ],
+   "kinds": [
+    "audio",
+    "video"
+   ]
+  },
+  {
+   "id": "ltx/ltx-2-5-fast",
+   "name": "LTX 2.5 Fast",
+   "provider": "ltxv",
+   "inputs": [
+    "text"
+   ],
+   "kinds": [
+    "audio",
+    "video"
+   ]
+  },
+  {
+   "id": "ltx/ltx-2-5-pro",
+   "name": "LTX 2.5 Pro",
+   "provider": "ltxv",
+   "inputs": [
+    "text"
+   ],
+   "kinds": [
+    "audio",
+    "video"
+   ]
+  },
+  {
+   "id": "ltx/ltx-video-alpha-gen",
+   "name": "LTX Video Alpha Gen",
+   "provider": "ltxv",
+   "inputs": [
+    "video"
+   ],
+   "kinds": [
+    "video"
+   ]
+  },
+  {
+   "id": "ltx/ltx-video-to-video-hdr",
+   "name": "LTX Video To Video Hdr",
+   "provider": "ltxv",
+   "inputs": [
+    "video"
+   ],
+   "kinds": [
+    "video"
+   ]
+  },
+  {
+   "id": "ltx/ltx-video-to-video-reframe",
+   "name": "LTX Video To Video Reframe",
+   "provider": "ltxv",
+   "inputs": [
+    "video"
+   ],
+   "kinds": [
+    "video"
+   ]
+  },
+  {
+   "id": "ltx/ltx-video-upscale",
+   "name": "LTX Video Upscale",
+   "provider": "ltxv",
+   "inputs": [
+    "video"
+   ],
+   "kinds": [
+    "audio",
+    "video"
+   ]
+  },
+  {
+   "id": "minimax/minimax-h3",
+   "name": "MiniMax H3",
+   "provider": "minimax",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "audio",
+    "video"
+   ]
+  },
+  {
+   "id": "minimax/minimax-h3-image",
+   "name": "MiniMax H3 Image",
+   "provider": "minimax",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "minimax/minimax-h3-image-highspeed",
+   "name": "MiniMax H3 Image Highspeed",
+   "provider": "minimax",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "vertexai/gemini-3.1-flash-image",
+   "name": "Nano Banana 2",
+   "provider": "gemini",
+   "inputs": [
+    "text",
+    "image",
+    "video"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "vertexai/gemini-3.1-flash-lite-image",
+   "name": "Nano Banana 2 Lite",
+   "provider": "gemini",
+   "inputs": [
+    "text",
+    "image",
+    "video"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "vertexai/gemini-3-pro-image",
+   "name": "Nano Banana Pro",
+   "provider": "gemini",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "ideogram/p-image-ideogram",
+   "name": "P Image Ideogram",
+   "provider": "ideogram",
+   "inputs": [
+    "text"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "pruna/p-video-2",
+   "name": "P Video 2",
+   "provider": "pruna",
+   "inputs": [
+    "text",
+    "image",
+    "audio"
+   ],
+   "kinds": [
+    "audio",
+    "video"
+   ]
+  },
+  {
+   "id": "fal/patina",
+   "name": "Patina",
+   "provider": "fal",
+   "inputs": [
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "pika/pika-2.5-image-to-video",
+   "name": "Pika 2.5 Image To Video",
+   "provider": "pika",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "video"
+   ]
+  },
+  {
+   "id": "pika/pika-2.5-text-to-video",
+   "name": "Pika 2.5 Text To Video",
+   "provider": "pika",
+   "inputs": [
+    "text"
+   ],
+   "kinds": [
+    "video"
+   ]
+  },
+  {
+   "id": "pika/pika-h3-flex-image-to-video",
+   "name": "Pika H3 Flex Image To Video",
+   "provider": "pika",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "audio",
+    "video"
+   ]
+  },
+  {
+   "id": "pika/pika-h3-flex-reference-to-video",
+   "name": "Pika H3 Flex Reference To Video",
+   "provider": "pika",
+   "inputs": [
+    "text",
+    "image",
+    "video",
+    "audio"
+   ],
+   "kinds": [
+    "audio",
+    "video"
+   ]
+  },
+  {
+   "id": "pika/pika-h3-flex-text-to-video",
+   "name": "Pika H3 Flex Text To Video",
+   "provider": "pika",
+   "inputs": [
+    "text"
+   ],
+   "kinds": [
+    "audio",
+    "video"
+   ]
+  },
+  {
+   "id": "pika/pika-music",
+   "name": "Pika Music",
+   "provider": "pika",
+   "inputs": [
+    "text",
+    "audio"
+   ],
+   "kinds": [
+    "audio"
+   ]
+  },
+  {
+   "id": "pika/pika-sfx",
+   "name": "Pika Sfx",
+   "provider": "pika",
+   "inputs": [
+    "text"
+   ],
+   "kinds": [
+    "audio"
+   ]
+  },
+  {
+   "id": "pika/pika-soundtrack",
+   "name": "Pika Soundtrack",
+   "provider": "pika",
+   "inputs": [
+    "video",
+    "text"
+   ],
+   "kinds": [
+    "audio",
+    "video"
+   ]
+  },
+  {
+   "id": "qwen/qwen-image-3.0",
+   "name": "Qwen Image 3.0",
+   "provider": "qwen",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "qwen/qwen-image-3.0-pro",
+   "name": "Qwen Image 3.0 Pro",
+   "provider": "qwen",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "luma_2/ray-3.2",
+   "name": "Ray 3.2",
+   "provider": "luma",
+   "inputs": [
+    "text",
+    "image",
+    "video"
+   ],
+   "kinds": [
+    "video"
+   ]
+  },
+  {
+   "id": "recraft/recraftv2",
+   "name": "Recraft V2",
+   "provider": "recraft",
+   "inputs": [
+    "text"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "recraft/recraftv3",
+   "name": "Recraft V3",
+   "provider": "recraft",
+   "inputs": [
+    "text"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "recraft/recraftv4",
+   "name": "Recraft V4",
+   "provider": "recraft",
+   "inputs": [
+    "text"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "recraft/recraftv4_pro",
+   "name": "Recraft V4 Pro",
+   "provider": "recraft",
+   "inputs": [
+    "text"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "recraft/recraftv4_styles",
+   "name": "Recraft V4 Styles",
+   "provider": "recraft",
+   "inputs": [
+    "text"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "recraft/recraftv4_styles_pro",
+   "name": "Recraft V4 Styles Pro",
+   "provider": "recraft",
+   "inputs": [
+    "text"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "recraft/recraftv4_styles_pro_vector",
+   "name": "Recraft V4 Styles Pro Vector",
+   "provider": "recraft",
+   "inputs": [
+    "text"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "recraft/recraftv4_styles_vector",
+   "name": "Recraft V4 Styles Vector",
+   "provider": "recraft",
+   "inputs": [
+    "text"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "recraft/recraftv4_1",
+   "name": "Recraft V4.1",
+   "provider": "recraft",
+   "inputs": [
+    "text"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "recraft/recraftv4_1_pro",
+   "name": "Recraft V4.1 Pro",
+   "provider": "recraft",
+   "inputs": [
+    "text"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "recraft/recraftv4_1_pro_vector",
+   "name": "Recraft V4.1 Pro Vector",
+   "provider": "recraft",
+   "inputs": [
+    "text"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "recraft/recraftv4_1_utility",
+   "name": "Recraft V4.1 Utility",
+   "provider": "recraft",
+   "inputs": [
+    "text"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "recraft/recraftv4_1_utility_pro",
+   "name": "Recraft V4.1 Utility Pro",
+   "provider": "recraft",
+   "inputs": [
+    "text"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "recraft/recraftv4_1_utility_pro_vector",
+   "name": "Recraft V4.1 Utility Pro Vector",
+   "provider": "recraft",
+   "inputs": [
+    "text"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "recraft/recraftv4_1_utility_vector",
+   "name": "Recraft V4.1 Utility Vector",
+   "provider": "recraft",
+   "inputs": [
+    "text"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "recraft/recraftv4_1_vector",
+   "name": "Recraft V4.1 Vector",
+   "provider": "recraft",
+   "inputs": [
+    "text"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "stability/sd3.5-flash",
+   "name": "Sd3.5 Flash",
+   "provider": "stability",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "stability/sd3.5-large",
+   "name": "Sd3.5 Large",
+   "provider": "stability",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "stability/sd3.5-large-turbo",
+   "name": "Sd3.5 Large Turbo",
+   "provider": "stability",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "stability/sd3.5-medium",
+   "name": "Sd3.5 Medium",
+   "provider": "stability",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "stability/sdxl-1.0-image-to-image",
+   "name": "Sdxl 1.0 Image To Image",
+   "provider": "stability",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "stability/sdxl-1.0-masking",
+   "name": "Sdxl 1.0 Masking",
+   "provider": "stability",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "stability/sdxl-1.0-text-to-image",
+   "name": "Sdxl 1.0 Text To Image",
+   "provider": "stability",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "byteplus/seed-audio-1.0",
+   "name": "Seed Audio 1.0",
+   "provider": "bytedance",
+   "inputs": [
+    "text"
+   ],
+   "kinds": [
+    "audio"
+   ]
+  },
+  {
+   "id": "byteplus/seed-audio-1.0-multilingual",
+   "name": "Seed Audio 1.0 Multilingual",
+   "provider": "bytedance",
+   "inputs": [
+    "text"
+   ],
+   "kinds": [
+    "audio"
+   ]
+  },
+  {
+   "id": "byteplus/seedance-1-0-pro-250528",
+   "name": "Seedance 1.0 Pro 250528",
+   "provider": "bytedance",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "video"
+   ]
+  },
+  {
+   "id": "byteplus/seedance-1-0-pro-fast-251015",
+   "name": "Seedance 1.0 Pro Fast 251015",
+   "provider": "bytedance",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "video"
+   ]
+  },
+  {
+   "id": "byteplus/seedream-4-0-250828",
+   "name": "Seedream 4.0 250828",
+   "provider": "bytedance",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "byteplus/seedream-4-5-251128",
+   "name": "Seedream 4.5 251128",
+   "provider": "bytedance",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "byteplus/seedream-5-0-260128",
+   "name": "Seedream 5.0 260128",
+   "provider": "bytedance",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "byteplus/seedream-5-0-flash-260915",
+   "name": "Seedream 5.0 Flash 260915",
+   "provider": "bytedance",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "byteplus/seedream-5-0-pro-260628",
+   "name": "Seedream 5.0 Pro 260628",
+   "provider": "bytedance",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "byteplus/seedream-5-5-261028",
+   "name": "Seedream 5.5 261028",
+   "provider": "bytedance",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "wavespeed/seedvr2",
+   "name": "SeedVR2",
+   "provider": "bytedance",
+   "inputs": [
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "heygen/starfish",
+   "name": "Starfish",
+   "provider": "heygen",
+   "inputs": [
+    "text"
+   ],
+   "kinds": [
+    "audio"
+   ]
+  },
+  {
+   "id": "beeble/switchx",
+   "name": "SwitchX",
+   "provider": "beeble",
+   "inputs": [
+    "image",
+    "video",
+    "text"
+   ],
+   "kinds": [
+    "image",
+    "video"
+   ]
+  },
+  {
+   "id": "synclabs/sync-3",
+   "name": "Sync 3",
+   "provider": "synclabs",
+   "inputs": [
+    "video",
+    "image",
+    "audio",
+    "text"
+   ],
+   "kinds": [
+    "video"
+   ]
+  },
+  {
+   "id": "wavespeed/ultimate-image-upscaler",
+   "name": "Ultimate Image Upscaler",
+   "provider": "wavespeed",
+   "inputs": [
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "luma_2/uni-1",
+   "name": "Uni 1",
+   "provider": "luma",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "luma_2/uni-1-max",
+   "name": "Uni 1 Max",
+   "provider": "luma",
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "stability/upscale-conservative",
+   "name": "Upscale Conservative",
+   "provider": "stability",
+   "inputs": [
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "stability/upscale-creative",
+   "name": "Upscale Creative",
+   "provider": "stability",
+   "inputs": [
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "stability/upscale-fast",
+   "name": "Upscale Fast",
+   "provider": "stability",
+   "inputs": [
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "pixverse/v3.5",
+   "name": "V3.5",
+   "provider": "pixverse",
+   "inputs": [
+    "text"
+   ],
+   "kinds": [
+    "video"
+   ]
+  },
+  {
+   "id": "pixverse/v6",
+   "name": "V6",
+   "provider": "pixverse",
+   "inputs": [
+    "text"
+   ],
+   "kinds": [
+    "video"
+   ]
+  },
+  {
+   "id": "pixverse/v6-max",
+   "name": "V6 Max",
+   "provider": "pixverse",
+   "inputs": [
+    "text"
+   ],
+   "kinds": [
+    "video"
+   ]
+  },
+  {
+   "id": "veo/veo-3.1-fast-generate-001",
+   "name": "Veo 3.1 Fast Generate 001",
+   "provider": "veo",
+   "inputs": [
+    "text",
+    "image",
+    "video"
+   ],
+   "kinds": [
+    "audio",
+    "video"
+   ]
+  },
+  {
+   "id": "veo/veo-3.1-generate-001",
+   "name": "Veo 3.1 Generate 001",
+   "provider": "veo",
+   "inputs": [
+    "text",
+    "image",
+    "video"
+   ],
+   "kinds": [
+    "audio",
+    "video"
+   ]
+  },
+  {
+   "id": "veo/veo-3.1-lite-generate-001",
+   "name": "Veo 3.1 Lite Generate 001",
+   "provider": "veo",
+   "inputs": [
+    "text",
+    "image",
+    "video"
+   ],
+   "kinds": [
+    "audio",
+    "video"
+   ]
+  },
+  {
+   "id": "veed/video-background-removal",
+   "name": "Video Background Removal",
+   "provider": "veed",
+   "inputs": [
+    "video"
+   ],
+   "kinds": [
+    "video"
+   ]
+  },
+  {
+   "id": "veed/video-background-removal-fast",
+   "name": "Video Background Removal Fast",
+   "provider": "veed",
+   "inputs": [
+    "video"
+   ],
+   "kinds": [
+    "video"
+   ]
+  },
+  {
+   "id": "veed/video-background-removal-green-screen",
+   "name": "Video Background Removal Green Screen",
+   "provider": "veed",
+   "inputs": [
+    "video"
+   ],
+   "kinds": [
+    "video"
+   ]
+  },
+  {
+   "id": "bria/video-edit-erase",
+   "name": "Video Edit Erase",
+   "provider": "bria",
+   "inputs": [
+    "video"
+   ],
+   "kinds": [
+    "video"
+   ]
+  },
+  {
+   "id": "bria/video-edit-green-screen",
+   "name": "Video Edit Green Screen",
+   "provider": "bria",
+   "inputs": [
+    "video"
+   ],
+   "kinds": [
+    "video"
+   ]
+  },
+  {
+   "id": "bria/video-edit-remove-background",
+   "name": "Video Edit Remove Background",
+   "provider": "bria",
+   "inputs": [
+    "video"
+   ],
+   "kinds": [
+    "video"
+   ]
+  },
+  {
+   "id": "bria/video-edit-replace-background",
+   "name": "Video Edit Replace Background",
+   "provider": "bria",
+   "inputs": [
+    "video",
+    "text"
+   ],
+   "kinds": [
+    "video"
+   ]
+  },
+  {
+   "id": "bfl/video-edit-v1",
+   "name": "Video Edit V1",
+   "provider": "bfl",
+   "inputs": [
+    "video",
+    "text"
+   ],
+   "kinds": [
+    "video"
+   ]
+  },
+  {
+   "id": "kling/videos-avatar-image2video",
+   "name": "Videos Avatar Image 2video",
+   "provider": "kling",
+   "inputs": [
+    "image",
+    "audio"
+   ],
+   "kinds": [
+    "video"
+   ]
+  },
+  {
+   "id": "kling/videos-lip-sync",
+   "name": "Videos Lip Sync",
+   "provider": "kling",
+   "inputs": [
+    "video",
+    "audio"
+   ],
+   "kinds": [
+    "video"
+   ]
+  },
+  {
+   "id": "bfl/vto-v1",
+   "name": "VTO V1",
+   "provider": "bfl",
+   "inputs": [
+    "image"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "wan/wan2.5-i2i-preview",
+   "name": "Wan 2.5 I2I Preview",
+   "provider": "wan",
+   "inputs": [
+    "image",
+    "text"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "wan/wan2.5-i2v-preview",
+   "name": "Wan 2.5 I2V Preview",
+   "provider": "wan",
+   "inputs": [
+    "image",
+    "audio",
+    "text"
+   ],
+   "kinds": [
+    "audio",
+    "video"
+   ]
+  },
+  {
+   "id": "wan/wan2.5-t2i-preview",
+   "name": "Wan 2.5 T2I Preview",
+   "provider": "wan",
+   "inputs": [
+    "text"
+   ],
+   "kinds": [
+    "image"
+   ]
+  },
+  {
+   "id": "wan/wan2.5-t2v-preview",
+   "name": "Wan 2.5 T2V Preview",
+   "provider": "wan",
+   "inputs": [
+    "audio",
+    "text"
+   ],
+   "kinds": [
+    "audio",
+    "video"
+   ]
+  },
+  {
+   "id": "wan/wan2.6-i2v",
+   "name": "Wan 2.6 I2V",
+   "provider": "wan",
+   "inputs": [
+    "image",
+    "audio",
+    "text"
+   ],
+   "kinds": [
+    "audio",
+    "video"
+   ]
+  },
+  {
+   "id": "wan/wan2.6-r2v",
+   "name": "Wan 2.6 R2V",
+   "provider": "wan",
+   "inputs": [
+    "image",
+    "video",
+    "text"
+   ],
+   "kinds": [
+    "audio",
+    "video"
+   ]
+  },
+  {
+   "id": "wan/wan2.6-t2v",
+   "name": "Wan 2.6 T2V",
+   "provider": "wan",
+   "inputs": [
+    "audio",
+    "text"
+   ],
+   "kinds": [
+    "audio",
+    "video"
+   ]
+  },
+  {
+   "id": "wan/wan2.7-i2v",
+   "name": "Wan 2.7 I2V",
+   "provider": "wan",
+   "inputs": [
+    "image",
+    "video",
+    "audio",
+    "text"
+   ],
+   "kinds": [
+    "audio",
+    "video"
+   ]
+  },
+  {
+   "id": "wan/wan2.7-r2v",
+   "name": "Wan 2.7 R2V",
+   "provider": "wan",
+   "inputs": [
+    "image",
+    "video",
+    "text"
+   ],
+   "kinds": [
+    "audio",
+    "video"
+   ]
+  },
+  {
+   "id": "wan/wan2.7-t2v",
+   "name": "Wan 2.7 T2V",
+   "provider": "wan",
+   "inputs": [
+    "text"
+   ],
+   "kinds": [
+    "audio",
+    "video"
+   ]
+  },
+  {
+   "id": "wan/wan2.7-videoedit",
+   "name": "Wan 2.7 Video Edit",
+   "provider": "wan",
+   "inputs": [
+    "video",
+    "image",
+    "text"
+   ],
+   "kinds": [
+    "video"
+   ]
+  },
+  {
+   "id": "wan/wan3.0-video",
+   "name": "Wan 3.0 Video",
+   "provider": "wan",
+   "inputs": [
+    "text",
+    "image",
+    "video",
+    "audio"
+   ],
+   "kinds": [
+    "audio",
+    "video"
+   ]
+  },
+  {
+   "id": "wan/wan3.0-video-prime",
+   "name": "Wan 3.0 Video Prime",
+   "provider": "wan",
+   "inputs": [
+    "text",
+    "image",
+    "video",
+    "audio"
+   ],
+   "kinds": [
+    "audio",
+    "video"
+   ]
+  }
+ ]
+}

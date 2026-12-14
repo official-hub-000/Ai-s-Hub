@@ -757,56 +757,9 @@ class MainActivity : ComponentActivity() {
                                     onDismiss = { showPageOverview = false },
                                     keepScroll = pageOverviewKeepScroll
                                 )
-                                com.aishub.ui.components.FloatingSwitcherWidget(
-                                    currentViewMode = currentViewMode,
-                                    orientation = floatingSwitcherOrientation,
-                                    items = floatingSwitcherItems,
-                                    autoCollapseTimeoutSec = floatingSwitcherAutoCollapseSec,
-                                    savedPosXRatio = floatingSwitcherPosX,
-                                    savedPosYRatio = floatingSwitcherPosY,
-                                    handleIcon = floatingSwitcherHandleIcon,
-                                    scale = floatingSwitcherScale,
-                                    tapOpensOverview = switcherTapOpensOverview,
-                                    onOpenOverview = togglePageOverview,
-                                    // the chat stays composed (moved off-screen) under other screens: use it only when shown
-                                    bottomAreaTopPx = {
-                                        if (currentViewMode == AppViewMode.CHAT) chatBottomAreaTop.value else null
-                                    },
-                                    onNavigateToChat = {
-                                        previousViewMode = currentViewMode
-                                        currentViewMode = AppViewMode.CHAT
-                                    },
-                                    onNavigateToIde = {
-                                        previousViewMode = currentViewMode
-                                        currentViewMode = AppViewMode.IDE
-                                    },
-                                    onNavigateToBrowser = {
-                                        previousViewMode = currentViewMode
-                                        currentViewMode = AppViewMode.BROWSER
-                                    },
-                                    onNavigateToTerminal = openTerminalFromSwitcher,
-                                    onNavigateToNotes = {
-                                        previousViewMode = currentViewMode
-                                        currentViewMode = AppViewMode.NOTES
-                                    },
-                                    onNavigateToFiles = {
-                                        previousViewMode = currentViewMode
-                                        currentViewMode = AppViewMode.FILES
-                                    },
-                                    onNavigateToRun = {
-                                        previousViewMode = currentViewMode
-                                        currentViewMode = AppViewMode.RUN
-                                    },
-                                    onNavigateToPrivateSpace = {
-                                        previousViewMode = currentViewMode
-                                        currentViewMode = AppViewMode.PRIVATE_SPACE
-                                    },
-                                    onNavigateBack = switcherNavigateBack,
-                                    onPositionSaved = { x, y ->
-                                        chatViewModel.saveFloatingSwitcherPosition(x, y)
-                                    },
-                                    onOrientationChange = { chatViewModel.setFloatingSwitcherOrientation(it) }
-                                )
+                                // The collapsed floating switcher pill is gone (the drawer's tool row navigates
+                                // between pages; the floating robot is the default companion). Settings → Appearance
+                                // still holds its options for a possible return.
                                 if (showSwitcherToolsInstall) {
                                     com.aishub.ui.settings.LocalToolsInstallDialog(
                                         authPreferences = chatViewModel.authPreferences,

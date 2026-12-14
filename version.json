@@ -20,9 +20,13 @@
   ],
   "is_critical": false,
   "beta": {
-    "version_code": 148,
-    "version_name": "2.0.5-beta.11",
+    "version_code": 149,
+    "version_name": "2.0.5-beta.12",
     "changelog": [
+      "Offline AI: with Quick replies on, the model no longer thinks first — the reply starts at once. Toggling Quick replies or Thinking restarts the model so the change takes effect",
+      "Rate-limited online models now rest and retry instead of disappearing from the model list, and an uncensored model never silently switches to a guarded one",
+      "Chats know how to build on this phone: with the Android Development toolchain installed, agents build through adev (Flutter, Gradle, React Native in the Ubuntu container) instead of claiming Flutter is not installed",
+      "REA: Ghidra installs from the official NSA release, with a pinned fallback download when GitHub's API rate-limits the phone (setup files v1.1.1)",
       "Home-screen scripts, like Termux:Widget: run your ~/.shortcuts scripts from the Scripts widget, a home-screen icon or \"Ai'sHub script\" in your launcher's widget list (Settings → Home screen). Scripts can stay in ~/scripts through a link, get their own icons from ~/.shortcuts/icons, and work in the Ubuntu chroot too",
       "Scripts can also go in the Ai'sHub icon's long-press menu, and on Android 11+ be Device controls buttons that show when a background script is done",
       "Terminal: change the extra keys above the keyboard (more rows, any keys, a ☰ key for the sessions menu, swipe-up keys, macros) and the CTRL shortcuts for sessions in Settings → Terminal → Extra keys and shortcuts. Your Termux settings can be imported",

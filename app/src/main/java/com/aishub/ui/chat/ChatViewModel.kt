@@ -626,7 +626,8 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         // (not an Antigravity cloud chat: it runs in Google's cloud and cannot read the memory files)
         if (!normal || conv == null || conv.cloudProjectId != null || !com.aishub.data.memory.AgentMemory.wants(conv.agent, chatId, hasEarlier) ||
             // the phone's own small model (Offline AI, Quick replies): no memory text to read through first
-            (isOpenCodeActive && com.aishub.data.offline.OfflineAi.isQuickModel(openCodeBackend.selectedModelId.value))) {
+            // quickChat, not isQuickModel: the first message is sent before the model has started
+            (isOpenCodeActive && com.aishub.data.offline.OfflineAi.quickChat(openCodeBackend.selectedModelId.value))) {
             send(null)
             return
         }
@@ -687,8 +688,9 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     /** Settings → Agents → Global context, hidden in front of the message; a new chat is remembered once it has its id. */
     private fun withGlobalContext(chatId: String?, text: String): String {
         val hasEarlier = messages.value.any { m -> m.role == MessageRole.USER }
-        // the phone's own small model (Offline AI, Quick replies) gets a short context: it reads it all on the CPU first
-        val compact = isOpenCodeActive && com.aishub.data.offline.OfflineAi.isQuickModel(openCodeBackend.selectedModelId.value)
+        // the phone's own small model (Offline AI, Quick replies) gets a short context: it reads it all on the CPU
+        // first. quickChat, not isQuickModel: the first message is sent before the model server is running.
+        val compact = isOpenCodeActive && com.aishub.data.offline.OfflineAi.quickChat(openCodeBackend.selectedModelId.value)
         val (prompt, fingerprint) = com.aishub.data.context.GlobalContext.wrap(chatId, hasEarlier, text, compact)
         if (fingerprint != null && chatId.isNullOrBlank()) {
             viewModelScope.launch {
@@ -1173,6 +1175,8 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             id = id,
             name = fileName,
             path = "",
+            isAudio = mimeType.startsWith("audio/"),
+            isVideo = mimeType.startsWith("video/"),
             localUri = uri.toString(),
             size = fileSize,
             mimeType = mimeType,
@@ -1234,6 +1238,8 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                         id = newAttachmentId(),
                         name = e.name,
                         path = e.path,
+                        isAudio = mime.startsWith("audio/"),
+                        isVideo = mime.startsWith("video/"),
                         size = e.size,
                         mimeType = mime,
                         url = com.aishub.data.files.FileExplorerApi.rawUrl(e.path),
@@ -1294,6 +1300,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             val mimeType = android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: "application/octet-stream"
             val isImg = mimeType.startsWith("image/")
             val isAud = mimeType.startsWith("audio/")
+            val isVid = mimeType.startsWith("video/")
             val b64 = if (file.exists()) {
                 android.util.Base64.encodeToString(file.readBytes(), android.util.Base64.NO_WRAP)
             } else ""
@@ -1304,6 +1311,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                 path = filePath,
                 isImage = isImg,
                 isAudio = isAud,
+                isVideo = isVid,
                 size = file.length(),
                 mimeType = mimeType,
                 base64 = b64.ifBlank { null }

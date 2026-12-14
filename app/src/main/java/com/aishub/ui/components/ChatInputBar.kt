@@ -39,6 +39,7 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ImageNotSupported
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.HeadsetMic
 import androidx.compose.material.icons.rounded.Mic
@@ -1088,6 +1089,13 @@ fun ChatInputBar(
                                             } else if (att.isAudio) {
                                                 Icon(
                                                     imageVector = Icons.Rounded.Mic,
+                                                    contentDescription = null,
+                                                    tint = ClaudeTerracotta,
+                                                    modifier = Modifier.size(20.dp).padding(start = 4.dp)
+                                                )
+                                            } else if (att.isVideo || att.mimeType?.startsWith("video/") == true) {
+                                                Icon(
+                                                    imageVector = Icons.Outlined.Movie,
                                                     contentDescription = null,
                                                     tint = ClaudeTerracotta,
                                                     modifier = Modifier.size(20.dp).padding(start = 4.dp)
