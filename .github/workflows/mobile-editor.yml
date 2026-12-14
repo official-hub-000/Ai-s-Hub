@@ -48,7 +48,20 @@ jobs:
 
       - name: Build release APK
         working-directory: mobile-editor
-        run: flutter build apk --release
+        run: |
+          set +e
+          flutter build apk --release 2>&1 | tee "$RUNNER_TEMP/build.txt"
+          code=${PIPESTATUS[0]}
+          if [ "$code" -ne 0 ]; then
+            grep -nE "(^e: |error:|FAILURE:|What went wrong|Execution failed|Caused by:|Could not|A problem occurred|> )" "$RUNNER_TEMP/build.txt" | tail -60 > "$RUNNER_TEMP/berrs.txt" || true
+            if [ ! -s "$RUNNER_TEMP/berrs.txt" ]; then
+              tail -40 "$RUNNER_TEMP/build.txt" > "$RUNNER_TEMP/berrs.txt" || true
+            fi
+            while IFS= read -r line; do
+              printf '::error title=Gradle::%s\n' "$line"
+            done < "$RUNNER_TEMP/berrs.txt"
+          fi
+          exit "$code"
 
       - uses: actions/upload-artifact@v4
         with:
