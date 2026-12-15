@@ -1624,6 +1624,15 @@ class OpenCodeChatBackend(
                 delay(5_000)
                 val id = attachedId ?: break
                 if (!transcript.isTurnActive) break
+                // A compaction whose end event never comes would hold the chat on "Compacting…"
+                // forever: isWaitingOnModel is false while compacting, so the limits below never
+                // see it. Release it after the timeout — the stall flow then errors the turn and
+                // the usual rest-this-model / pick-one-that-works / ask-again takes over.
+                if (transcript.compacting && System.currentTimeMillis() - transcript.compactingSince >= COMPACTION_TIMEOUT_MS) {
+                    diag("watchdog: compaction stuck for ${System.currentTimeMillis() - transcript.compactingSince}ms — releasing")
+                    transcript.releaseStuckCompaction()
+                    emitNow()
+                }
                 val quiet = System.currentTimeMillis() - lastActivityAt
                 if (!transcript.isWaitingOnModel) {
                     if (noticeShown) { transcript.setNotice(null); noticeShown = false; emitNow() }
@@ -1973,6 +1982,8 @@ class OpenCodeChatBackend(
             diag("exec started sid=$sid — watchdog armed")
             startWatchdog()
         }
+        // a compaction can start before execution.started: keep the watchdog on the turn either way
+        if (type == "session.compaction.started") startWatchdog()
         val changed = transcript.apply(type, d)
         if (type == "session.retry.scheduled") {
             // a rate-limited provider names its own delay ("Please try again in 106s"): hold the watchdog's
@@ -2091,6 +2102,8 @@ class OpenCodeChatBackend(
         /** Silence while waiting for the model before the notice shows, and before the turn is stopped. */
         private const val STALL_NOTICE_MS = 20_000L
         private const val STALL_MS = 90_000L
+        /** A compaction that never reports its end (a dead summary request) must not hold the chat hostage. */
+        private const val COMPACTION_TIMEOUT_MS = 180_000L
         /** A provider-scheduled retry (rate limits name their own delay) may extend a turn, at most this long. */
         private const val MAX_RETRY_WAIT_MS = 360_000L
         /** The bridge's hidden agent for a small model on this phone (agy_ide_bridge/pkg/opencode OfflineAgent). */

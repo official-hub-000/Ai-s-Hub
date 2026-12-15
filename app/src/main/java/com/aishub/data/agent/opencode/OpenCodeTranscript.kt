@@ -130,6 +130,9 @@ class OpenCodeTranscript(var sessionId: String = "") {
         private set
     var compacting = false
         private set
+    /** When the current compaction started (0 while not compacting): the age of a stuck compaction. */
+    var compactingSince = 0L
+        private set
     var lastTitle: String? = null
         private set
 
@@ -142,7 +145,14 @@ class OpenCodeTranscript(var sessionId: String = "") {
         isTurnActive = false
         retryNotice = null
         compacting = false
+        compactingSince = 0L
         lastTitle = null
+    }
+
+    /** A compaction whose end event never arrives (a dead summary request): clear the flag so the stall watchdog sees the turn again instead of the chat staying on "Compacting…" forever. */
+    fun releaseStuckCompaction() {
+        compacting = false
+        compactingSince = 0L
     }
 
     val isEmpty get() = messages.isEmpty()
@@ -446,8 +456,14 @@ class OpenCodeTranscript(var sessionId: String = "") {
                 retryNotice = L.agent.openCodeTranscript.theProviderIsBusyRetryRetries(retries, MAX_RETRIES) + if (why.isNotBlank()) ": $why" else ""
                 lastRetryError = why
             }
-            "session.compaction.started" -> compacting = true
-            "session.compaction.ended", "session.compaction.failed" -> compacting = false
+            "session.compaction.started" -> {
+                compacting = true
+                compactingSince = System.currentTimeMillis()
+            }
+            "session.compaction.ended", "session.compaction.failed" -> {
+                compacting = false
+                compactingSince = 0L
+            }
             "session.renamed" -> lastTitle = d.str("title")
             "permission.asked" -> {
                 val id = d.str("id") ?: return false
@@ -519,6 +535,7 @@ class OpenCodeTranscript(var sessionId: String = "") {
         isTurnActive = false
         retryNotice = null
         compacting = false
+        compactingSince = 0L
         for (msg in messages.values) {
             msg.pending = false
             for (p in msg.parts) {
