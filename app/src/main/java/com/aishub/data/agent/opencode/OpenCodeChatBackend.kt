@@ -1615,23 +1615,30 @@ class OpenCodeChatBackend(
      * answer and OpenCode waits forever. After [STALL_NOTICE_MS] of silence the notice says so; after [STALL_MS] the
      * turn is stopped with an error card. Running commands and requests waiting for the user do not count.
      */
+    /** Silent budget for the current compaction:10s, then20/40/80s on retries (a slow model gets more time). */
+    private fun compactionWindowMs(): Long {
+        val attempt = transcript.compactionAttempts.coerceIn(1, 4)
+        return COMPACTION_TIMEOUT_BASE_MS * (1L shl (attempt - 1))
+    }
+
     private fun startWatchdog() {
         if (watchdogJob?.isActive == true) return
         watchdogJob = backendScope.launch(worker) {
             var noticeShown = false
             diag("watchdog armed (offline limit ${OFFLINE_STALL_MS / 60_000}m, online ${STALL_MS / 1000}s)")
             while (isActive && transcript.isTurnActive) {
-                delay(5_000)
+                delay(2_000)
                 val id = attachedId ?: break
                 if (!transcript.isTurnActive) break
                 val quiet = System.currentTimeMillis() - lastActivityAt
                 // A compaction whose end event never comes would hold the chat on "Compacting…"
                 // forever: isWaitingOnModel is false while compacting, so the limits below never
-                // see it. After 30s of silence it is released AND the recovery below runs in the
-                // same tick — error card, hung model rested, another model asked again.
+                // see it. The first stuck compaction is released after ~10s (then 20/40/80s on
+                // retries, so a slow model still gets its chance) AND the recovery below runs in
+                // the same tick — error card, hung model rested, another model asked again.
                 var compactionReleased = false
-                if (transcript.compacting && quiet >= COMPACTION_TIMEOUT_MS) {
-                    diag("watchdog: compaction silent for ${quiet}ms — releasing and recovering now")
+                if (transcript.compacting && quiet >= compactionWindowMs()) {
+                    diag("watchdog: compaction silent for ${quiet}ms (attempt ${transcript.compactionAttempts}) — releasing and recovering now")
                     transcript.releaseStuckCompaction()
                     compactionReleased = true
                     emitNow()
@@ -2104,8 +2111,8 @@ class OpenCodeChatBackend(
         /** Silence while waiting for the model before the notice shows, and before the turn is stopped. */
         private const val STALL_NOTICE_MS = 20_000L
         private const val STALL_MS = 90_000L
-        /** A compaction silent this long is dead (its end event never comes): release it and recover at once. */
-        private const val COMPACTION_TIMEOUT_MS = 30_000L
+        /** A stuck compaction's first window: fails fast (~10s), doubling per attempt up to80s. */
+        private const val COMPACTION_TIMEOUT_BASE_MS = 10_000L
         /** A provider-scheduled retry (rate limits name their own delay) may extend a turn, at most this long. */
         private const val MAX_RETRY_WAIT_MS = 360_000L
         /** The bridge's hidden agent for a small model on this phone (agy_ide_bridge/pkg/opencode OfflineAgent). */

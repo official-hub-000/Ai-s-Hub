@@ -133,6 +133,13 @@ class OpenCodeTranscript(var sessionId: String = "") {
     /** When the current compaction started (0 while not compacting): the age of a stuck compaction. */
     var compactingSince = 0L
         private set
+    /**
+     * Compactions started without reporting an end (reset only by a successful one): the stall
+     * watchdog gives each a longer window — the first one fails fast, a slow model gets more time
+     * on the retries instead of being killed every round.
+     */
+    var compactionAttempts = 0
+        private set
     var lastTitle: String? = null
         private set
 
@@ -146,6 +153,7 @@ class OpenCodeTranscript(var sessionId: String = "") {
         retryNotice = null
         compacting = false
         compactingSince = 0L
+        compactionAttempts = 0
         lastTitle = null
     }
 
@@ -459,10 +467,12 @@ class OpenCodeTranscript(var sessionId: String = "") {
             "session.compaction.started" -> {
                 compacting = true
                 compactingSince = System.currentTimeMillis()
+                compactionAttempts++
             }
             "session.compaction.ended", "session.compaction.failed" -> {
                 compacting = false
                 compactingSince = 0L
+                compactionAttempts = 0
             }
             "session.renamed" -> lastTitle = d.str("title")
             "permission.asked" -> {
