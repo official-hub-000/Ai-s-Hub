@@ -4389,7 +4389,8 @@ private fun TerminalSubScreen(
 
     var fontSizeState by remember { mutableIntStateOf(terminalFontSize) }
     var cursorStyleState by remember { mutableStateOf(terminalCursorStyle) }
-    var bufferSizeState by remember { mutableIntStateOf(terminalBufferSize) }
+    // Clamped to the same50k maximum the manager enforces (old "unlimited" values crashed with OOM).
+    var bufferSizeState by remember { mutableIntStateOf(minOf(terminalBufferSize, 50000)) }
     var themeState by remember { mutableStateOf(terminalTheme) }
     val terminalPrefs = remember(context) { com.aishub.data.preferences.AuthPreferences(context) }
     val sessionPillEnabled by terminalPrefs.terminalSessionPillEnabled
@@ -4671,11 +4672,10 @@ private fun TerminalSubScreen(
                         5000 to "5k",
                         10000 to "10k",
                         20000 to "20k",
-                        50000 to "50k",
-                        100000 to L.settings.dialog.unlimited
+                        50000 to "50k"
                     )
                     buffers.forEach { (buf, label) ->
-                        val isSel = bufferSizeState == buf || (buf == 100000 && bufferSizeState >= 100000)
+                        val isSel = bufferSizeState == buf
                         Surface(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))

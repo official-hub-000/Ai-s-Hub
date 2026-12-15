@@ -1198,7 +1198,22 @@ public final class TerminalView extends View {
         int newRows = Math.max(4, (usableHeight - mRenderer.mFontLineSpacingAndAscent) / mRenderer.mFontLineSpacing);
 
         if (mEmulator == null || (newColumns != mEmulator.mColumns || newRows != mEmulator.mRows)) {
-            mTermSession.updateSize(newColumns, newRows);
+            // A column change makes the emulator rebuild its entire scrollback ring; when the
+            // heap cannot absorb that spike, postpone the resize instead of throwing
+            // OutOfMemoryError during layout (crash report of 2026-12-15, main thread).
+            if (mEmulator != null && newColumns != mEmulator.mColumns
+                    && !com.aishub.data.local.LocalTerminalManager.INSTANCE.tryGainResizeHeadroom(
+                            newColumns,
+                            com.aishub.data.local.LocalTerminalManager.INSTANCE.getCurrentBufferSize() + mEmulator.mRows)) {
+                android.util.Log.w("TerminalView", "Resize to " + newColumns + " columns postponed: heap too tight to rebuild scrollback ring");
+                return;
+            }
+            try {
+                mTermSession.updateSize(newColumns, newRows);
+            } catch (OutOfMemoryError e) {
+                android.util.Log.e("TerminalView", "updateSize ran out of memory; keeping previous size", e);
+                return;
+            }
             mEmulator = mTermSession.getEmulator();
             mClient.onEmulatorSet();
 

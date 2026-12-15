@@ -20,8 +20,8 @@
   ],
   "is_critical": false,
   "beta": {
-    "version_code": 149,
-    "version_name": "2.0.5-beta.12",
+    "version_code": 150,
+    "version_name": "2.0.5-beta.13",
     "changelog": [
       "Offline AI: with Quick replies on, the model no longer thinks first — the reply starts at once. Toggling Quick replies or Thinking restarts the model so the change takes effect",
       "Rate-limited online models now rest and retry instead of disappearing from the model list, and an uncensored model never silently switches to a guarded one",
@@ -34,7 +34,8 @@
       "Fixed the home-screen widgets all turning into the Chats widget after a while",
       "The Scripts widget shows long script names in full when it's narrow",
       "Antigravity cloud agents: fixed attachments (files up to 20 MB) and the chat list",
-      "Fixed a crash on long press in Private Space, and a crash when dragging something onto a page in the browser"
+      "Fixed a crash on long press in Private Space, and a crash when dragging something onto a page in the browser",
+      "Fixed a crash when the terminal ran low on memory while resizing: scrollback is now capped at 50k lines, and a resize that no longer fits is postponed instead of killing the app"
     ]
   }
 }
