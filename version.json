@@ -20,8 +20,8 @@
   ],
   "is_critical": false,
   "beta": {
-    "version_code": 160,
-    "version_name": "2.0.5-beta.23",
+    "version_code": 161,
+    "version_name": "2.0.5-beta.24",
     "changelog": [
       "Offline AI: with Quick replies on, the model no longer thinks first — the reply starts at once. Toggling Quick replies or Thinking restarts the model so the change takes effect",
       "Rate-limited online models now rest and retry instead of disappearing from the model list, and an uncensored model never silently switches to a guarded one",
@@ -44,7 +44,8 @@
       "A model that produces nothing at all now fails over after 30 seconds instead of 90 — error card and automatic switch to another model much sooner",
       "Compaction recovery now sees progress: a summary that is actively streaming is left alone (hard cap 90s), a dead one still dies in ~10s — and the error shows the real seconds, not \"0 s\"",
       "Offline AI fixes: an empty cloud model list no longer blocks sending to a phone model, and offline compaction gets patient windows (a dead local server releases at once, hard cap 15 min)",
-      "A dead offline server no longer rides out a fast retry loop: the first retry of the turn restarts it and resends, instead of climbing attempt counts"
+      "A dead offline server no longer rides out a fast retry loop: the first retry of the turn restarts it and resends, instead of climbing attempt counts",
+      "The Offline AI screen no longer shows a dead model server as Running: a crashed or hung server is caught within seconds, shows the real reason from its log, and the next send restarts it"
     ]
   }
 }

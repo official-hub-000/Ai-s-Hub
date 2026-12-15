@@ -228,6 +228,7 @@ object OfflineAi {
             rescanInstalled()
             refreshTools()
             detectRunning()
+            watchServer()
         }
     }
 
@@ -588,6 +589,39 @@ object OfflineAi {
             _server.value = Server.Running(id, env["OFFLINE_AI_NAME"].orEmpty(), null)
             // started by an older version, with slower options: start it again with the current ones
             if (env["OFFLINE_AI_TUNING"] != TUNING.toString()) _installed.value.firstOrNull { it.id == id }?.let { start(it) }
+        }
+    }
+
+    /**
+     * A server that dies after startup (the system kills it when the phone needs RAM) must not stay
+     * "Running" on the screens while the picker already says "server stopped": pid death is immediate,
+     * a process that stops answering /health needs a couple of misses (a busy llama can be slow).
+     * Failed carries the reason from the log, so the screen shows why and the next send restarts it.
+     */
+    private fun watchServer() {
+        scope.launch {
+            var unhealthy = 0
+            while (true) {
+                delay(5_000)
+                if (_server.value !is Server.Running) { unhealthy = 0; continue }
+                if (pidAlive() == null) {
+                    if (_server.value !is Server.Running) continue
+                    val lines = runCatching { logFile().readLines().takeLast(25) }.getOrDefault(emptyList())
+                    lines.forEach { appendLog(it) }
+                    val reason = (lines.lastOrNull { it.contains("error", true) || it.contains("failed", true) }
+                        ?: lines.lastOrNull().orEmpty()).take(200)
+                    unhealthy = 0
+                    _server.value = Server.Failed("The model server stopped" + (if (reason.isNotBlank()) ": $reason" else ""))
+                    continue
+                }
+                if (healthy()) { unhealthy = 0; continue }
+                unhealthy++
+                if (unhealthy >= 2) {
+                    if (_server.value !is Server.Running) continue
+                    unhealthy = 0
+                    _server.value = Server.Failed("The model server stopped answering")
+                }
+            }
         }
     }
 
