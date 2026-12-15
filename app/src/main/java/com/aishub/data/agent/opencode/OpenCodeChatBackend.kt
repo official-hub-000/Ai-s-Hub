@@ -1624,16 +1624,18 @@ class OpenCodeChatBackend(
                 delay(5_000)
                 val id = attachedId ?: break
                 if (!transcript.isTurnActive) break
+                val quiet = System.currentTimeMillis() - lastActivityAt
                 // A compaction whose end event never comes would hold the chat on "Compacting…"
                 // forever: isWaitingOnModel is false while compacting, so the limits below never
-                // see it. Release it after the timeout — the stall flow then errors the turn and
-                // the usual rest-this-model / pick-one-that-works / ask-again takes over.
-                if (transcript.compacting && System.currentTimeMillis() - transcript.compactingSince >= COMPACTION_TIMEOUT_MS) {
-                    diag("watchdog: compaction stuck for ${System.currentTimeMillis() - transcript.compactingSince}ms — releasing")
+                // see it. After 30s of silence it is released AND the recovery below runs in the
+                // same tick — error card, hung model rested, another model asked again.
+                var compactionReleased = false
+                if (transcript.compacting && quiet >= COMPACTION_TIMEOUT_MS) {
+                    diag("watchdog: compaction silent for ${quiet}ms — releasing and recovering now")
                     transcript.releaseStuckCompaction()
+                    compactionReleased = true
                     emitNow()
                 }
-                val quiet = System.currentTimeMillis() - lastActivityAt
                 if (!transcript.isWaitingOnModel) {
                     if (noticeShown) { transcript.setNotice(null); noticeShown = false; emitNow() }
                     continue
@@ -1668,12 +1670,12 @@ class OpenCodeChatBackend(
                         }
                         break
                     }
-                    quiet >= limit -> {
-                        diag("watchdog LIMIT at ${quiet}ms (offline=$offline)")
+                    compactionReleased || quiet >= limit -> {
+                        diag("watchdog LIMIT at ${quiet}ms (offline=$offline, compactionReleased=$compactionReleased)")
                         transcript.addError(
                             L.agent.openCodeChatBackend.noAnswerFromTheModel,
                             (if (offline) L.agent.openCodeChatBackend.offlineModelDidNotAnswerForMinutes(model, baseLimit / 60_000)
-                            else L.agent.openCodeChatBackend.modelDidNotAnswerForSeconds(model, STALL_MS / 1000)) + "\n\n" + diagTail()
+                            else L.agent.openCodeChatBackend.modelDidNotAnswerForSeconds(model, (if (compactionReleased) quiet else STALL_MS) / 1000)) + "\n\n" + diagTail()
                         )
                         transcript.setNotice(null)
                         emitNow()
@@ -2102,8 +2104,8 @@ class OpenCodeChatBackend(
         /** Silence while waiting for the model before the notice shows, and before the turn is stopped. */
         private const val STALL_NOTICE_MS = 20_000L
         private const val STALL_MS = 90_000L
-        /** A compaction that never reports its end (a dead summary request) must not hold the chat hostage. */
-        private const val COMPACTION_TIMEOUT_MS = 180_000L
+        /** A compaction silent this long is dead (its end event never comes): release it and recover at once. */
+        private const val COMPACTION_TIMEOUT_MS = 30_000L
         /** A provider-scheduled retry (rate limits name their own delay) may extend a turn, at most this long. */
         private const val MAX_RETRY_WAIT_MS = 360_000L
         /** The bridge's hidden agent for a small model on this phone (agy_ide_bridge/pkg/opencode OfflineAgent). */
