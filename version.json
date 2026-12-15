@@ -20,8 +20,8 @@
   ],
   "is_critical": false,
   "beta": {
-    "version_code": 157,
-    "version_name": "2.0.5-beta.20",
+    "version_code": 158,
+    "version_name": "2.0.5-beta.21",
     "changelog": [
       "Offline AI: with Quick replies on, the model no longer thinks first — the reply starts at once. Toggling Quick replies or Thinking restarts the model so the change takes effect",
       "Rate-limited online models now rest and retry instead of disappearing from the model list, and an uncensored model never silently switches to a guarded one",
@@ -41,7 +41,8 @@
       "Fixed chats stuck on \"Compacting the conversation…\": a compaction silent for 30 seconds is released right away and the recovery runs immediately (error card, then another model answers)",
       "Faster stuck-compaction recovery: the first attempt is released after ~10 seconds (checked every 2 seconds), with 20/40/80-second windows on retries so a slow model still gets its chance",
       "The stuck-compaction timer now runs on real time since the compaction started — a slow model streaming its summary can no longer reset it and keep you waiting",
-      "A model that produces nothing at all now fails over after 30 seconds instead of 90 — error card and automatic switch to another model much sooner"
+      "A model that produces nothing at all now fails over after 30 seconds instead of 90 — error card and automatic switch to another model much sooner",
+      "Compaction recovery now sees progress: a summary that is actively streaming is left alone (hard cap 90s), a dead one still dies in ~10s — and the error shows the real seconds, not \"0 s\""
     ]
   }
 }

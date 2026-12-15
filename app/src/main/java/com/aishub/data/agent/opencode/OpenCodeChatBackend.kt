@@ -195,6 +195,8 @@ class OpenCodeChatBackend(
     private var lastActivityAt = 0L
     /** Wall-clock of the first model-output event this turn (0 = the provider produced nothing yet). */
     private var firstOutputAt = 0L
+    /** Wall-clock of the last streaming compaction delta (0 = none yet): proof the summary is alive. */
+    private var lastCompactionDeltaAt = 0L
     /** When a provider-scheduled retry may run (System.currentTimeMillis): a rate-limited provider asks to wait
      * longer than the stall limit ("try again in 106s"), so the watchdog holds its error until that retry can run. */
     @Volatile private var retryResumeAt = 0L
@@ -1643,8 +1645,14 @@ class OpenCodeChatBackend(
                 // tick — error card, hung model rested, another model asked again.
                 var compactionReleased = false
                 val compactionAge = if (transcript.compacting) System.currentTimeMillis() - transcript.compactingSince else 0L
-                if (transcript.compacting && compactionAge >= compactionWindowMs()) {
-                    diag("watchdog: compaction attempt ${transcript.compactionAttempts} age ${compactionAge}ms — releasing and recovering now")
+                // progress-aware: a summary that is actively streaming deltas is ALIVE — each delta
+                // restarts the short window (dead, no deltas yet: the window runs from the start);
+                // the wall-clock age is the hard cap so a slow trickle still cannot hold the chat
+                // forever. The recovery below then runs in the same tick.
+                val sinceCompactionProgress = if (transcript.compacting)
+                    System.currentTimeMillis() - maxOf(transcript.compactingSince, lastCompactionDeltaAt) else 0L
+                if (transcript.compacting && (sinceCompactionProgress >= compactionWindowMs() || compactionAge >= STALL_MS)) {
+                    diag("watchdog: compaction attempt ${transcript.compactionAttempts} age ${compactionAge}ms sinceProgress ${sinceCompactionProgress}ms — releasing and recovering now")
                     transcript.releaseStuckCompaction()
                     compactionReleased = true
                     emitNow()
@@ -1689,7 +1697,7 @@ class OpenCodeChatBackend(
                     }
                     compactionReleased || (firstOutputAt == 0L && quiet >= noTokenLimit) || quiet >= limit -> {
                         val deadForMs = when {
-                            compactionReleased -> quiet
+                            compactionReleased -> compactionAge
                             firstOutputAt == 0L -> NO_FIRST_TOKEN_MS
                             else -> STALL_MS
                         }
@@ -2003,6 +2011,7 @@ class OpenCodeChatBackend(
         // first sign of life from the model itself: a dead request never produces any of these,
         // so a turn with zero output gets a short window instead of the full stall limit
         if (firstOutputAt == 0L && type in MODEL_OUTPUT_EVENTS) firstOutputAt = System.currentTimeMillis()
+        if (type == "session.compaction.delta") lastCompactionDeltaAt = System.currentTimeMillis()
         if (type == "session.execution.started") {
             turnStartedAt = System.nanoTime()
             diagExecSeen = true
