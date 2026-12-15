@@ -193,6 +193,8 @@ class OpenCodeChatBackend(
     // when the open chat's turn last started (System.nanoTime), and when its last event came (System.currentTimeMillis)
     private var turnStartedAt = 0L
     private var lastActivityAt = 0L
+    /** Wall-clock of the first model-output event this turn (0 = the provider produced nothing yet). */
+    private var firstOutputAt = 0L
     /** When a provider-scheduled retry may run (System.currentTimeMillis): a rate-limited provider asks to wait
      * longer than the stall limit ("try again in 106s"), so the watchdog holds its error until that retry can run. */
     @Volatile private var retryResumeAt = 0L
@@ -1117,6 +1119,7 @@ class OpenCodeChatBackend(
             transcript.addLocalPrompt(msgId, text, atts.filter { !it.reference && it !in images }.map { it.name }, images)
             turnStartedAt = System.nanoTime()
             lastActivityAt = System.currentTimeMillis()
+            firstOutputAt = 0L
             startWatchdog()
             emitNow()
             // a model on this phone (Offline AI): started first when it is not running, else OpenCode would wait for
@@ -1661,6 +1664,10 @@ class OpenCodeChatBackend(
                     .takeIf { sinceTurnMs < MAX_RETRY_WAIT_MS } ?: 0L
                 val baseLimit = if (offline) OFFLINE_STALL_MS else STALL_MS
                 val limit = baseLimit + retryHoldMs
+                // no first token at all = the provider accepted the prompt and then went silent (a
+                // dead request never streams anything): a short window instead of the full stall
+                // limit — online only, a model on the phone legitimately reads for minutes first
+                val noTokenLimit = if (!offline) NO_FIRST_TOKEN_MS + retryHoldMs else Long.MAX_VALUE
                 val model = _selectedModelId.value.substringAfter('/').ifBlank { L.agent.openCodeChatBackend.theModel }
                 when {
                     offline && quiet >= STALL_NOTICE_MS && !com.aishub.data.offline.OfflineAi.serverAlive() -> {
@@ -1680,12 +1687,17 @@ class OpenCodeChatBackend(
                         }
                         break
                     }
-                    compactionReleased || quiet >= limit -> {
-                        diag("watchdog LIMIT at ${quiet}ms (offline=$offline, compactionReleased=$compactionReleased)")
+                    compactionReleased || (firstOutputAt == 0L && quiet >= noTokenLimit) || quiet >= limit -> {
+                        val deadForMs = when {
+                            compactionReleased -> quiet
+                            firstOutputAt == 0L -> NO_FIRST_TOKEN_MS
+                            else -> STALL_MS
+                        }
+                        diag("watchdog LIMIT at ${quiet}ms (offline=$offline, compactionReleased=$compactionReleased, noFirstToken=${firstOutputAt == 0L})")
                         transcript.addError(
                             L.agent.openCodeChatBackend.noAnswerFromTheModel,
                             (if (offline) L.agent.openCodeChatBackend.offlineModelDidNotAnswerForMinutes(model, baseLimit / 60_000)
-                            else L.agent.openCodeChatBackend.modelDidNotAnswerForSeconds(model, (if (compactionReleased) quiet else STALL_MS) / 1000)) + "\n\n" + diagTail()
+                            else L.agent.openCodeChatBackend.modelDidNotAnswerForSeconds(model, deadForMs / 1000)) + "\n\n" + diagTail()
                         )
                         transcript.setNotice(null)
                         emitNow()
@@ -1988,9 +2000,13 @@ class OpenCodeChatBackend(
             return
         }
         lastActivityAt = System.currentTimeMillis()
+        // first sign of life from the model itself: a dead request never produces any of these,
+        // so a turn with zero output gets a short window instead of the full stall limit
+        if (firstOutputAt == 0L && type in MODEL_OUTPUT_EVENTS) firstOutputAt = System.currentTimeMillis()
         if (type == "session.execution.started") {
             turnStartedAt = System.nanoTime()
             diagExecSeen = true
+            firstOutputAt = 0L
             diag("exec started sid=$sid — watchdog armed")
             startWatchdog()
         }
@@ -2114,6 +2130,14 @@ class OpenCodeChatBackend(
         /** Silence while waiting for the model before the notice shows, and before the turn is stopped. */
         private const val STALL_NOTICE_MS = 20_000L
         private const val STALL_MS = 90_000L
+        /** No first token at all after this long: the provider is holding a dead request (online only). */
+        private const val NO_FIRST_TOKEN_MS = 30_000L
+        /** Events that prove the model itself is producing something for this turn. */
+        private val MODEL_OUTPUT_EVENTS = setOf(
+            "session.reasoning.started", "session.reasoning.delta",
+            "session.text.started", "session.text.delta",
+            "session.step.started", "session.step.streamed", "session.step.ended",
+        )
         /** A stuck compaction's first window: fails fast (~10s), doubling per attempt up to80s. */
         private const val COMPACTION_TIMEOUT_BASE_MS = 10_000L
         /** A provider-scheduled retry (rate limits name their own delay) may extend a turn, at most this long. */
