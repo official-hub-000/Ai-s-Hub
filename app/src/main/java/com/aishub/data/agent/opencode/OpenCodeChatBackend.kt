@@ -426,7 +426,36 @@ class OpenCodeChatBackend(
                     else -> OpenCodeState.ERROR
                 }
                 _status.value = OpenCodeStatus(error = e.message)
+                if (_state.value == OpenCodeState.OFFLINE) recoverLocalServer()
             }
+    }
+
+    /** The server went away (app crash, install, reboot): bring it back instead of waiting for the user. */
+    private var lastServerRecoverAt = 0L
+    private var lastEmptyHealAt = 0L
+    private fun recoverLocalServer() {
+        val now = System.currentTimeMillis()
+        if (now - lastServerRecoverAt < 30_000) return
+        lastServerRecoverAt = now
+        try {
+            if (com.aishub.data.preferences.AuthPreferences.currentRemoteMode) return
+            if (!com.aishub.data.local.LocalEnvironmentManager.isInstalled(application)) return
+            if (!com.aishub.data.local.LocalServerManager.hasServerScript(application)) return
+            if (!com.aishub.data.agent.AgentPreferences.hasChosenSync(application)) return
+            val serverUp = com.aishub.data.local.LocalServerManager.status.value.let {
+                it is com.aishub.data.local.LocalServerStatus.Running || it is com.aishub.data.local.LocalServerStatus.Starting
+            }
+            if (serverUp) {
+                // the server session runs but the bridge is not answering: a restart starts the bridge again
+                Log.w(TAG, "OpenCode offline while the server is up — restarting the server session")
+                com.aishub.data.local.LocalServerManager.restartServer(application)
+            } else {
+                Log.w(TAG, "OpenCode offline and no server session — starting the server")
+                com.aishub.data.local.LocalServerManager.startServer(application, forceRestart = false)
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "server recovery failed: ${e.message}")
+        }
     }
 
     /** Installs ([action] "install") or updates ("update") OpenCode on the server and follows the job's log. */
@@ -536,6 +565,14 @@ class OpenCodeChatBackend(
                         }.filterValues { it.isNotEmpty() }
                         _allModels.value = list
                         defaultModelId = defaultId
+                        // A truly empty list means no provider is left (the free no-key gateways are
+                        // removed when they fail): put them back so the picker is not stuck on
+                        // "No models". VERSION-1 (never 0) keeps the first-version cleanup off.
+                        if (list.isEmpty() && System.currentTimeMillis() - lastEmptyHealAt > 60_000) {
+                            lastEmptyHealAt = System.currentTimeMillis()
+                            Log.w(TAG, "model list is empty — re-adding the free no-key gateways")
+                            prefs.freeNoKeyVersion = FreeNoKeyProviders.VERSION - 1
+                        }
                         publishModels()
                         addFreeNoKeyOnce()
                     }
@@ -1040,9 +1077,19 @@ class OpenCodeChatBackend(
         val atts = store.attachments.value
         if (content.isBlank() && atts.isEmpty()) return
         val conv = store.currentConversation.value ?: return
-        if (conv.agent != AgentKind.OPENCODE) return
+        if (conv.agent != AgentKind.OPENCODE) {
+            _toasts.tryEmit("This chat is not an OpenCode chat — the message was not sent.")
+            return
+        }
         if (_state.value.isBlocking) {
             _toasts.tryEmit("OpenCode is not available: ${_state.value.label}. Check Settings → OpenCode.")
+            return
+        }
+        // An empty picker means the model list never arrived: reload it and say so instead of
+        // posting into a session with no model, where the reply would stall with no feedback.
+        if (_allModels.value.isEmpty() || _selectedModelId.value.isBlank()) {
+            refreshModels()
+            _toasts.tryEmit("No model is loaded yet — reloading the model list. Try sending again in a few seconds.")
             return
         }
         store.attachments.value = emptyList()

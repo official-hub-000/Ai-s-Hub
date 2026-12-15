@@ -20,8 +20,8 @@
   ],
   "is_critical": false,
   "beta": {
-    "version_code": 151,
-    "version_name": "2.0.5-beta.14",
+    "version_code": 152,
+    "version_name": "2.0.5-beta.15",
     "changelog": [
       "Offline AI: with Quick replies on, the model no longer thinks first — the reply starts at once. Toggling Quick replies or Thinking restarts the model so the change takes effect",
       "Rate-limited online models now rest and retry instead of disappearing from the model list, and an uncensored model never silently switches to a guarded one",
@@ -36,7 +36,8 @@
       "Antigravity cloud agents: fixed attachments (files up to 20 MB) and the chat list",
       "Fixed a crash on long press in Private Space, and a crash when dragging something onto a page in the browser",
       "Fixed a crash when the terminal ran low on memory while resizing: scrollback is now capped at 50k lines, and a resize that no longer fits is postponed instead of killing the app",
-      "Free-model chats: <execute> commands show as a proper tool block again instead of raw text, the Terminal icon is back in the chat header for existing installs, and OpenCode reloads its model list after a crash instead of staying on No models"
+      "Free-model chats: <execute> commands show as a proper tool block again instead of raw text, the Terminal icon is back in the chat header for existing installs, and OpenCode reloads its model list after a crash instead of staying on No models",
+      "Chats that could not reply now say why: the app restarts the server by itself when it went offline after a crash, puts missing free gateways back, reloads the model list on send, and a send with no model shows a message instead of doing nothing"
     ]
   }
 }
