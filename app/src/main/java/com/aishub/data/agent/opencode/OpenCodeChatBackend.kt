@@ -1688,7 +1688,12 @@ class OpenCodeChatBackend(
                 val noTokenLimit = if (!offline) NO_FIRST_TOKEN_MS + retryHoldMs else Long.MAX_VALUE
                 val model = _selectedModelId.value.substringAfter('/').ifBlank { L.agent.openCodeChatBackend.theModel }
                 when {
-                    offline && quiet >= STALL_NOTICE_MS && !com.aishub.data.offline.OfflineAi.serverAlive() -> {
+                    // retry events refresh lastActivityAt, so a fast retry loop against a DEAD local
+                    // server starves the quiet-based restart (the "retrying almost 10 times" log): the
+                    // first retry of this turn against a dead server restarts it instead. Before
+                    // execution.started the counters are from the previous turn — quiet keeps those out.
+                    offline && (quiet >= STALL_NOTICE_MS || (diagExecSeen && transcript.retries > 0)) &&
+                        !com.aishub.data.offline.OfflineAi.serverAlive() -> {
                         diag("watchdog: offline server DEAD at ${quiet}ms quiet — restart+resend (autoSwitch=$autoSwitches)")
                         // Android closed the model to free memory: start it again and ask the same question once
                         // more (counted like an automatic model switch, a few max) instead of leaving the chat dead
