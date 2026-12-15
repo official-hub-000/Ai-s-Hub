@@ -1091,7 +1091,10 @@ class OpenCodeChatBackend(
         }
         // An empty picker means the model list never arrived: reload it and say so instead of
         // posting into a session with no model, where the reply would stall with no feedback.
-        if (_allModels.value.isEmpty() || _selectedModelId.value.isBlank()) {
+        // a model on this phone never needs the cloud picker: an empty or failed model list must
+        // not block sending to Offline AI (it is chosen and served locally)
+        if (!com.aishub.data.offline.OfflineAi.isOfflineModel(_selectedModelId.value) &&
+            (_allModels.value.isEmpty() || _selectedModelId.value.isBlank())) {
             refreshModels()
             _toasts.tryEmit("No model is loaded yet — reloading the model list. Try sending again in a few seconds.")
             return
@@ -1648,11 +1651,18 @@ class OpenCodeChatBackend(
                 // progress-aware: a summary that is actively streaming deltas is ALIVE — each delta
                 // restarts the short window (dead, no deltas yet: the window runs from the start);
                 // the wall-clock age is the hard cap so a slow trickle still cannot hold the chat
-                // forever. The recovery below then runs in the same tick.
+                // forever. A model on this phone gets the patient windows: local CPU work always
+                // finishes, so only a DEAD local server releases early (then the offline restart
+                // branch below takes over in the same tick); the hard cap stays OFFLINE_STALL_MS.
                 val sinceCompactionProgress = if (transcript.compacting)
                     System.currentTimeMillis() - maxOf(transcript.compactingSince, lastCompactionDeltaAt) else 0L
-                if (transcript.compacting && (sinceCompactionProgress >= compactionWindowMs() || compactionAge >= STALL_MS)) {
-                    diag("watchdog: compaction attempt ${transcript.compactionAttempts} age ${compactionAge}ms sinceProgress ${sinceCompactionProgress}ms — releasing and recovering now")
+                val offlineCompact = com.aishub.data.offline.OfflineAi.isOfflineModel(_selectedModelId.value)
+                val compactStuck = if (offlineCompact)
+                    (!com.aishub.data.offline.OfflineAi.serverAlive() && quiet >= STALL_NOTICE_MS) || compactionAge >= OFFLINE_STALL_MS
+                else
+                    sinceCompactionProgress >= compactionWindowMs() || compactionAge >= STALL_MS
+                if (transcript.compacting && compactStuck) {
+                    diag("watchdog: compaction attempt ${transcript.compactionAttempts} age ${compactionAge}ms sinceProgress ${sinceCompactionProgress}ms offline=$offlineCompact — releasing and recovering now")
                     transcript.releaseStuckCompaction()
                     compactionReleased = true
                     emitNow()
