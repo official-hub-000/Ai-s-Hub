@@ -324,6 +324,9 @@ class OpenCodeChatBackend(
                 refreshSessions()
                 delay(if (_state.value == OpenCodeState.READY) 60_000 else 15_000)
                 if (_state.value != OpenCodeState.READY) refreshStatus()
+                // The first refreshModels() can run while the server is still booting (right
+                // after a crash): without this retry the picker stays on "No models" forever.
+                if (_state.value == OpenCodeState.READY && _allModels.value.isEmpty()) refreshModels()
             }
         }
         eventsJob = backendScope.launch(worker) {
