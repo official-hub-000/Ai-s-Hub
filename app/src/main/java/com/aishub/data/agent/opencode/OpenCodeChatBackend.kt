@@ -1633,12 +1633,15 @@ class OpenCodeChatBackend(
                 val quiet = System.currentTimeMillis() - lastActivityAt
                 // A compaction whose end event never comes would hold the chat on "Compacting…"
                 // forever: isWaitingOnModel is false while compacting, so the limits below never
-                // see it. The first stuck compaction is released after ~10s (then 20/40/80s on
-                // retries, so a slow model still gets its chance) AND the recovery below runs in
-                // the same tick — error card, hung model rested, another model asked again.
+                // see it. The window is WALL-CLOCK since compaction start (NOT silence): a slow
+                // summary keeps streaming events, which reset any quiet-based timer — that is
+                // exactly how a4-minute trickle escaped the previous build. First attempt is
+                // released after ~10s (then 20/40/80s), and the recovery below runs in the same
+                // tick — error card, hung model rested, another model asked again.
                 var compactionReleased = false
-                if (transcript.compacting && quiet >= compactionWindowMs()) {
-                    diag("watchdog: compaction silent for ${quiet}ms (attempt ${transcript.compactionAttempts}) — releasing and recovering now")
+                val compactionAge = if (transcript.compacting) System.currentTimeMillis() - transcript.compactingSince else 0L
+                if (transcript.compacting && compactionAge >= compactionWindowMs()) {
+                    diag("watchdog: compaction attempt ${transcript.compactionAttempts} age ${compactionAge}ms — releasing and recovering now")
                     transcript.releaseStuckCompaction()
                     compactionReleased = true
                     emitNow()
