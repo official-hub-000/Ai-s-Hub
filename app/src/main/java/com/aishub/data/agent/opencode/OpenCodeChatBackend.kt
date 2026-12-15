@@ -1342,11 +1342,15 @@ class OpenCodeChatBackend(
     }
 
     /** Stops a chat's turn, open or not. */
-    suspend fun interrupt(id: String): Result<Unit> = client.post("/session/$id/interrupt").map { }
+    suspend fun interrupt(id: String): Result<Unit> {
+        transcript.noteAppInterrupt()
+        return client.post("/session/$id/interrupt").map { }
+    }
 
     override fun stopStreaming() {
         val id = store.currentConversation.value?.takeIf { it.agent == AgentKind.OPENCODE }?.id ?: return
         backendScope.launch {
+            transcript.noteAppInterrupt()
             client.post("/session/$id/interrupt").onFailure { _toasts.tryEmit("Could not stop: ${it.message}") }
         }
     }

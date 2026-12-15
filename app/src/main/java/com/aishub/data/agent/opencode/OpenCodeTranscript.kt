@@ -369,6 +369,9 @@ class OpenCodeTranscript(var sessionId: String = "") {
             "session.execution.interrupted" -> endTurn(null)
             "session.execution.failed" -> {
                 val err = d.o("error") ?: lastStepError
+                // our own interrupt surfaces as a failed execution with an "interrupted" error: no card
+                // and no auto-recovery — the branch that interrupted is already recovering
+                if (err != null && isAppInterruption(err)) { endTurn(null); return true }
                 endTurn(d.o("error"))
                 // live only (not a stored chat being loaded): the backend may switch to a model that works and ask again
                 err?.let { onTurnFailed?.invoke(it) }
@@ -403,9 +406,12 @@ class OpenCodeTranscript(var sessionId: String = "") {
                 msg.parts.forEach { it.streaming = false }
             }
             "session.step.failed" -> {
-                d.o("error")?.let { lastStepError = it }
+                val err = d.o("error")
+                // our own interrupt: the step dies with "interrupted" — the chat already explains it
+                val swallow = err != null && isAppInterruption(err)
+                if (err != null && !swallow) lastStepError = err
                 val msg = messages[d.str("assistantMessageID")] ?: return false
-                d.o("error")?.let { setError(msg, it) }
+                if (err != null && !swallow) setError(msg, err)
                 msg.parts.forEach { it.streaming = false }
             }
             "session.text.started", "session.text.delta", "session.text.ended",
@@ -598,6 +604,16 @@ class OpenCodeTranscript(var sessionId: String = "") {
 
     /** The error of the last failed step of the turn running now (the turn's own failure may come without one). */
     private var lastStepError: JsonObject? = null
+    /** Set when the app itself interrupts the turn (watchdog recovery, Stop): a step that then fails
+     *  with an "interrupted" error is our own doing — the chat already says why, so it is not shown
+     *  again and does not start a second recovery on top of the one already running. */
+    private var appInterruptedUntil = 0L
+    fun noteAppInterrupt() { appInterruptedUntil = System.currentTimeMillis() + 8_000L }
+    private fun isAppInterruption(err: JsonObject): Boolean =
+        System.currentTimeMillis() < appInterruptedUntil && run {
+            val m = err.str("message").orEmpty() + " " + err.str("type").orEmpty()
+            m.contains("interrupt", true) || m.contains("abort", true)
+        }
 
     /** Called when a live turn failed, with its error (not when a stored chat with an error is loaded). */
     var onTurnFailed: ((JsonObject) -> Unit)? = null
