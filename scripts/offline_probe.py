@@ -187,6 +187,12 @@ def offline():
                                   "Answer in the user's language, briefly and clearly. Here you can not open files, run commands or browse the web; "
                                   "when asked to, say so and suggest turning off Quick replies in Settings → Offline AI, or using an online model.",
                         "permissions": [{"action": "*", "resource": "*", "effect": "deny"}]},
+            # as agy_ide_bridge/pkg/opencode/providers.go bridgeAgents writes it: the app's no-tools chat agent
+            "chat": {"description": "Chat without tools, for a model that can not use them", "mode": "primary", "hidden": True,
+                     "system": "You are a helpful assistant in Ai'sHub, an AI app on the user's phone. Answer in the user's language, "
+                               "clearly and accurately. In this chat you have no tools: you can not open files, run commands or browse the web; "
+                               "when asked to, say so and suggest picking a model that supports tools.",
+                     "permissions": [{"action": "*", "resource": "*", "effect": "deny"}]},
             "title": {"disabled": True},
         },
     }
