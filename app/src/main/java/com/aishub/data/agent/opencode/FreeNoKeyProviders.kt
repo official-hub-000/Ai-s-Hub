@@ -145,7 +145,7 @@ object FreeNoKeyProviders {
         preferred = "koboldcpp/Qwen3.5-35B-A3B-heretic-v2",
         fixedKey = "0000000000",
         noToolsAll = true,
-        maxOutput = 8_192L
+        maxOutput = 4_096L
     )
 
     /**
