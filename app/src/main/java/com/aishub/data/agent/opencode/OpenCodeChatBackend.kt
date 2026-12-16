@@ -1627,7 +1627,9 @@ class OpenCodeChatBackend(
      * answer and OpenCode waits forever. After [STALL_NOTICE_MS] of silence the notice says so; after [STALL_MS] the
      * turn is stopped with an error card. Running commands and requests waiting for the user do not count.
      */
-    /** Silent budget for the current compaction:10s, then20/40/80s on retries (a slow model gets more time). */
+    /** No-delta budget for the current compaction:30s — the same first-token patience as a reply (the summary
+     *  prompt is as big as the chat, so a slow provider can legitimately take that long before its first delta)
+     *  — then60/120/240s on retries; the90s wall-clock cap still bounds every attempt. */
     private fun compactionWindowMs(): Long {
         val attempt = transcript.compactionAttempts.coerceIn(1, 4)
         return COMPACTION_TIMEOUT_BASE_MS * (1L shl (attempt - 1))
@@ -1648,7 +1650,8 @@ class OpenCodeChatBackend(
                 // see it. The window is WALL-CLOCK since compaction start (NOT silence): a slow
                 // summary keeps streaming events, which reset any quiet-based timer — that is
                 // exactly how a4-minute trickle escaped the previous build. First attempt is
-                // released after ~10s (then 20/40/80s), and the recovery below runs in the same
+                // released after ~30s with no deltas (then 60/120/240s — a reply gets the same
+                // first-token patience), and the recovery below runs in the same
                 // tick — error card, hung model rested, another model asked again.
                 var compactionReleased = false
                 val compactionAge = if (transcript.compacting) System.currentTimeMillis() - transcript.compactingSince else 0L
@@ -1718,6 +1721,11 @@ class OpenCodeChatBackend(
                         break
                     }
                     compactionReleased || (firstOutputAt == 0L && quiet >= noTokenLimit) || quiet >= limit -> {
+                        // a compression release AFTER the model already answered this prompt: the reply is on
+                        // screen — a slow summary must not paint a "no answer" card or rest a model that is
+                        // clearly working. The turn continues; if it is truly wedged the quiet limits above
+                        // (bounded by STALL_MS) still end it with the honest message below.
+                        if (compactionReleased && firstOutputAt != 0L) { emitNow(); continue }
                         val deadForMs = when {
                             compactionReleased -> compactionAge
                             firstOutputAt == 0L && !hordeQueued -> NO_FIRST_TOKEN_MS
@@ -2170,7 +2178,7 @@ class OpenCodeChatBackend(
             "session.step.started", "session.step.streamed", "session.step.ended",
         )
         /** A stuck compaction's first window: fails fast (~10s), doubling per attempt up to80s. */
-        private const val COMPACTION_TIMEOUT_BASE_MS = 10_000L
+        private const val COMPACTION_TIMEOUT_BASE_MS = 30_000L
         /** A provider-scheduled retry (rate limits name their own delay) may extend a turn, at most this long. */
         private const val MAX_RETRY_WAIT_MS = 360_000L
         /** The bridge's hidden agent for a small model on this phone (agy_ide_bridge/pkg/opencode OfflineAgent). */

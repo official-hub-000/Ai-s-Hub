@@ -176,11 +176,12 @@ func (m *Manager) writeConfig() error {
 		providers["lmstudio"] = map[string]interface{}{"settings": map[string]interface{}{"baseURL": ""}}
 	}
 	cfg := map[string]interface{}{"$schema": "https://opencode.ai/config.json", "providers": providers, "agents": bridgeAgents(list)}
-	// Compaction keeps the last ~7k tokens of turns VERBATIM, so a compressed chat does not lose the search it
-	// just ran and restart from scratch (the "same command again" loop on small-context free models). Tool
-	// output is capped well below OpenCode's 50KB default: one find over app storage could eat a third of a
-	// 32k window; the full output is still saved to disk with a pointer in the tool result.
-	cfg["compaction"] = map[string]interface{}{"auto": true, "keep": map[string]interface{}{"tokens": 7000}}
+	// Compaction keeps the last ~4k tokens of turns VERBATIM, so a compressed chat does not lose the search it
+	// just ran and restart from scratch (the "same command again" loop on small-context free models) — sized to
+	// fit one capped tool result, so compression does not leave the context already back at the threshold.
+	// Tool output is capped well below OpenCode's 50KB default: one find over app storage could eat a third of
+	// a 32k window; the full output is still saved to disk with a pointer in the tool result.
+	cfg["compaction"] = map[string]interface{}{"auto": true, "keep": map[string]interface{}{"tokens": 4000}}
 	cfg["tool_output"] = map[string]interface{}{"max_lines": 600, "max_bytes": 16384}
 	if !lmstudioTaken {
 		cfg["disabled_providers"] = []string{"lmstudio"}

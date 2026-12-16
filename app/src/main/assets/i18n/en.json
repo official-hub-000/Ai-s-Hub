@@ -8714,7 +8714,9 @@
     "x11.desktopManager.anotherPackageOperationIsRunningAnd": "Another package operation is running and holds apt's lock. Wait for it to finish (or close that terminal), then try again.",
     "rea.manager.ghidraDecompiler": "Ghidra decompiler",
     "rea.manager.ghidraHeadlessPseudoCForAny": "Ghidra headless: pseudo-C decompiling of any binary (REA's decompiler engine)",
-    "opencode.model.freeWorking": "Free & working"
+    "opencode.model.freeWorking": "Free & working",
+    "agent.openCodeChatBackend.contextCompressionStalled": "Context compression stalled",
+    "agent.openCodeChatBackend.opencodesContextCompressionProduced": "OpenCode's context compression produced nothing for {seconds} s, so the turn was stopped. Your reply so far is above — send your message again to continue."
   },
   "notes": {
     "settings.language.aiOff": "Segmented button: the agent picks its reply language",
