@@ -369,9 +369,10 @@ class OpenCodeTranscript(var sessionId: String = "") {
             "session.execution.interrupted" -> endTurn(null)
             "session.execution.failed" -> {
                 val err = d.o("error") ?: lastStepError
-                // our own interrupt surfaces as a failed execution with an "interrupted" error: no card
-                // and no auto-recovery — the branch that interrupted is already recovering
-                if (err != null && isAppInterruption(err)) { endTurn(null); return true }
+                // our own interrupt surfaces as a failed execution with an "interrupted" error, and OpenCode's
+                // compaction can fail its summary-template check: neither gets a card or an auto-recovery — the
+                // first is already recovering, the second is an internal hiccup whose reply is on screen
+                if (err != null && (isAppInterruption(err) || isCompactionFormatMiss(err))) { endTurn(null); return true }
                 endTurn(d.o("error"))
                 // live only (not a stored chat being loaded): the backend may switch to a model that works and ask again
                 err?.let { onTurnFailed?.invoke(it) }
@@ -407,8 +408,8 @@ class OpenCodeTranscript(var sessionId: String = "") {
             }
             "session.step.failed" -> {
                 val err = d.o("error")
-                // our own interrupt: the step dies with "interrupted" — the chat already explains it
-                val swallow = err != null && isAppInterruption(err)
+                // our own interrupt ("interrupted") and OpenCode's compaction format miss: the chat needs neither
+                val swallow = err != null && (isAppInterruption(err) || isCompactionFormatMiss(err))
                 if (err != null && !swallow) lastStepError = err
                 val msg = messages[d.str("assistantMessageID")] ?: return false
                 if (err != null && !swallow) setError(msg, err)
@@ -590,6 +591,8 @@ class OpenCodeTranscript(var sessionId: String = "") {
     }
 
     private fun setError(msg: Msg, err: JsonObject) {
+        // OpenCode's compaction summary template miss: an internal hiccup — no red card on the model's reply
+        if (isCompactionFormatMiss(err)) return
         msg.errorTitle = errorTitle(err)
         msg.error = err.str("message") ?: err.toString()
         // OpenCode Zen's free limit counts all its free models together: say so, and what does work now
@@ -614,6 +617,14 @@ class OpenCodeTranscript(var sessionId: String = "") {
             val m = err.str("message").orEmpty() + " " + err.str("type").orEmpty()
             m.contains("interrupt", true) || m.contains("abort", true)
         }
+
+    /** OpenCode's internal compaction asked the model for its summary format and did not get it (a small model
+     *  can miss the template): an internal hiccup, never the chat's failure — the reply on screen is fine, so
+     *  nothing is painted, no model switches away, and OpenCode tries the compaction again later. */
+    private fun isCompactionFormatMiss(err: JsonObject): Boolean {
+        val m = (err.str("message").orEmpty() + " " + err.str("type").orEmpty()).lowercase()
+        return m.contains("compaction summary") || m.contains("required template")
+    }
 
     /** Called when a live turn failed, with its error (not when a stored chat with an error is loaded). */
     var onTurnFailed: ((JsonObject) -> Unit)? = null

@@ -223,10 +223,10 @@ When a request has more than one reading, take the most helpful one and answer. 
 // install the documented way, continue.
 const environmentInstructions = `# This phone's shell (Ai'sHub)
 
-In chats with shell access (the Build agent), the terminal is Termux on Android. Build tools are NOT preinstalled: apktool, apksigner, zipalign, jadx, gradle, ghidra (the apkmod helper comes with the store's Apktool). When a task needs one that is missing:
-1. Confirm with "command -v <tool>".
-2. Tell the user which tool is missing and ask once to install it, then continue the task — never stall or give up over a missing tool.
-3. The documented installs: "pkg install <tool>" in Termux, "apt-get install <tool>" in the Ubuntu container/chroot (root), one tap in Linux App Store (Android modding → Apktool also adds apkmod), and Settings → REA (jadx, apktool, ghidra components).
+In chats with shell access (the Build agent), the terminal is Termux on Android. Tools live in two places:
+1. REA's parts (apktool, jadx, apksigner, ghidra, binwalk, adb …) live in REA's Ubuntu container when Settings → REA shows them installed. They are NOT in the Termux PATH — "command -v apktool" failing does not mean apktool is missing. Reach them with "proot-distro login ubuntu -- <command>" (example: proot-distro login ubuntu -- apktool d app.apk -o out), or better: the REA MCP tools when they are connected in the agent's MCP settings.
+2. Termux-native CLI is installed with "pkg install <tool>" (enable the x11/tur repos first if pkg reports not found); bigger one-taps live in Linux App Store (Android modding → Apktool also adds apkmod).
+Never stall or duplicate-install over a missing tool: say which tool is missing and where you looked, ask the user once, then continue with the path above.
 `
 
 // writeInstructions keeps uncensoredInstructions and environmentInstructions next to opencode.json, rewritten only
