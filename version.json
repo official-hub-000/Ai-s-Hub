@@ -20,8 +20,8 @@
   ],
   "is_critical": false,
   "beta": {
-    "version_code": 166,
-    "version_name": "2.0.5-beta.29",
+    "version_code": 167,
+    "version_name": "2.0.5-beta.30",
     "changelog": [
       "Offline AI: with Quick replies on, the model no longer thinks first — the reply starts at once. Toggling Quick replies or Thinking restarts the model so the change takes effect",
       "Rate-limited online models now rest and retry instead of disappearing from the model list, and an uncensored model never silently switches to a guarded one",
@@ -53,7 +53,8 @@
       "More uncensored models: Inferway and Kitani join as free-key gateways — Qwen4 35B Uncensored/Abliterated and Qwen3.8 27B Uncensored on free accounts with no card (2M tokens/day, 200 requests/day). Make the key on the gateway's page, paste it in Settings > OpenCode > Providers; the app checks it on a real chat.",
       "Free AI 35B (uncensored) now works as a full agent: it gets OpenCode's build harness and its tools — the CI probe has finished its tool chats on every run — so it does the work instead of suggesting it (REA and every other tool included).",
       "A model no longer loses its tools just because its name says 'uncensored': only gateways whose API carries no tool support at all (AI Horde's queue, Inferway, Kitani) stay on the short chat agent, so uncensored models behind your own gateway (OmniRoute) work like every other model.",
-      "OmniRoute starts again: npm blocks a package's install scripts unless they are allow-listed, which left the gateway's binary linked but unrunnable (\"Permission denied\" on every Retry). Install, repair and self-heal now run with exactly the scripts npm asks for, node's execute bit is repaired too, and a start that still dies that way heals itself once before failing."
+      "OmniRoute starts again: npm blocks a package's install scripts unless they are allow-listed, which left the gateway's binary linked but unrunnable (\"Permission denied\" on every Retry). Install, repair and self-heal now run with exactly the scripts npm asks for, node's execute bit is repaired too, and a start that still dies that way heals itself once before failing.",
+      "Every Build chat now knows this phone's tool landscape: when a task needs apktool, apksigner, jadx or friends and they are not installed, the model says which tool is missing, asks once, and installs it the documented way (pkg / apt / Linux App Store / Settings → REA) instead of stalling on 'not found'."
     ]
   }
 }
