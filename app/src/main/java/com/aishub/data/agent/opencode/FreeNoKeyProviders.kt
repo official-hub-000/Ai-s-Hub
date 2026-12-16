@@ -91,14 +91,15 @@ object FreeNoKeyProviders {
     /**
      * APIsFreeLLM (apisfreellm.com): one keyless model, free-ai — an uncensored fine-tune of about 35B parameters,
      * 32K context, answers up to 16K tokens, 10K requests or 10M tokens a day per IP. No Authorization header at
-     * all; it finished a build-agent chat with tools in 9 s (probe run 47688175625).
+     * all; it finished a build-agent chat with tools in 9 s (probe run 47688175625) and does so on every probe run
+     * since — so its model stays on the build agent with its tools, an uncensored model that does the work.
      */
     val APISFREELLM = Preset(
         id = "apisfreellm",
         name = "APIsFreeLLM (no sign-up)",
         baseUrl = "https://api.apisfreellm.com/v1",
         fallback = listOf(
-            OpenCodeCustomModel("free-ai", "Free AI 35B (uncensored)", context_length = 32_000, no_tools = true)
+            OpenCodeCustomModel("free-ai", "Free AI 35B (uncensored)", context_length = 32_000)
         ),
         isFree = { id -> !NOT_CHAT.containsMatchIn(id.lowercase()) },
         preferred = "free-ai"
@@ -178,7 +179,7 @@ object FreeNoKeyProviders {
     val ALL = listOf(KILO, APISFREELLM, AIHORDE, OMNIROUTE)
 
     /** Bumped when [ALL] changes: the app then sets the keyless gateways up again once (adds, refreshes, retires). */
-    const val VERSION = 11
+    const val VERSION = 12
 
     /**
      * Keyless gateways the app added before that do not work in an OpenCode chat: Pollinations' free API takes at most

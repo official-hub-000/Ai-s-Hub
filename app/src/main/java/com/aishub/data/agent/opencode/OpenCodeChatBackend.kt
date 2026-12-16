@@ -246,21 +246,21 @@ class OpenCodeChatBackend(
     private fun isChatOnly(modelId: String): Boolean = modelId in prefs.chatOnlyModels.value
 
     /**
-     * A model of the keyless uncensored gateways ([FreeNoKeyProviders.APISFREELLM], [FreeNoKeyProviders.UNCENSOREDLLM]):
-     * they answer a short chat prompt well but turn OpenCode's full build harness (tools, todo, permissions) into
-     * junk replies like "Done". Always the bridge's short [CHAT_AGENT], never the build agent.
+     * A model that must get the bridge's short [CHAT_AGENT] instead of the build agent: OpenCode says it can not
+     * take tools (AI Horde's whole live list, merged by the gateway — a provider that refuses tools is also
+     * remembered per model in [isChatOnly]), or it sits behind a free gateway whose API can not carry the build
+     * harness however capable the model is: Inferway and Kitani list no tools parameter. APIsFreeLLM's free-ai is
+     * deliberately not here — it finishes build-agent chats with tools in the probe on every run, so it works like
+     * any other model, REA included; and a model that merely SAYS "uncensored" behind the user's own gateway
+     * (OmniRoute) keeps its tools.
      */
     private fun isUncensoredFree(modelId: String): Boolean {
-        // any model OpenCode marks capabilities.tools=false (keyless uncensored gateways, live list merge)
+        // any model OpenCode marks capabilities.tools=false (AI Horde's merge, a provider that refused them)
         val m = _allModels.value.firstOrNull { it.id == modelId }
         if (m?.noTools == true) return true
+        // free gateways whose API has no tool support at all — the short chat prompt only, whatever the model could do
         val pid = providerOf(modelId).lowercase()
-        if (pid.contains("apisfree") || pid.contains("uncensored")) return true
-        val mid = modelId.substringAfterLast('/').lowercase()
-        if (mid == "free-ai" || mid.contains("uncensored") || mid.contains("abliterated")) return true
-        // the picker's display name when the id itself is opaque (a live list rename)
-        val name = m?.displayName?.lowercase() ?: ""
-        return name.contains("uncensored") || name.contains("abliterated") || name.contains("free-ai")
+        return pid.contains("inferway") || pid.contains("kitani")
     }
     private var watchdogJob: Job? = null
     // retries counted for chats that are not open (the open one counts in its transcript)
@@ -1172,8 +1172,8 @@ class OpenCodeChatBackend(
             // chosen one, whose prompt and tool list (~6,400 tokens) the phone would read for minutes before answering
             // a model that can not take tools (its provider refused them before): the bridge's
             // short no-tools agent, since OpenCode sends its tool list to every model.
-            // Keyless uncensored gateways (free-ai, uncensored-llm-*) also get the short chat agent: with OpenCode's
-            // full build prompt and tools they answer with junk ("Done", a tool call as text) instead of the question.
+            // Free gateways that can not carry tools at all (AI Horde's queue caps, Inferway/Kitani's API) also get
+            // the short chat agent; free-ai keeps the build agent — the probe finishes its tool chats every run.
             val agentNow = when {
                 com.aishub.data.offline.OfflineAi.quickChat(offlineModel) -> OFFLINE_AGENT
                 isChatOnly(offlineModel) -> CHAT_AGENT
