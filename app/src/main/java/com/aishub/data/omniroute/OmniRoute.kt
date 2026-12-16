@@ -46,6 +46,12 @@ object OmniRoute {
     const val DASHBOARD_URL = "http://127.0.0.1:$PORT"
     const val PROVIDER_NAME = "OmniRoute (free models)"
     const val PACKAGE = "omniroute"
+    /** Lifecycle scripts npm blocks unless allow-listed — the exact set its own warning prints for this tree. */
+    private const val SCRIPTS = "omniroute,keytar,@parcel/watcher,@swc/core,esbuild"
+    /** Exec bits npm can leave off: the linked bin, its target, and node itself (the bin's shebang). */
+    private fun chmodBins() =
+        "chmod +x \$(command -v $PACKAGE 2>/dev/null) \$(readlink -f \$(command -v $PACKAGE 2>/dev/null) 2>/dev/null) " +
+            "\$(command -v node 2>/dev/null) 2>/dev/null; true"
 
     sealed class State {
         object Checking : State()
@@ -149,9 +155,16 @@ object OmniRoute {
                     }
                 }
                 if (!installed()) {
-                    val cmd = "npm install -g $PACKAGE"
+                    // npm blocks a package's install scripts unless they are allow-listed; without them
+                    // omniroute's tree never builds its native/platform pieces and the binary can not run
+                    var cmd = "npm install -g --allow-scripts=$SCRIPTS $PACKAGE"
                     appendLog("$ $cmd")
-                    val r = sh(cmd, 1500) { l -> if (l.isNotBlank()) appendLog(l) }
+                    var r = sh(cmd, 1500) { l -> if (l.isNotBlank()) appendLog(l) }
+                    if (r.exitCode != 0) {
+                        cmd = "npm install -g $PACKAGE" // an older npm that does not know --allow-scripts
+                        appendLog("$ $cmd")
+                        r = sh(cmd, 1500) { l -> if (l.isNotBlank()) appendLog(l) }
+                    }
                     if (!installed()) throw IOException(L.opencode.providers.omnirouteInstallFailed(r.exitCode))
                     appendLog("✓ OmniRoute")
                 }
@@ -195,22 +208,28 @@ object OmniRoute {
         // every Retry then dies with "env: 'omniroute': Permission denied". Repair the mode first; when the binary
         // is still missing or not runnable, force npm to relink it.
         val bin = sh(
-            "B=\$(command -v $PACKAGE 2>/dev/null || true); " +
+            "N=\$(command -v node 2>/dev/null || true); [ -n \"\$N\" ] && chmod +x \"\$N\" 2>/dev/null; " +
+                "B=\$(command -v $PACKAGE 2>/dev/null || true); " +
                 "if [ -n \"\$B\" ]; then chmod +x \"\$B\" \"\$(readlink -f \"\$B\" 2>/dev/null || true)\" 2>/dev/null; fi; " +
                 "T=\$(readlink -f \"\$B\" 2>/dev/null || true); " +
                 "if [ -n \"\$T\" ] && [ -f \"\$T\" ] && [ -x \"\$T\" ]; then echo BIN_OK; else echo BIN_BAD; fi", 30)
         if (!bin.output.contains("BIN_OK")) {
-            val cmd = "npm install -g --force $PACKAGE"
+            var cmd = "npm install -g --force --allow-scripts=$SCRIPTS $PACKAGE"
             appendLog("$ $cmd")
-            sh(cmd, 1500) { l -> if (l.isNotBlank()) appendLog(l) }
-            sh("chmod +x \$(command -v $PACKAGE 2>/dev/null) " +
-                "\$(readlink -f \$(command -v $PACKAGE 2>/dev/null) 2>/dev/null) 2>/dev/null; true", 20)
+            var r = sh(cmd, 1500) { l -> if (l.isNotBlank()) appendLog(l) }
+            if (r.exitCode != 0) {
+                cmd = "npm install -g --force $PACKAGE"
+                appendLog("$ $cmd")
+                sh(cmd, 1500) { l -> if (l.isNotBlank()) appendLog(l) }
+            }
+            sh(chmodBins(), 20)
         }
         val launch = "cd \"\$HOME\" && nohup env OMNIROUTE_SERVER_HOST=127.0.0.1 $PACKAGE " +
             "> ${q(logFile!!.absolutePath)} 2>&1 < /dev/null & echo \$! > ${q(pidFile!!.absolutePath)}"
         sh(launch, 20)
-        val started = System.currentTimeMillis()
+        var started = System.currentTimeMillis()
         var lastLine = ""
+        var healed = false
         while (true) {
             delay(1000)
             val tail = runCatching { logFile!!.readLines().takeLast(6) }.getOrDefault(emptyList())
@@ -218,9 +237,24 @@ object OmniRoute {
             if (healthy()) break
             if (pidAlive() == null) {
                 val lines = runCatching { logFile!!.readLines().takeLast(25) }.getOrDefault(emptyList())
-                lines.forEach { appendLog(it) }
                 val reason = lines.lastOrNull { it.contains("error", true) || it.contains("failed", true) }
                     ?: lines.lastOrNull().orEmpty()
+                // an existing install can be linked but unrunnable: npm blocked its install scripts, so the
+                // binary never got what it needs and every Retry dies with "env: 'omniroute': Permission
+                // denied". Reinstall once with exactly the scripts npm's warning asks for, chmod, try again.
+                if (!healed && reason.contains("Permission denied", true)) {
+                    healed = true
+                    appendLog("✗ $reason")
+                    val cmd = "npm install -g --force --allow-scripts=$SCRIPTS $PACKAGE"
+                    appendLog("$ $cmd")
+                    sh(cmd, 1500) { l -> if (l.isNotBlank()) appendLog(l) }
+                    sh(chmodBins(), 20)
+                    appendLog("$ launch")
+                    sh(launch, 20)
+                    started = System.currentTimeMillis()
+                    continue
+                }
+                lines.forEach { appendLog(it) }
                 throw IOException(L.opencode.providers.omnirouteStartFailed(reason.take(200)))
             }
             if (System.currentTimeMillis() - started > 90_000) {
