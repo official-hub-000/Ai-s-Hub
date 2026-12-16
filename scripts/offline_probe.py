@@ -291,7 +291,7 @@ def agentfree():
             "aihorde-free": {"name": "AI Horde", "package": "@opencode/ai/providers/openai-compatible",
                              "settings": {"baseURL": "https://oai.aihorde.net/v1", "apiKey": "0000000000"},
                              "models": models([("koboldcpp/Qwen3.5-35B-A3B-heretic-v2", 32768),
-                                               ("koboldcpp/G4-MeroMero-26B-A4B-it-uncensored-heretic", 131072)], tools=False, output=4096)},
+                                               ("koboldcpp/G4-MeroMero-26B-A4B-it-uncensored-heretic", 131072)], tools=False, output=512)},
             "lmstudio": {"settings": {"baseURL": ""}},
         },
         "disabled_providers": ["lmstudio"],
@@ -327,8 +327,11 @@ def agentfree():
             counter[0] += 1
             n = counter[0]
         sid = ("ses_" + f"pr{n:04d}" + "A" * 30)[:31]
-        st, body = http("POST", base + "/session", {"id": sid, "location": {"directory": "/tmp/ws"},
-                                                    "model": {"id": mid, "providerID": provider}}, auth="opencode:pw")
+        sess = {"id": sid, "location": {"directory": "/tmp/ws"}, "model": {"id": mid, "providerID": provider}}
+        # the app chats with Horde through its short no-tools agent: anonymous worker pools cap prompts (~4096)
+        if provider == "aihorde-free":
+            sess["agent"] = "chat"
+        st, body = http("POST", base + "/session", sess, auth="opencode:pw")
         t0 = time.time()
         st2, body2 = http("POST", base + f"/session/{sid}/prompt", {"id": ("msg_" + f"pr{n:04d}" + "A" * 30)[:31], "text": prompt}, auth="opencode:pw")
         outcome, err, text, tools = None, None, "", []

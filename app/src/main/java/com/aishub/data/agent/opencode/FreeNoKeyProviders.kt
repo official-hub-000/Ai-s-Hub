@@ -41,7 +41,7 @@ object FreeNoKeyProviders {
         val fixedKey: String? = null,
         /** Every live-list model goes out without tools: a queue-based gateway answers chat, not tool loops. */
         val noToolsAll: Boolean = false,
-        /** Cap on answer tokens the gateway accepts (AI Horde: max_completion_tokens must be 16..16384). */
+        /** Cap on answer tokens the gateway accepts (AI Horde: anonymous worker pools shift — 512 passes every pool seen). */
         val maxOutput: Long? = null,
         /** The page that makes a free key; null for a keyless gateway. */
         val keyUrl: String? = null,
@@ -145,7 +145,7 @@ object FreeNoKeyProviders {
         preferred = "koboldcpp/Qwen3.5-35B-A3B-heretic-v2",
         fixedKey = "0000000000",
         noToolsAll = true,
-        maxOutput = 4_096L
+        maxOutput = 512L
     )
 
     /**
