@@ -41,6 +41,8 @@ object FreeNoKeyProviders {
         val fixedKey: String? = null,
         /** Every live-list model goes out without tools: a queue-based gateway answers chat, not tool loops. */
         val noToolsAll: Boolean = false,
+        /** Cap on answer tokens the gateway accepts (AI Horde: max_completion_tokens must be 16..16384). */
+        val maxOutput: Long? = null,
         /** The page that makes a free key; null for a keyless gateway. */
         val keyUrl: String? = null,
         /** [baseUrl] holds `{account}`, filled with the user's account id (Cloudflare). */
@@ -142,7 +144,8 @@ object FreeNoKeyProviders {
         },
         preferred = "koboldcpp/Qwen3.5-35B-A3B-heretic-v2",
         fixedKey = "0000000000",
-        noToolsAll = true
+        noToolsAll = true,
+        maxOutput = 8_192L
     )
 
     /**
@@ -257,7 +260,9 @@ object FreeNoKeyProviders {
                     context_length = m.context_length ?: known?.context_length,
                     // the known fallback marked it no-tools (keyless uncensored) — or the whole gateway is
                     // chat-only (AI Horde): keep that for the live list too
-                    no_tools = m.no_tools || known?.no_tools == true || p.noToolsAll
+                    no_tools = m.no_tools || known?.no_tools == true || p.noToolsAll,
+                    // a gateway-wide answer cap when neither side names one (AI Horde's 16..16384 rule)
+                    max_output_tokens = m.max_output_tokens ?: known?.max_output_tokens ?: p.maxOutput
                 )
             }
         val models = live.ifEmpty { p.fallback }

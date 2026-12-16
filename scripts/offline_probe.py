@@ -268,8 +268,13 @@ def agentfree():
         if (i.endswith(":free") or i.endswith("-free") or i.endswith("/free") or i.startswith("stealth/")) and "lyria" not in i and not i.startswith("scaledown/"):
             kilo.append((m["id"], int(m.get("context_length") or 128000)))
 
-    def models(lst, tools=True):
-        return {mid: {"name": mid, "limit": {"context": ctx}, "capabilities": {"tools": tools, "input": ["text"], "output": ["text"]}} for mid, ctx in lst}
+    def models(lst, tools=True, output=None):
+        def one(mid, ctx):
+            limit = {"context": ctx}
+            if output:
+                limit["output"] = output
+            return mid, {"name": mid, "limit": limit, "capabilities": {"tools": tools, "input": ["text"], "output": ["text"]}}
+        return dict(one(mid, ctx) for mid, ctx in lst)
 
     cfg = {
         "$schema": "https://opencode.ai/config.json",
@@ -286,7 +291,7 @@ def agentfree():
             "aihorde-free": {"name": "AI Horde", "package": "@opencode/ai/providers/openai-compatible",
                              "settings": {"baseURL": "https://oai.aihorde.net/v1", "apiKey": "0000000000"},
                              "models": models([("koboldcpp/Qwen3.5-35B-A3B-heretic-v2", 32768),
-                                               ("koboldcpp/G4-MeroMero-26B-A4B-it-uncensored-heretic", 131072)], tools=False)},
+                                               ("koboldcpp/G4-MeroMero-26B-A4B-it-uncensored-heretic", 131072)], tools=False, output=8192)},
             "lmstudio": {"settings": {"baseURL": ""}},
         },
         "disabled_providers": ["lmstudio"],
