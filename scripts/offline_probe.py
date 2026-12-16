@@ -291,7 +291,8 @@ def agentfree():
                                  "settings": {"baseURL": "https://api.apisfreellm.com/v1"},
                                  "models": models([("free-ai", 32000)])},
             "uncensoredllm-free": {"name": "UncensoredLLM", "package": "@opencode/ai/providers/openai-compatible",
-                                   "settings": {"baseURL": "https://uncensored-llm.sbs/v1"},
+                                   # the key the provider publishes openly in its README (no account behind it)
+                                   "settings": {"baseURL": "https://uncensored-llm.sbs/v1", "apiKey": "sk-unc-2026-free-8a3f9c2e"},
                                    "models": models([("uncensored-llm-70b", 32768), ("uncensored-llm-70b-32b", 32768),
                                                      ("uncensored-llm-70b-8b", 32768)])},
             "aihorde-free": {"name": "AI Horde", "package": "@opencode/ai/providers/openai-compatible",
