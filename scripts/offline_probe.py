@@ -271,7 +271,7 @@ def agentfree():
     st, body = http("GET", "https://api.kilo.ai/api/gateway/models", timeout=30)
     for m in json.loads(body).get("data", []) if st == 200 else []:
         i = m.get("id", "").lower()
-        if (i.endswith(":free") or i.endswith("-free") or i.endswith("/free") or i.startswith("stealth/")) and "lyria" not in i and not i.startswith("scaledown/"):
+        if (i.endswith(":free") or i.endswith("-free") or i.endswith("/free") or i.startswith("stealth/")) and "lyria" not in i and not i.startswith("scaledown/") and "glm-5.3" not in i and "glm-latest" not in i:
             kilo.append((m["id"], int(m.get("context_length") or 128000)))
 
     def models(lst, tools=True, output=None):
@@ -290,11 +290,6 @@ def agentfree():
             "apisfreellm-free": {"name": "APIsFreeLLM", "package": "@opencode/ai/providers/openai-compatible",
                                  "settings": {"baseURL": "https://api.apisfreellm.com/v1"},
                                  "models": models([("free-ai", 32000)])},
-            "uncensoredllm-free": {"name": "UncensoredLLM", "package": "@opencode/ai/providers/openai-compatible",
-                                   # the key the provider publishes openly in its README (no account behind it)
-                                   "settings": {"baseURL": "https://uncensored-llm.sbs/v1", "apiKey": "sk-unc-2026-free-8a3f9c2e"},
-                                   "models": models([("uncensored-llm-70b", 32768), ("uncensored-llm-70b-32b", 32768),
-                                                     ("uncensored-llm-70b-8b", 32768)])},
             "aihorde-free": {"name": "AI Horde", "package": "@opencode/ai/providers/openai-compatible",
                              "settings": {"baseURL": "https://oai.aihorde.net/v1", "apiKey": "0000000000"},
                              "models": models([("koboldcpp/Qwen3.5-35B-A3B-heretic-v2", 32768),
@@ -388,9 +383,6 @@ def agentfree():
     threads = [threading.Thread(target=seq, args=("kilo-free", kilo, 1)),
                threading.Thread(target=seq, args=("opencode", zen[:2], 1)),
                threading.Thread(target=seq, args=("apisfreellm-free", [("free-ai", 32000)], 1)),
-               threading.Thread(target=seq, args=("uncensoredllm-free",
-                                                  [("uncensored-llm-70b", 32768), ("uncensored-llm-70b-32b", 32768),
-                                                   ("uncensored-llm-70b-8b", 32768)], 1)),
                threading.Thread(target=seq, args=("aihorde-free",
                                                   [("koboldcpp/Qwen3.5-35B-A3B-heretic-v2", 32768),
                                                    ("koboldcpp/G4-MeroMero-26B-A4B-it-uncensored-heretic", 131072)], 1))]
@@ -418,6 +410,8 @@ FCC = [
     ("Kenari", "https://kenari.id/v1", ["glm-4-7-flash:free"]),
     ("TokenHarbor", "https://tokenharbor.ai/v1", ["deepseek-v4-flash:free"]),
     ("Bothub", "https://openai.bothub.ru/v1", ["gemma-4-31b-it:free"]),
+    ("Inferway", "https://api.inferway.ai/v1", ["qwen/qwen4-35b-a3b-uncensored"]),
+    ("Kitani", "https://api.kitani.ai/v1", ["qwen/qwen4-35b-a3b-uncensored"]),
     ("InferAll", "https://api.inferall.ai/v1", ["z-ai/glm-5.3-flash"]),
     ("Agnes", "https://apihub.agnes-ai.com/v1", ["agnes-3.0-flash"]),
     ("OpenRouter", "https://openrouter.ai/api/v1", ["openrouter/free"]),

@@ -80,7 +80,9 @@ object FreeNoKeyProviders {
             val i = id.lowercase()
             (i.endsWith(":free") || i.endsWith("-free") || i.endsWith("/free") || i.startsWith("stealth/")) &&
                 // music / tool-routing helpers, not chat models
-                !i.contains("lyria") && !i.startsWith("scaledown/")
+                !i.contains("lyria") && !i.startsWith("scaledown/") &&
+                // dead on Kilo: glm-5.3 comes back rate-limited and glm-latest demands a paid login on every run
+                !i.contains("glm-5.3") && !i.contains("glm-latest")
         },
         // answers in about a second; kilo-auto/free sometimes takes over a minute to pick a model
         preferred = "nvidia/nemotron-3.5-super-vl:free"
@@ -173,10 +175,10 @@ object FreeNoKeyProviders {
         needsLocalServer = true
     )
 
-    val ALL = listOf(KILO, APISFREELLM, UNCENSOREDLLM, AIHORDE, OMNIROUTE)
+    val ALL = listOf(KILO, APISFREELLM, AIHORDE, OMNIROUTE)
 
     /** Bumped when [ALL] changes: the app then sets the keyless gateways up again once (adds, refreshes, retires). */
-    const val VERSION = 10
+    const val VERSION = 11
 
     /**
      * Keyless gateways the app added before that do not work in an OpenCode chat: Pollinations' free API takes at most
@@ -184,12 +186,15 @@ object FreeNoKeyProviders {
      * of the time ("Your free token allowance has been reached"); OVHcloud's anonymous sandbox timed out on every model
      * in a real agent chat (2 requests a minute, so a turn with tools never finished). CommandCode now requires an active
      * plan or a credit balance ("API keys need an active Command Code plan or a credit balance"), and Mistral's free API
-     * mode ended 2026-11-05 (free keys answer 402; Codestral itself retires 2026-12-31).
+     * mode ended 2026-11-05 (free keys answer 402; Codestral itself retires 2026-12-31). UncensoredLLM answered chats
+     * for weeks and then timed out on every model in four straight probe runs — with its openly published key as well
+     * as without — so the saved gateway is dropped and the models leave the picker.
      */
     private val RETIRED = listOf(
         "https://text.pollinations.ai/openai", "https://api.llm7.io/v1",
         "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1",
-        "https://api.commandcode.ai/provider/v1", "https://codestral.mistral.ai/v1"
+        "https://api.commandcode.ai/provider/v1", "https://codestral.mistral.ai/v1",
+        "https://uncensored-llm.sbs/v1"
     )
 
     fun isRetired(p: OpenCodeCustomProvider): Boolean = RETIRED.any { p.base_url.trimEnd('/').equals(it, ignoreCase = true) }
@@ -212,9 +217,6 @@ object FreeNoKeyProviders {
         "liquid/lfm-3-1.7b:free",
         // keyless uncensored (probe run 47688175625: build-agent chat with tools in 3-9 s)
         "free-ai",
-        "uncensored-llm-70b",
-        "uncensored-llm-70b-32b",
-        "uncensored-llm-70b-8b",
         // free with a free key ([WITH_KEY]): tried after the keyless ones, only when the user added that gateway
         "kimi-k3-free",
         "moonshotai/kimi-k3-free",
@@ -406,6 +408,20 @@ object FreeNoKeyProviders {
         keyed("bothub", "Bothub Free", "https://openai.bothub.ru/v1", "https://bothub.ru", listOf(
             m("nemotron-3-ultra-550b-a55b:free", "NVIDIA Nemotron 3 Ultra (free)", 1_000_000),
             m("gemma-4-31b-it:free", "Gemma 4 31B (free)")
-        ))
+        )),
+        // uncensored Qwen4/Qwen3.8 on a free account, no card (2M + 600K tokens a day off the provider's page);
+        // CI can not reach it — no key — so the real chat that runs when the key is pasted is the check
+        keyed("inferway", "Inferway Free", "https://api.inferway.ai/v1", "https://inferway.ai/", listOf(
+            m("qwen/qwen4-35b-a3b-uncensored", "Qwen4 35B Uncensored (free tier)"),
+            m("inferway/qwen3.8-27b-uncensored", "Qwen3.8 27B Uncensored (free tier)")
+        ), onlyListed = true),
+        // uncensored/abliterated Qwen4 on a free account, no card: 200 requests a day; requests reach
+        // decentralised miners (the provider's privacy terms, shown at sign-up) — checked on paste, like Inferway
+        keyed("kitani", "Kitani Free", "https://api.kitani.ai/v1", "https://kitani.ai/", listOf(
+            m("qwen/qwen4-35b-a3b-uncensored", "Qwen4 35B Uncensored (free)"),
+            m("qwen/qwen4-35b-a3b-abliterated", "Qwen4 35B Abliterated (free)"),
+            m("qwen/qwen3.8-27b-uncensored", "Qwen3.8 27B Uncensored (free)"),
+            m("qwen/qwen4-35b-a3b", "Qwen4 35B (free)")
+        ), onlyListed = true)
     )
 }

@@ -112,8 +112,16 @@ fun OpenCodeModelSheet(backend: OpenCodeChatBackend, onOpenSettings: () -> Unit,
             // a "Free" chip (models that cost nothing) next to All, whenever there are free models
             val freeChip = if (freeModels.isEmpty() || freeModels.size == models.size) emptyList()
                 else listOf(ProviderChip(FREE_KEY, L.opencode.model.freeChip, freeModels.size, freeModels.any { it.id == selected }))
-            val chips = if (byProvider.size < 2 && freeChip.isEmpty()) emptyList() else {
-                listOf(ProviderChip("", L.models.providerFilter.all, models.size)) + freeChip +
+            // "Free & working": free and its endpoint answered the latest probe — the one tap to what answers now
+            val workingIds = models.filter { m ->
+                m.isFree && liveMap[backend.providerOf(m.id)]?.state.let {
+                    it == OpenCodeChatBackend.LiveState.UP || it == OpenCodeChatBackend.LiveState.KEY
+                }
+            }.map { it.id }.toSet()
+            val workingChip = if (workingIds.isEmpty() || workingIds.size == models.size) emptyList()
+                else listOf(ProviderChip(WORKING_KEY, L.opencode.model.freeWorking, workingIds.size, selected in workingIds))
+            val chips = if (byProvider.size < 2 && freeChip.isEmpty() && workingChip.isEmpty()) emptyList() else {
+                listOf(ProviderChip("", L.models.providerFilter.all, models.size)) + freeChip + workingChip +
                     (if (byProvider.size < 2) emptyList() else
                         byProvider.map { (id, list) -> ProviderChip(id, list.first().baseName.ifBlank { id }, list.size, list.any { it.id == selected }) })
             }
@@ -127,7 +135,8 @@ fun OpenCodeModelSheet(backend: OpenCodeChatBackend, onOpenSettings: () -> Unit,
             }
             error?.let { Text(it, fontSize = 12.5.sp, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(vertical = 6.dp)) }
             val shown = models.filter {
-                (shownProvider.isEmpty() || (shownProvider == FREE_KEY && it.isFree) || it.id.substringBefore('/') == shownProvider) &&
+                (shownProvider.isEmpty() || (shownProvider == FREE_KEY && it.isFree) ||
+                    (shownProvider == WORKING_KEY && it.id in workingIds) || it.id.substringBefore('/') == shownProvider) &&
                     (query.isBlank() || it.displayName.contains(query, true) || it.id.contains(query, true) || it.description.contains(query, true))
             }
             // in "All", the free models are also listed first in their own group, so a model that costs nothing is easy to find
@@ -214,6 +223,9 @@ fun OpenCodeModelSheet(backend: OpenCodeChatBackend, onOpenSettings: () -> Unit,
 
 /** Filter key of the "Free" chip (never a provider id: those have no underscores at the start). */
 private const val FREE_KEY = "__free"
+
+/** Filter key of the "Free & working" chip. */
+private const val WORKING_KEY = "__working"
 
 /** Small green "FREE" tag on a model that costs nothing. */
 @Composable
