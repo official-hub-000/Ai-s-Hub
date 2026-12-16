@@ -20,8 +20,8 @@
   ],
   "is_critical": false,
   "beta": {
-    "version_code": 162,
-    "version_name": "2.0.5-beta.25",
+    "version_code": 163,
+    "version_name": "2.0.5-beta.26",
     "changelog": [
       "Offline AI: with Quick replies on, the model no longer thinks first — the reply starts at once. Toggling Quick replies or Thinking restarts the model so the change takes effect",
       "Rate-limited online models now rest and retry instead of disappearing from the model list, and an uncensored model never silently switches to a guarded one",
@@ -46,7 +46,8 @@
       "Offline AI fixes: an empty cloud model list no longer blocks sending to a phone model, and offline compaction gets patient windows (a dead local server releases at once, hard cap 15 min)",
       "A dead offline server no longer rides out a fast retry loop: the first retry of the turn restarts it and resends, instead of climbing attempt counts",
       "The Offline AI screen no longer shows a dead model server as Running: a crashed or hung server is caught within seconds, shows the real reason from its log, and the next send restarts it",
-      "An interruption the app itself caused (watchdog recovery, Stop) no longer paints \"step interrupted\" on the reply — and no longer triggers a second, phantom recovery on top of the one already running"
+      "An interruption the app itself caused (watchdog recovery, Stop) no longer paints \"step interrupted\" on the reply — and no longer triggers a second, phantom recovery on top of the one already running",
+      "More free uncensored models: AI Horde joins the no-sign-up gateways — volunteer-served heretic, abliterated and uncensored builds (Qwen3.5 35B Heretic, MeroMero 26B, Gemma 4 uncensored and more), added automatically"
     ]
   }
 }

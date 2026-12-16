@@ -268,8 +268,8 @@ def agentfree():
         if (i.endswith(":free") or i.endswith("-free") or i.endswith("/free") or i.startswith("stealth/")) and "lyria" not in i and not i.startswith("scaledown/"):
             kilo.append((m["id"], int(m.get("context_length") or 128000)))
 
-    def models(lst):
-        return {mid: {"name": mid, "limit": {"context": ctx}, "capabilities": {"tools": True, "input": ["text"], "output": ["text"]}} for mid, ctx in lst}
+    def models(lst, tools=True):
+        return {mid: {"name": mid, "limit": {"context": ctx}, "capabilities": {"tools": tools, "input": ["text"], "output": ["text"]}} for mid, ctx in lst}
 
     cfg = {
         "$schema": "https://opencode.ai/config.json",
@@ -283,6 +283,10 @@ def agentfree():
                                    "settings": {"baseURL": "https://uncensored-llm.sbs/v1"},
                                    "models": models([("uncensored-llm-70b", 32768), ("uncensored-llm-70b-32b", 32768),
                                                      ("uncensored-llm-70b-8b", 32768)])},
+            "aihorde-free": {"name": "AI Horde", "package": "@opencode/ai/providers/openai-compatible",
+                             "settings": {"baseURL": "https://oai.aihorde.net/v1", "apiKey": "0000000000"},
+                             "models": models([("koboldcpp/Qwen3.5-35B-A3B-heretic-v2", 32768),
+                                               ("koboldcpp/G4-MeroMero-26B-A4B-it-uncensored-heretic", 131072)], tools=False)},
             "lmstudio": {"settings": {"baseURL": ""}},
         },
         "disabled_providers": ["lmstudio"],
@@ -363,7 +367,10 @@ def agentfree():
                threading.Thread(target=seq, args=("apisfreellm-free", [("free-ai", 32000)], 1)),
                threading.Thread(target=seq, args=("uncensoredllm-free",
                                                   [("uncensored-llm-70b", 32768), ("uncensored-llm-70b-32b", 32768),
-                                                   ("uncensored-llm-70b-8b", 32768)], 1))]
+                                                   ("uncensored-llm-70b-8b", 32768)], 1)),
+               threading.Thread(target=seq, args=("aihorde-free",
+                                                  [("koboldcpp/Qwen3.5-35B-A3B-heretic-v2", 32768),
+                                                   ("koboldcpp/G4-MeroMero-26B-A4B-it-uncensored-heretic", 131072)], 1))]
     for t in threads:
         t.start()
     for t in threads:

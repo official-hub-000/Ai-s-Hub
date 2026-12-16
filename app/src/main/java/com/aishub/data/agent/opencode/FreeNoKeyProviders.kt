@@ -18,7 +18,8 @@ import okhttp3.RequestBody.Companion.toRequestBody
  * Free AI that works without an account or key: OpenAI-compatible gateways whose free models answer anonymous
  * requests in a real OpenCode chat (checked by `.github/workflows/offline-ai-probe.yml`, `agentfree`: Kilo answers with
  * tools and no Authorization header at all, and refuses a made-up key: its 10 free models each finished a chat with
- * tools in 3-12 s; the uncensored [APISFREELLM] and [UNCENSOREDLLM] each finished one in 3-9 s, run 47688175625).
+ * tools in 3-12 s; the uncensored [APISFREELLM] and [UNCENSOREDLLM] each finished one in 3-9 s, run 47688175625;
+ * [AIHORDE] serves its uncensored community builds with the public anonymous key).
  * Added as custom providers without a key (the bridge then sends no Authorization
  * header): by themselves ([autoAdd], [VERSION]), and with one tap in Settings > OpenCode > Providers.
  */
@@ -36,6 +37,10 @@ object FreeNoKeyProviders {
         val preferred: String,
         /** Added by itself the first time OpenCode runs. */
         val autoAdd: Boolean = true,
+        /** A fixed public key the gateway wants on every request (AI Horde's anonymous key — not a secret). */
+        val fixedKey: String? = null,
+        /** Every live-list model goes out without tools: a queue-based gateway answers chat, not tool loops. */
+        val noToolsAll: Boolean = false,
         /** The page that makes a free key; null for a keyless gateway. */
         val keyUrl: String? = null,
         /** [baseUrl] holds `{account}`, filled with the user's account id (Cloudflare). */
@@ -114,6 +119,33 @@ object FreeNoKeyProviders {
     )
 
     /**
+     * AI Horde (oai.aihorde.net): volunteer GPUs, fully free with the public anonymous key — no account. The live
+     * list is big and shifts as workers come and go; only the uncensored-leaning builds are taken (heretic,
+     * abliterated, uncensored, Cydonia, Stheno, Lumimaid…). Queue-based, so it answers chat without tools (the
+     * short chat agent); a model no worker serves anymore drops out of the list on the next refresh.
+     */
+    val AIHORDE = Preset(
+        id = "aihorde",
+        name = "AI Horde (no sign-up)",
+        baseUrl = "https://oai.aihorde.net/v1",
+        fallback = listOf(
+            OpenCodeCustomModel("koboldcpp/Qwen3.5-35B-A3B-heretic-v2", "Qwen3.5 35B Heretic (uncensored)", context_length = 32_768, no_tools = true),
+            OpenCodeCustomModel("koboldcpp/G4-MeroMero-26B-A4B-it-uncensored-heretic", "MeroMero 26B Uncensored Heretic", context_length = 131_072, no_tools = true),
+            OpenCodeCustomModel("koboldcpp/Gemma-4-E4B-it-Ultra-Uncensored-Heretic", "Gemma 4 E4B Ultra Uncensored", context_length = 25_600, no_tools = true),
+            OpenCodeCustomModel("koboldcpp/debug-Gemma-4-E2B-it-ARA-Abliterated.i1", "Gemma 4 E2B Abliterated", context_length = 16_384, no_tools = true),
+            OpenCodeCustomModel("koboldcpp/L3-8B-Stheno-v3.2", "Llama 3 8B Stheno (uncensored)", context_length = 8_192, no_tools = true),
+            OpenCodeCustomModel("koboldcpp/L3-8B-Lumimaid-8B-v0.1", "Llama 3 8B Lumimaid (uncensored)", context_length = 8_192, no_tools = true)
+        ),
+        isFree = { id ->
+            val i = id.lowercase()
+            !NOT_CHAT.containsMatchIn(i) && UNCENSOR_MARK.containsMatchIn(i)
+        },
+        preferred = "koboldcpp/Qwen3.5-35B-A3B-heretic-v2",
+        fixedKey = "0000000000",
+        noToolsAll = true
+    )
+
+    /**
      * OmniRoute (github.com/cheaper-inference/OmniRoute), the open-source AI gateway the user runs on this phone —
      * installed from the Linux App Store (Development), dashboard at http://localhost:20128. One OpenAI-compatible
      * endpoint in front of the free provider accounts connected there; it accepts anonymous requests by default
@@ -138,10 +170,10 @@ object FreeNoKeyProviders {
         needsLocalServer = true
     )
 
-    val ALL = listOf(KILO, APISFREELLM, UNCENSOREDLLM, OMNIROUTE)
+    val ALL = listOf(KILO, APISFREELLM, UNCENSOREDLLM, AIHORDE, OMNIROUTE)
 
     /** Bumped when [ALL] changes: the app then sets the keyless gateways up again once (adds, refreshes, retires). */
-    const val VERSION = 9
+    const val VERSION = 10
 
     /**
      * Keyless gateways the app added before that do not work in an OpenCode chat: Pollinations' free API takes at most
@@ -210,7 +242,7 @@ object FreeNoKeyProviders {
             if (key.isNullOrBlank() && existing?.has_api_key != true) return Result.failure(IllegalArgumentException("API key missing"))
             if (!key.isNullOrBlank()) checkKey(base, key.trim(), p.preferred).onFailure { return Result.failure(it) }
         }
-        val fetched = client.fetchModels("openai", base, key?.trim().orEmpty(), if (p.keyUrl != null && key.isNullOrBlank()) existing?.id.orEmpty() else "")
+        val fetched = client.fetchModels("openai", base, p.fixedKey ?: key?.trim().orEmpty(), if (p.keyUrl != null && key.isNullOrBlank()) existing?.id.orEmpty() else "")
         if (fetched.isFailure && p.needsLocalServer) return Result.failure(IOException(L.opencode.providers.omniRouteNotRunning))
         val live = fetched.getOrNull().orEmpty()
             .filter { p.isFree(it.id) }
@@ -223,8 +255,9 @@ object FreeNoKeyProviders {
                     images = m.images || known?.images == true,
                     reasoning = m.reasoning || known?.reasoning == true,
                     context_length = m.context_length ?: known?.context_length,
-                    // the known fallback marked it no-tools (keyless uncensored): keep that for the live list too
-                    no_tools = m.no_tools || known?.no_tools == true
+                    // the known fallback marked it no-tools (keyless uncensored) — or the whole gateway is
+                    // chat-only (AI Horde): keep that for the live list too
+                    no_tools = m.no_tools || known?.no_tools == true || p.noToolsAll
                 )
             }
         val models = live.ifEmpty { p.fallback }
@@ -233,6 +266,7 @@ object FreeNoKeyProviders {
         val provider = (existing ?: OpenCodeCustomProvider()).copy(
             name = p.name, kind = "openai", base_url = base,
             api_key = when {
+                p.fixedKey != null -> p.fixedKey // the gateway's public anonymous key, sent on every request
                 p.keyUrl != null -> key?.trim()?.takeIf { it.isNotEmpty() } ?: "" // blank keeps the saved key
                 // no key: "-" clears one saved earlier, null saves none
                 existing?.has_api_key == true -> "-"
@@ -294,6 +328,8 @@ object FreeNoKeyProviders {
 
     /** What a gateway lists as free that is not a chat model an agent can use. */
     private val NOT_CHAT = Regex("(?i)(embed|rerank|tts|whisper|transcribe|diffusion|flux|sdxl|ponyxl|stheno|lyria|guard|ocr|calibration|scaledown/|image)")
+    /** Uncensored-leaning community builds — the reason AI Horde is in the list at all. */
+    private val UNCENSOR_MARK = Regex("(?i)(uncensored|abliterated|heretic|cydonia|stheno|lumimaid|derestrict|nocturne|meromero)")
 
     private fun m(id: String, name: String, ctx: Long = CTX, images: Boolean = false, reasoning: Boolean = false) =
         OpenCodeCustomModel(id, name, context_length = ctx, images = images, reasoning = reasoning)
