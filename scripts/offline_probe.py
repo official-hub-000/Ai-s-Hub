@@ -291,7 +291,7 @@ def agentfree():
             "aihorde-free": {"name": "AI Horde", "package": "@opencode/ai/providers/openai-compatible",
                              "settings": {"baseURL": "https://oai.aihorde.net/v1", "apiKey": "0000000000"},
                              "models": models([("koboldcpp/Qwen3.5-35B-A3B-heretic-v2", 32768),
-                                               ("koboldcpp/G4-MeroMero-26B-A4B-it-uncensored-heretic", 131072)], tools=False, output=8192)},
+                                               ("koboldcpp/G4-MeroMero-26B-A4B-it-uncensored-heretic", 131072)], tools=False, output=4096)},
             "lmstudio": {"settings": {"baseURL": ""}},
         },
         "disabled_providers": ["lmstudio"],

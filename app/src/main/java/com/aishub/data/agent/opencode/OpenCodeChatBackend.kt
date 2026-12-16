@@ -1688,8 +1688,11 @@ class OpenCodeChatBackend(
                 val limit = baseLimit + retryHoldMs
                 // no first token at all = the provider accepted the prompt and then went silent (a
                 // dead request never streams anything): a short window instead of the full stall
-                // limit — online only, a model on the phone legitimately reads for minutes first
-                val noTokenLimit = if (!offline) NO_FIRST_TOKEN_MS + retryHoldMs else Long.MAX_VALUE
+                // limit — online only (a model on the phone legitimately reads for minutes first),
+                // and not for AI Horde, whose volunteer queue can hold a request silent for a minute
+                // before the first token (the quiet limit still bounds the wait)
+                val hordeQueued = _selectedModelId.value.contains("koboldcpp/")
+                val noTokenLimit = if (!offline && !hordeQueued) NO_FIRST_TOKEN_MS + retryHoldMs else Long.MAX_VALUE
                 val model = _selectedModelId.value.substringAfter('/').ifBlank { L.agent.openCodeChatBackend.theModel }
                 when {
                     // retry events refresh lastActivityAt, so a fast retry loop against a DEAD local
@@ -1717,7 +1720,7 @@ class OpenCodeChatBackend(
                     compactionReleased || (firstOutputAt == 0L && quiet >= noTokenLimit) || quiet >= limit -> {
                         val deadForMs = when {
                             compactionReleased -> compactionAge
-                            firstOutputAt == 0L -> NO_FIRST_TOKEN_MS
+                            firstOutputAt == 0L && !hordeQueued -> NO_FIRST_TOKEN_MS
                             else -> STALL_MS
                         }
                         diag("watchdog LIMIT at ${quiet}ms (offline=$offline, compactionReleased=$compactionReleased, noFirstToken=${firstOutputAt == 0L})")
