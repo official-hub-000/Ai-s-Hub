@@ -301,7 +301,15 @@ def agentfree():
             "lmstudio": {"settings": {"baseURL": ""}},
         },
         "disabled_providers": ["lmstudio"],
-        "agents": {"title": {"disabled": True}},
+        # as agy_ide_bridge/pkg/opencode/providers.go bridgeAgents writes it: the app's no-tools chat agent
+        "agents": {
+            "chat": {"description": "Chat without tools, for a model that can not use them", "mode": "primary", "hidden": True,
+                     "system": "You are a helpful assistant in Ai'sHub, an AI app on the user's phone. Answer in the user's language, "
+                               "clearly and accurately. In this chat you have no tools: you can not open files, run commands or browse the web; "
+                               "when asked to, say so and suggest picking a model that supports tools.",
+                     "permissions": [{"action": "*", "resource": "*", "effect": "deny"}]},
+            "title": {"disabled": True},
+        },
     }
     os.makedirs("/tmp/ochome", exist_ok=True)
     os.makedirs("/tmp/ws", exist_ok=True)
