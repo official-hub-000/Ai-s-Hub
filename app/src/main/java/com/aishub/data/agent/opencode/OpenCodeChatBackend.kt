@@ -1876,7 +1876,19 @@ class OpenCodeChatBackend(
      */
     private fun onTurnFailed(sid: String, err: JsonObject) {
         val failed = _selectedModelId.value
-        if (!failed.contains('/') || com.aishub.data.offline.OfflineAi.isOfflineModel(failed)) return
+        // A model on this phone never falls back to another provider — but the usual reason its chat just
+        // failed is the local server dying between ensureRunning and the answer: start it again and ask the
+        // same question once more (counted like any automatic recovery, a few max). With the server still
+        // alive the error is real (prompt too long, a broken model file) and a restart would not help.
+        if (com.aishub.data.offline.OfflineAi.isOfflineModel(failed)) {
+            if (!com.aishub.data.offline.OfflineAi.serverAlive() && autoSwitches < MAX_AUTO_SWITCHES) {
+                autoSwitches++
+                _toasts.tryEmit(L.agent.openCodeChatBackend.restartingTheOfflineModel)
+                resendLast(sid, failed)
+            }
+            return
+        }
+        if (!failed.contains('/')) return
         // the picker shows what the last chat did with this model, classified or not
         lastOutcome[failed] = Outcome(
             System.currentTimeMillis(), false,
