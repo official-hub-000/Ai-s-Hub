@@ -8716,7 +8716,8 @@
     "rea.manager.ghidraHeadlessPseudoCForAny": "Ghidra headless: pseudo-C decompiling of any binary (REA's decompiler engine)",
     "opencode.model.freeWorking": "Free & working",
     "agent.openCodeChatBackend.contextCompressionStalled": "Context compression stalled",
-    "agent.openCodeChatBackend.opencodesContextCompressionProduced": "OpenCode's context compression produced nothing for {seconds} s, so the turn was stopped. Your reply so far is above — send your message again to continue."
+    "agent.openCodeChatBackend.opencodesContextCompressionProduced": "OpenCode's context compression produced nothing for {seconds} s, so the turn was stopped. Your reply so far is above — send your message again to continue.",
+    "agent.openCodeTranscript.thisGatewayHasALimitCredits": "This gateway has a limit (credits or rate) — Ai'sHub rests it for a while and re-sends your message on another free model by itself. To have more free models to pick from: Settings → OpenCode → Providers → Free AI · no sign-up adds free models with one tap (no account, no key); or connect a free key from a provider there; or use a model on this phone (Settings → Offline AI)."
   },
   "notes": {
     "settings.language.aiOff": "Segmented button: the agent picks its reply language",

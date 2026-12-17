@@ -20,8 +20,8 @@
   ],
   "is_critical": false,
   "beta": {
-    "version_code": 170,
-    "version_name": "2.0.5-beta.33",
+    "version_code": 171,
+    "version_name": "2.0.5-beta.34",
     "changelog": [
       "Offline AI: with Quick replies on, the model no longer thinks first — the reply starts at once. Toggling Quick replies or Thinking restarts the model so the change takes effect",
       "Rate-limited online models now rest and retry instead of disappearing from the model list, and an uncensored model never silently switches to a guarded one",
@@ -60,7 +60,8 @@
       "The repeat loop is broken: context compression now keeps the last ~7k tokens of the conversation verbatim (your recent commands and their results survive), and tool output is capped so one huge directory listing can't fill a third of the model's window — chats stop re-running the same search after every compression.",
       "After a compression the model continues from the Active Summary instead of restarting: it's told not to repeat finished searches and to look in /sdcard/Download for files you downloaded (like the .apks you're modding).",
       "A slow context compression no longer kills a working chat: a summary gets the same30-second first-token patience as a normal reply (it used to be cut off after10s of quiet — a healthy compression can legitimately take longer), and if the model had ALREADY answered, releasing a stuck compression just lets the turn continue — no \"No answer from the model\" card, no resting a model that is clearly working.",
-      "The verbatim window after compression is now sized to fit one capped tool result (~4k tokens), so a compressed chat sits comfortably below the compaction threshold instead of immediately tipping into the next compression."
+      "The verbatim window after compression is now sized to fit one capped tool result (~4k tokens), so a compressed chat sits comfortably below the compaction threshold instead of immediately tipping into the next compression.",
+      "Every \"out of credits\" / rate-limit card now explains itself: any gateway's credit or rate limit (not just OpenCode's) gets help text saying the app rests that gateway and re-sends your message on another free model by itself, plus where to add more free models (Free AI one-tap, free keys, or a model on this phone)."
     ]
   }
 }

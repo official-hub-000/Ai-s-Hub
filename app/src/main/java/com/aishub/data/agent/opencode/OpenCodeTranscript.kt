@@ -597,6 +597,9 @@ class OpenCodeTranscript(var sessionId: String = "") {
         msg.error = err.str("message") ?: err.toString()
         // OpenCode Zen's free limit counts all its free models together: say so, and what does work now
         if (err.str("type") == "provider.free-limit") msg.error = msg.error + "\n\n" + L.agent.openCodeTranscript.freeLimitHelp
+        // any other gateway's credit or rate limit: bare "out of credits" cards explain nothing — say what
+        // the app already does about it (rest the gateway, re-send on another free model) and where to get more
+        else if (isLimitError(err)) msg.error = msg.error + "\n\n" + L.agent.openCodeTranscript.thisGatewayHasALimitCredits
         // the model can not take OpenCode's tools: from now on its chats go without them (see onToolsRefused)
         if (isToolsRefused(err)) {
             msg.error = msg.error + "\n\n" + L.agent.openCodeTranscript.toolsRefusedHelp
@@ -642,6 +645,17 @@ class OpenCodeTranscript(var sessionId: String = "") {
             "tools is not supported", "tool use is not supported", "does not support tool", "support tool use",
             "function calling is not", "does not support function calling", "tool_choice is not supported", "tools not supported",
             "tool calls' is not", "tool calls is not", "tool calls are not", "tool calls not supported", "does not support tool calls"
+        ).any { text.contains(it) }
+    }
+
+    /** A gateway saying "later" — a credit or rate limit the user can wait out or switch away from. */
+    private fun isLimitError(err: JsonObject): Boolean {
+        val type = err.str("type").orEmpty().lowercase()
+        if (type.contains("limit") || type.contains("quota")) return true
+        val text = (err.str("message").orEmpty() + " " + err.o("response").str("body").orEmpty()).lowercase()
+        return listOf(
+            "credits", "quota", "rate limit", "rate_limit", "limit reached", "limit exceeded",
+            "too many requests", "try again later", "insufficient", "allowance"
         ).any { text.contains(it) }
     }
 
