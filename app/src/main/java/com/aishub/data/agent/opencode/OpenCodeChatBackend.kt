@@ -1151,6 +1151,11 @@ class OpenCodeChatBackend(
                 }
             }
             if (com.aishub.data.offline.OfflineAi.isOfflineModel(offlineModel)) {
+                // the provider with the downloaded models must exist in OpenCode: a save that failed at app
+                // start (bridge not up yet) would fail EVERY offline send with an unknown provider — reconnect
+                // it here, the one place the bridge is definitely running
+                val hadProvider = com.aishub.data.offline.OfflineAi.ensureProvider()
+                diag("offline provider present=$hadProvider")
                 var shown: String? = null
                 val why = com.aishub.data.offline.OfflineAi.ensureRunning(offlineModel) { line ->
                     lastActivityAt = System.currentTimeMillis()

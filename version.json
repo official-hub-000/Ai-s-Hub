@@ -20,8 +20,8 @@
   ],
   "is_critical": false,
   "beta": {
-    "version_code": 172,
-    "version_name": "2.0.5-beta.35",
+    "version_code": 173,
+    "version_name": "2.0.5-beta.36",
     "changelog": [
       "Offline AI: with Quick replies on, the model no longer thinks first — the reply starts at once. Toggling Quick replies or Thinking restarts the model so the change takes effect",
       "Rate-limited online models now rest and retry instead of disappearing from the model list, and an uncensored model never silently switches to a guarded one",
@@ -62,7 +62,9 @@
       "A slow context compression no longer kills a working chat: a summary gets the same30-second first-token patience as a normal reply (it used to be cut off after10s of quiet — a healthy compression can legitimately take longer), and if the model had ALREADY answered, releasing a stuck compression just lets the turn continue — no \"No answer from the model\" card, no resting a model that is clearly working.",
       "The verbatim window after compression is now sized to fit one capped tool result (~4k tokens), so a compressed chat sits comfortably below the compaction threshold instead of immediately tipping into the next compression.",
       "Every \"out of credits\" / rate-limit card now explains itself: any gateway's credit or rate limit (not just OpenCode's) gets help text saying the app rests that gateway and re-sends your message on another free model by itself, plus where to add more free models (Free AI one-tap, free keys, or a model on this phone).",
-      "Offline chats self-heal: if the local model server died and a send failed with it, Ai'sHub now starts the server again and re-sends your message by itself (a few times at most) — instead of leaving a dead error card you could only retry by hand. With the server still alive, a real error (prompt too long, broken model file) still shows as-is."
+      "Offline chats self-heal: if the local model server died and a send failed with it, Ai'sHub now starts the server again and re-sends your message by itself (a few times at most) — instead of leaving a dead error card you could only retry by hand. With the server still alive, a real error (prompt too long, broken model file) still shows as-is.",
+      "Offline chats re-check their provider before sending: if the save of the downloaded-models provider failed while the app was starting (the bridge was not up yet), every offline chat died with a provider OpenCode had never heard of — now the chat itself reconnects it, where the bridge is definitely running.",
+      "Three more uncensored offline models (8 → 11): Qwen3 1.7B Abliterated (the lightest uncensored model for any phone), Qwen3 14B Abliterated, and Gemma 3 12B Abliterated with photos — refusal behavior cut out of the weights, mirrored to Ai'sHub's own releases like every offline model."
     ]
   }
 }

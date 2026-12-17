@@ -303,6 +303,24 @@ object OfflineAi {
      */
     fun quickChat(selectedModelId: String?): Boolean = _quick.value && isOfflineModel(selectedModelId)
 
+    /**
+     * Makes sure OpenCode knows the provider that carries the downloaded models. The save runs on every scan and
+     * on every start, but when it fails (the bridge was not up yet during app start) the failure is silent — and
+     * every offline chat then dies with a provider OpenCode has never heard of. Sending is where the bridge is
+     * definitely running, so a chat re-checks and re-saves here before it asks anything of the model.
+     * Never throws: an unverifiable bridge (null) is left alone rather than breaking the send.
+     */
+    suspend fun ensureProvider(): Boolean = withContext(Dispatchers.IO) {
+        val client = OpenCodeBridgeClient()
+        val existing = runCatching { client.customProviders().getOrNull() }.getOrNull()
+            ?.firstOrNull { it.base_url.trimEnd('/') == BASE_URL || it.name == PROVIDER_NAME }
+        if (existing != null) return@withContext true
+        if (existing == null && _installed.value.isEmpty()) return@withContext false
+        runCatching { connectOpenCode(null, _contextSize.value) }
+        runCatching { client.customProviders().getOrNull() }
+            .getOrNull()?.any { it.base_url.trimEnd('/') == BASE_URL || it.name == PROVIDER_NAME } == true
+    }
+
     /** The llama-server process is still alive (it can be killed by the system when the phone runs out of memory). */
     fun serverAlive(): Boolean = app != null && pidAlive() != null
 
