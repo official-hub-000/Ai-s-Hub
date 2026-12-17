@@ -412,6 +412,7 @@ FCC = [
     ("Bothub", "https://openai.bothub.ru/v1", ["gemma-4-31b-it:free"]),
     ("Inferway", "https://api.inferway.ai/v1", ["qwen/qwen4-35b-a3b-uncensored"]),
     ("Kitani", "https://api.kitani.ai/v1", ["qwen/qwen4-35b-a3b-uncensored"]),
+    ("Pollinations", "https://gen.pollinations.ai/v1", ["community/tomdacatto/Qwen3.8-27B-Uncensored"]),
     ("InferAll", "https://api.inferall.ai/v1", ["z-ai/glm-5.3-flash"]),
     ("Agnes", "https://apihub.agnes-ai.com/v1", ["agnes-3.0-flash"]),
     ("OpenRouter", "https://openrouter.ai/api/v1", ["openrouter/free"]),

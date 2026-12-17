@@ -423,6 +423,14 @@ object FreeNoKeyProviders {
             m("qwen/qwen4-35b-a3b-abliterated", "Qwen4 35B Abliterated (free)"),
             m("qwen/qwen3.8-27b-uncensored", "Qwen3.8 27B Uncensored (free)"),
             m("qwen/qwen4-35b-a3b", "Qwen4 35B (free)")
+        ), onlyListed = true),
+        // community-hosted uncensored models priced in Pollinations' free Quest pollen (key free, no card;
+        // pollen runs out like any credit — the gateway then rests on a credits error like every other one);
+        // CI can not reach it without a key, so the real chat on paste is the check, like Inferway/Kitani
+        keyed("pollinations", "Pollinations Free", "https://gen.pollinations.ai/v1", "https://enter.pollinations.ai/", listOf(
+            m("community/tomdacatto/Qwen3.8-27B-Uncensored", "Qwen3.8 27B Uncensored (pollen)"),
+            m("community/tomdacatto/gemma-4-31B-it-uncensored", "Gemma 4 31B Uncensored (pollen)"),
+            m("community/tomdacatto/Humanish-Roleplay-Llama-3.1-8B", "Humanish Roleplay Llama 3.1 8B (pollen)")
         ), onlyListed = true)
     )
 }
