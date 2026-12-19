@@ -157,7 +157,7 @@ fun OpenCodeSettingsGroup(backend: OpenCodeChatBackend, cardBg: Color, onOpen: (
                 row(OpenCodeSettingsPage.MCP, Icons.Outlined.Hub, mcp?.takeIf { it > 0 }?.let { "$it servers" }),
                 row(OpenCodeSettingsPage.SKILLS, Icons.Outlined.Psychology),
                 row(OpenCodeSettingsPage.AUTOSWITCH, Icons.Outlined.SwapHoriz,
-                    if (backend.prefs.autoSwitchEnabled()) "≤${backend.prefs.autoSwitchMax()}" else L.opencode.settings.autoSwitchOff)
+                    if (backend.prefs.autoSwitchEnabled()) "≤${backend.prefs.autoSwitchMax()}" else L.opencode.settings.switchOff)
             )
         )
     )

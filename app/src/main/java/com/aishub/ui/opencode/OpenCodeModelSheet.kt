@@ -267,9 +267,11 @@ private fun LimitsLine(backend: OpenCodeChatBackend) {
         ids.forEach { id ->
             val (req, tok) = usage[id] ?: (0L to 0L)
             val cap = caps[id]
+            val capReq = cap?.first
+            val capTok = cap?.second
             val line = when {
-                cap?.first != null -> L.opencode.model.limitRemaining((cap.first - req).coerceAtLeast(0L), cap.first)
-                cap?.second != null -> L.opencode.model.limitRemaining((cap.second - tok).coerceAtLeast(0L), cap.second)
+                capReq != null -> L.opencode.model.limitRemaining((capReq - req).coerceAtLeast(0L), capReq)
+                capTok != null -> L.opencode.model.limitRemaining((capTok - tok).coerceAtLeast(0L), capTok)
                 else -> L.opencode.model.usedTodayOnly(req, tok)
             }
             Text(

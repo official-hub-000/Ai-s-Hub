@@ -212,7 +212,7 @@ fun OpenCodeProvidersPage(backend: OpenCodeChatBackend, filter: Int, onFilter: (
             Text(L.opencode.providers.nothingConnectedYetOpencodesFreeModels, fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), modifier = Modifier.padding(top = 8.dp))
         }
-        connected.filter { filter == 0 || (filter == 1) == (integ.id in freeIds) }.forEach { integ ->
+        connected.filter { integ -> filter == 0 || (filter == 1) == (integ.id in freeIds) }.forEach { integ ->
             HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(integ.name, fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp, modifier = Modifier.weight(1f))

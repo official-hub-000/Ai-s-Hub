@@ -132,7 +132,7 @@ fun PackagesScreen() {
         val paths = HashMap<String, String>()
         if (manualSet.isNotEmpty()) {
             val batch = manualSet.joinToString(" ") { q(it) }
-            val out = sh(context, "for p in $batch; do printf '@%s\\t' \"$p\"; dpkg -L \"$p\" 2>/dev/null | grep -v '/share/doc' | sed -n '1p'; done", 120)
+            val out = sh(context, "for p in $batch; do printf '@%s\\t' \"\$p\"; dpkg -L \"\$p\" 2>/dev/null | grep -v '/share/doc' | sed -n '1p'; done", 120)
             for (line in out.lines()) {
                 if (!line.startsWith("@")) continue
                 val body = line.substring(1)
