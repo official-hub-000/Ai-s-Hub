@@ -328,7 +328,8 @@ object OmniRoute {
     }
 
     /**
-     * Adds (or refreshes) Arena (Free) as its own OpenCode provider: every `lma/*` model the gateway lists,
+     * Adds (or refreshes) Arena (Free) as its own OpenCode provider: every model the gateway lists
+     * under the `lma/` prefix,
      * after one real chat proves the Arena connection is enabled and its session cookie still answers —
      * a disabled connection or a dead cookie fails here with the gateway's own words instead of saving
      * models that can not answer.
