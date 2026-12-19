@@ -8759,7 +8759,11 @@
     "opencode.providers.arenaNotAnswering": "Arena did not answer: {message}. In the OmniRoute dashboard turn the Arena (Free) connection on (Test it), then tap Add again.",
     "opencode.providers.arenaAdding": "Connecting to Arena…",
     "opencode.providers.arenaIdle": "Gateway running — add the arena.ai models",
-    "opencode.providers.arenaAdd": "Add Arena models"
+    "opencode.providers.arenaAdd": "Add Arena models",
+    "settings.dialog.packagesPhoneNote": "Every package on this phone — what it is, where it lives, why it is there.",
+    "settings.dialog.packagesNpm": "npm packages (global)",
+    "settings.dialog.packagesNpmNote": "Installed with npm -g — omniroute, Claude Code, anti-gravity and friends; dpkg never sees these.",
+    "settings.dialog.packagesUbuntuNpmNote": "Global npm packages inside the Ubuntu container (the X11 desktop side)."
   },
   "notes": {
     "settings.language.aiOff": "Segmented button: the agent picks its reply language",

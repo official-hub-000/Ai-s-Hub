@@ -25,7 +25,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -46,22 +45,22 @@ import androidx.compose.ui.unit.sp
 import com.aishub.data.local.LocalEnvironmentManager
 import com.aishub.i18n.L
 import kotlinx.coroutines.launch
+import org.json.JSONObject
 
 /**
- * Settings → Installed packages: every package on this phone (Termux side) and inside the Ubuntu
- * container, each with what it is for, where it lives, and why it is there — the install command
- * apt recorded, or the purpose we know it by. Manual packages can be selected and removed in one
- * tap; the base system is shown as a count and kept out of the removable list on purpose.
+ * Settings → Installed packages: everything installed on this phone (Termux side: dpkg and global npm)
+ * and inside the Ubuntu container (the X11 desktop side: apt and its npm), each with what it is for,
+ * where it lives and why it is there. Manual packages are selectable and removable per section; the
+ * base system is shown as a count and kept out of the removable lists on purpose.
  */
 private data class PkgRow(
     val name: String,
     val version: String,
-    val manual: Boolean,
-    val path: String,
-    val why: String
+    val why: String,
+    val path: String = ""
 )
 
-/** What a package is here for — shown when apt's history has nothing better. */
+/** What a package is here for — shown when apt's history and npm's tree have nothing better. */
 private val PURPOSE = mapOf(
     "llama-cpp" to "Runs the offline AI models (llama.cpp server)",
     "ffmpeg" to "Audio and video for the offline tools and media chats",
@@ -91,7 +90,14 @@ private val PURPOSE = mapOf(
     "vim" to "Editing files in the terminal",
     "binutils" to "Linker and build tools (apktool, native builds)",
     "libxml2" to "XML parsing used by apktool and other tools",
-    "libc++" to "C++ runtime for the native tools"
+    "libc++" to "C++ runtime for the native tools",
+    // global npm tools the user installs for chats and the desktop
+    "omniroute" to "The free-models gateway (OmniRoute)",
+    "claude-code" to "Claude Code CLI",
+    "anti-gravity" to "Anti Gravity (npm tool)",
+    "typescript" to "TypeScript compiler for JS projects",
+    "pnpm" to "Alternate Node package manager",
+    "yarn" to "Alternate Node package manager"
 )
 
 private fun q(s: String) = "'" + s.replace("'", "'\\''") + "'"
@@ -102,30 +108,56 @@ private suspend fun sh(context: Context, cmd: String, timeout: Long = 60): Strin
     ""
 }
 
+/** `npm ls -g --depth=0 --json` → rows; anything unparseable (npm missing) is simply empty. */
+private fun npmGlobal(json: String): List<PkgRow> = try {
+    val deps = JSONObject(json).optJSONObject("dependencies") ?: return emptyList()
+    deps.keys().asSequence().map { name ->
+        val seg = name.substringAfter('/')
+        PkgRow(name, deps.optJSONObject(name)?.optString("version") ?: "",
+            PURPOSE[name] ?: PURPOSE[seg] ?: "installed with npm -g")
+    }.sortedBy { it.name.lowercase() }.toList()
+} catch (e: Exception) {
+    emptyList()
+}
+
 @Composable
 fun PackagesScreen() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var termux by remember { mutableStateOf<List<PkgRow>?>(null) }
+    // null = still loading; the sections render their own loading line
+    var tDpkg by remember { mutableStateOf<List<PkgRow>?>(null) }
+    var tNpm by remember { mutableStateOf<List<PkgRow>?>(null) }
+    var uDpkg by remember { mutableStateOf<List<PkgRow>?>(null) }
+    var uNpm by remember { mutableStateOf<List<PkgRow>?>(null) }
+    var uTotal by remember { mutableStateOf(-1) }      // -1 loading, -2 none, else package count
     var systemCount by remember { mutableStateOf(-1) }
-    var ubuntu by remember { mutableStateOf<List<String>?>(null) }
-    var ubuntuCount by remember { mutableStateOf(-1) }   // -1 loading, -2 none, else count
-    var selected by remember { mutableStateOf(setOf<String>()) }
+    var selected by remember { mutableStateOf(mapOf<String, Set<String>>()) }
+    var pending by remember { mutableStateOf<Pair<String, List<PkgRow>>?>(null) }
     var busy by remember { mutableStateOf(false) }
-    var confirm by remember { mutableStateOf(false) }
     var toast by remember { mutableStateOf<String?>(null) }
     var reloadTick by remember { mutableStateOf(0) }
 
+    fun toggle(section: String, name: String) {
+        selected = selected.toMutableMap().apply {
+            val cur = this[section] ?: emptySet()
+            this[section] = if (name in cur) cur - name else cur + name
+        }
+    }
+    fun setAll(section: String, rows: List<PkgRow>) {
+        selected = selected.toMutableMap().apply {
+            this[section] = if ((this[section]?.size ?: 0) == rows.size) emptySet() else rows.map { it.name }.toSet()
+        }
+    }
+
     suspend fun load() {
-        termux = null
-        ubuntuCount = -1
-        // --- this phone: manual packages, the full list, paths, and why each is here
+        tDpkg = null; tNpm = null; uDpkg = null; uNpm = null; uTotal = -1
+        // --- phone · dpkg: status FIRST so the grep actually picks the installed ones out
         val manualSet = sh(context, "apt-mark showmanual 2>/dev/null")
             .lines().map { it.trim() }.filter { it.isNotEmpty() }.toSet()
-        val all = sh(context, "dpkg-query -W -f '\${Package}\\t\${Version}\\t\${db:Status-Abbrev}\\n' 2>/dev/null | grep '^ii'")
+        val all = sh(context, "dpkg-query -W -f '\${db:Status-Abbrev}\t\${Package}\t\${Version}\n' 2>/dev/null | grep '^ii'")
             .lines().mapNotNull { l ->
                 val p = l.split('\t')
-                if (p.size >= 2) p[0] to p[1] else null
+                if (p.size >= 3) p[1] to p[2] else null
             }
         systemCount = all.count { it.first !in manualSet }
         // one call: the first real file of every manual package (its footprint on disk)
@@ -145,54 +177,72 @@ fun PackagesScreen() {
         val history = sh(context, "grep -h 'Commandline:' \"\$PREFIX/var/log/apt/history.log\" 2>/dev/null | tail -400")
             .lines().filter { it.contains("Commandline:") }
         fun why(name: String): String {
-            val cmd = history.lastOrNull { Regex("(?<= )${Regex.escape(name)}(?= |\$)").containsMatchIn(it) }
+            val cmd = history.lastOrNull { Regex("(?<= )${Regex.escape(name)}(?= |$)").containsMatchIn(it) }
                 ?: return PURPOSE[name] ?: L.settings.dialog.packagesHand
             return cmd.substringAfter("Commandline:", "")
                 .replace(Regex("^\\s*(apt-get|apt|pkg)\\s+(install|remove)\\s+-y\\s*"), "")
                 .trim().ifBlank { PURPOSE[name] ?: L.settings.dialog.packagesHand }
         }
-        termux = all.filter { it.first in manualSet }.sortedBy { it.first.lowercase() }.map { (n, v) ->
-            PkgRow(n, v, true, paths[n] ?: "", why(n))
+        tDpkg = all.filter { it.first in manualSet }.sortedBy { it.first.lowercase() }.map { (n, v) ->
+            PkgRow(n, v, why(n), paths[n] ?: "")
         }
-        // --- the Ubuntu container (the X11 desktop side)
-        ubuntuCount = try {
-            val cnt = sh(context, "proot-distro login ubuntu -- bash -c 'dpkg-query -W 2>/dev/null | wc -l'", 90).trim()
-            cnt.toIntOrNull()?.let { it.coerceAtLeast(0) } ?: -2
-        } catch (e: Exception) { -2 }
-        ubuntu = if ((ubuntuCount ?: -2) >= 0) {
-            val um = sh(context, "proot-distro login ubuntu -- bash -c 'apt-mark showmanual 2>/dev/null'", 90)
-                .lines().map { it.trim() }.filter { it.isNotEmpty() }.sorted()
-            um
-        } else null
+        // --- phone · global npm (omniroute, Claude Code, anti-gravity … live here, dpkg never sees them)
+        tNpm = npmGlobal(sh(context, "npm ls -g --depth=0 --json 2>/dev/null", 90))
+        // --- Ubuntu container (the X11 desktop side): apt and its npm
+        uTotal = sh(context, "proot-distro login ubuntu -- bash -c 'dpkg-query -W 2>/dev/null | wc -l'", 90)
+            .trim().toIntOrNull()?.coerceAtLeast(0) ?: -2
+        if ((uTotal ?: -2) >= 0) {
+            val uManual = sh(context, "proot-distro login ubuntu -- bash -c 'apt-mark showmanual 2>/dev/null'", 90)
+                .lines().map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+            val uAll = sh(context, "proot-distro login ubuntu -- bash -c \"dpkg-query -W -f '\${db:Status-Abbrev}\t\${Package}\t\${Version}\n' 2>/dev/null | grep '^ii'\"", 120)
+                .lines().mapNotNull { l ->
+                    val p = l.split('\t')
+                    if (p.size >= 3) p[1] to p[2] else null
+                }
+            uDpkg = uAll.filter { it.first in uManual }.sortedBy { it.first.lowercase() }.map { (n, v) ->
+                PkgRow(n, v, PURPOSE[n] ?: "installed by hand in the Ubuntu container")
+            }
+            uNpm = npmGlobal(sh(context, "proot-distro login ubuntu -- bash -c 'npm ls -g --depth=0 --json 2>/dev/null'", 120))
+        } else {
+            uDpkg = emptyList(); uNpm = emptyList()
+        }
     }
 
-    LaunchedEffect(reloadTick) {
-        scope.launch { load() }
-    }
+    LaunchedEffect(reloadTick) { scope.launch { load() } }
 
-    if (confirm) {
+    if (pending != null) {
+        val (section, rows) = pending!!
         androidx.compose.material3.AlertDialog(
-            onDismissRequest = { confirm = false },
-            title = { Text(L.settings.dialog.packagesRemoveSelected(selected.size)) },
-            text = { Text(L.settings.dialog.packagesConfirm(selected.size)) },
+            onDismissRequest = { pending = null },
+            title = { Text(L.settings.dialog.packagesRemoveSelected(rows.size)) },
+            text = { Text(L.settings.dialog.packagesConfirm(rows.size)) },
             confirmButton = {
                 Button(onClick = {
-                    confirm = false
-                    val pkgs = selected.toList()
+                    pending = null
+                    val names = rows.map { it.name }
+                    val pkgs = names.joinToString(" ") { q(it) }
+                    val cmd = when (section) {
+                        "tn" -> "npm uninstall -g $pkgs"
+                        "td" -> "apt-get remove -y -- $pkgs && apt-get autoremove -y"
+                        "un" -> "proot-distro login ubuntu -- bash -c " + q("npm uninstall -g $pkgs")
+                        else -> "proot-distro login ubuntu -- bash -c " + q("apt-get remove -y -- $pkgs && apt-get autoremove -y")
+                    }
                     busy = true
                     scope.launch {
-                        val cmd = "apt-get remove -y -- " + pkgs.joinToString(" ") { q(it) } + " && apt-get autoremove -y"
                         val out = sh(context, cmd, 300)
                         busy = false
-                        val failed = out.contains("E:", true) || out.contains("Unable to locate", true)
+                        val failed = out.contains("E:", true) || out.contains("Unable to locate", true) ||
+                            out.contains("not found", true) || out.contains("npm ERR", true)
                         toast = if (failed) L.settings.dialog.packagesFailed(out.take(160))
-                        else L.settings.dialog.packagesDone(pkgs.size)
-                        selected = emptySet()
+                        else L.settings.dialog.packagesDone(names.size)
+                        selected = selected - section
                         reloadTick++
                     }
                 }) { Text(L.common.remove) }
             },
-            dismissButton = { TextButton(onClick = { confirm = false }) { Text(L.common.cancel) } }
+            dismissButton = {
+                TextButton(onClick = { pending = null }) { Text(L.common.cancel) }
+            }
         )
     }
 
@@ -203,79 +253,38 @@ fun PackagesScreen() {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        toast?.let { msg ->
-            Text(msg, fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
-        }
+        toast?.let { Text(it, fontSize = 12.sp, color = MaterialTheme.colorScheme.primary) }
+        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
 
-        // ---- Termux: removable (manual) packages
-        Card(shape = RoundedCornerShape(14.dp)) {
-            Column(Modifier.padding(14.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Outlined.Inventory2, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        L.settings.dialog.packagesRemovable + (termux?.let { " · ${it.size}" } ?: ""),
-                        fontWeight = FontWeight.Bold, fontSize = 14.sp
-                    )
-                    Spacer(Modifier.weight(1f))
-                    IconButton(onClick = { reloadTick++ }) { Icon(Icons.Outlined.Refresh, L.common.refresh) }
-                }
-                Text(
-                    L.settings.dialog.packagesSubtitle,
-                    fontSize = 11.5.sp, lineHeight = 15.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                )
-                Spacer(Modifier.height(8.dp))
-                if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-                Spacer(Modifier.height(6.dp))
-                when {
-                    termux == null -> Text(L.settings.dialog.packagesReading, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
-                    termux!!.isEmpty() -> Text(L.settings.dialog.packagesEmpty, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
-                    else -> {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            TextButton(onClick = {
-                                selected = if (selected.size == termux!!.size) emptySet() else termux!!.map { it.name }.toSet()
-                            }) { Text(L.settings.dialog.packagesSelectAll, fontSize = 12.sp) }
-                            Spacer(Modifier.weight(1f))
-                            Button(
-                                onClick = { confirm = true },
-                                enabled = selected.isNotEmpty() && !busy,
-                                shape = RoundedCornerShape(10.dp)
-                            ) { Text(L.settings.dialog.packagesRemoveSelected(selected.size), fontSize = 12.5.sp) }
-                        }
-                        termux!!.forEach { p ->
-                            val on = p.name in selected
-                            Row(verticalAlignment = Alignment.Top) {
-                                Checkbox(checked = on, onCheckedChange = {
-                                    selected = if (on) selected - p.name else selected + p.name
-                                })
-                                Column(Modifier.weight(1f).padding(top = 6.dp)) {
-                                    Text(
-                                        "${p.name}  ${p.version}",
-                                        fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold,
-                                        fontFamily = FontFamily.Monospace, maxLines = 1, overflow = TextOverflow.Ellipsis
-                                    )
-                                    Text(p.why, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
-                                    if (p.path.isNotBlank()) Text(
-                                        L.settings.dialog.packagesWhere(p.path),
-                                        fontSize = 10.5.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-                                        fontFamily = FontFamily.Monospace, maxLines = 1, overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            }
-                            HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f))
-                        }
-                    }
-                }
-            }
-        }
+        PkgSection(
+            title = L.settings.dialog.packagesRemovable + (tDpkg?.let { " · ${it.size}" } ?: ""),
+            note = L.settings.dialog.packagesPhoneNote,
+            rows = tDpkg,
+            selected = selected["td"] ?: emptySet(),
+            onToggle = { toggle("td", it) },
+            onSelectAll = { tDpkg?.let { r -> setAll("td", r) } },
+            onRemove = { tDpkg?.let { r -> pending = "td" to r.filter { p -> p.name in (selected["td"] ?: emptySet()) } } },
+            busy = busy,
+            showPath = true
+        )
 
-        // ---- base system: a count, deliberately not selectable
+        PkgSection(
+            title = L.settings.dialog.packagesNpm + (tNpm?.let { " · ${it.size}" } ?: ""),
+            note = L.settings.dialog.packagesNpmNote,
+            rows = tNpm,
+            selected = selected["tn"] ?: emptySet(),
+            onToggle = { toggle("tn", it) },
+            onSelectAll = { tNpm?.let { r -> setAll("tn", r) } },
+            onRemove = { tNpm?.let { r -> pending = "tn" to r.filter { p -> p.name in (selected["tn"] ?: emptySet()) } } },
+            busy = busy
+        )
+
+        // base system: a count, deliberately not selectable
         Card(shape = RoundedCornerShape(14.dp)) {
             Column(Modifier.padding(14.dp)) {
                 Text(L.settings.dialog.packagesSystem, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                 Text(
-                    if (systemCount >= 0) "$systemCount packages · kept"
-                    else L.settings.dialog.packagesReading,
+                    if (systemCount >= 0) "$systemCount packages · kept" else L.settings.dialog.packagesReading,
                     fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
                 )
                 Text(
@@ -285,47 +294,111 @@ fun PackagesScreen() {
             }
         }
 
-        // ---- the Ubuntu container (the X11 desktop side)
-        Card(shape = RoundedCornerShape(14.dp)) {
-            Column(Modifier.padding(14.dp)) {
-                Text(L.settings.dialog.packagesUbuntu, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                when {
-                    ubuntuCount == -1 -> Text(L.settings.dialog.packagesReading, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
-                    ubuntuCount < 0 -> Text(L.settings.dialog.packagesNoUbuntu, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
-                    else -> {
-                        Text(
-                            "$ubuntuCount packages · ${(ubuntu?.size ?: 0)} manually installed",
-                            fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
-                        )
-                        Text(
-                            L.settings.dialog.packagesUbuntuNote,
-                            fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
-                        )
-                        if (!ubuntu.isNullOrEmpty()) {
-                            Spacer(Modifier.height(6.dp))
-                            Column(Modifier.height(240.dp).verticalScroll(rememberScrollState())) {
-                                ubuntu!!.forEach { name ->
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text(
-                                            name,
-                                            fontSize = 12.sp, fontFamily = FontFamily.Monospace,
-                                            maxLines = 1, overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.weight(1f)
-                                        )
-                                        Text(
-                                            PURPOSE[name] ?: "",
-                                            fontSize = 10.5.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
-                                            maxLines = 1, overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                }
+        if ((uTotal ?: -2) < -1) {
+            Card(shape = RoundedCornerShape(14.dp)) {
+                Column(Modifier.padding(14.dp)) {
+                    Text(L.settings.dialog.packagesUbuntu, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text(L.settings.dialog.packagesReading, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                }
+            }
+        } else if ((uTotal ?: -2) == -1) {
+            Card(shape = RoundedCornerShape(14.dp)) {
+                Column(Modifier.padding(14.dp)) {
+                    Text(L.settings.dialog.packagesUbuntu, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text(L.settings.dialog.packagesReading, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                }
+            }
+        } else if ((uTotal ?: -2) == -2) {
+            Card(shape = RoundedCornerShape(14.dp)) {
+                Column(Modifier.padding(14.dp)) {
+                    Text(L.settings.dialog.packagesUbuntu, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text(L.settings.dialog.packagesNoUbuntu, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                }
+            }
+        } else {
+            PkgSection(
+                title = L.settings.dialog.packagesUbuntu + " · apt · " + (uDpkg?.size ?: 0) + "/" + uTotal,
+                note = L.settings.dialog.packagesUbuntuNote,
+                rows = uDpkg,
+                selected = selected["ud"] ?: emptySet(),
+                onToggle = { toggle("ud", it) },
+                onSelectAll = { uDpkg?.let { r -> setAll("ud", r) } },
+                onRemove = { uDpkg?.let { r -> pending = "ud" to r.filter { p -> p.name in (selected["ud"] ?: emptySet()) } } },
+                busy = busy
+            )
+            PkgSection(
+                title = L.settings.dialog.packagesNpm + " · " + (uNpm?.size ?: 0),
+                note = L.settings.dialog.packagesUbuntuNpmNote,
+                rows = uNpm,
+                selected = selected["un"] ?: emptySet(),
+                onToggle = { toggle("un", it) },
+                onSelectAll = { uNpm?.let { r -> setAll("un", r) } },
+                onRemove = { uNpm?.let { r -> pending = "un" to r.filter { p -> p.name in (selected["un"] ?: emptySet()) } } },
+                busy = busy
+            )
+        }
+
+        Spacer(Modifier.height(16.dp))
+    }
+}
+
+/** One package section: loading / empty / a checkbox list with select-all and a remove button. */
+@Composable
+private fun PkgSection(
+    title: String,
+    note: String,
+    rows: List<PkgRow>?,
+    selected: Set<String>,
+    onToggle: (String) -> Unit,
+    onSelectAll: () -> Unit,
+    onRemove: () -> Unit,
+    busy: Boolean,
+    showPath: Boolean = false
+) {
+    Card(shape = RoundedCornerShape(14.dp)) {
+        Column(Modifier.padding(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Outlined.Inventory2, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(title, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.weight(1f))
+            }
+            Text(note, fontSize = 11.5.sp, lineHeight = 15.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+            Spacer(Modifier.height(8.dp))
+            when {
+                rows == null -> Text(L.settings.dialog.packagesReading, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                rows.isEmpty() -> Text(L.settings.dialog.packagesEmpty, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                else -> {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = onSelectAll) { Text(L.settings.dialog.packagesSelectAll, fontSize = 12.sp) }
+                        Spacer(Modifier.weight(1f))
+                        Button(
+                            onClick = onRemove,
+                            enabled = selected.isNotEmpty() && !busy,
+                            shape = RoundedCornerShape(10.dp)
+                        ) { Text(L.settings.dialog.packagesRemoveSelected(selected.size), fontSize = 12.5.sp) }
+                    }
+                    rows.forEach { p ->
+                        val on = p.name in selected
+                        Row(verticalAlignment = Alignment.Top) {
+                            Checkbox(checked = on, onCheckedChange = { onToggle(p.name) })
+                            Column(Modifier.weight(1f).padding(top = 6.dp)) {
+                                Text(
+                                    p.name + (if (p.version.isNotBlank()) "  ${p.version}" else ""),
+                                    fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold,
+                                    fontFamily = FontFamily.Monospace, maxLines = 1, overflow = TextOverflow.Ellipsis
+                                )
+                                Text(p.why, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
+                                if (showPath && p.path.isNotBlank()) Text(
+                                    L.settings.dialog.packagesWhere(p.path),
+                                    fontSize = 10.5.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
+                                    fontFamily = FontFamily.Monospace, maxLines = 1, overflow = TextOverflow.Ellipsis
+                                )
                             }
                         }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f))
                     }
                 }
             }
         }
-
-        Spacer(Modifier.height(16.dp))
     }
 }

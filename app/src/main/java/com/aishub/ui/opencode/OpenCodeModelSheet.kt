@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -279,6 +280,22 @@ private fun LimitsLine(backend: OpenCodeChatBackend) {
                 fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                 maxLines = 1, overflow = TextOverflow.Ellipsis
             )
+            val frac = when {
+                capReq != null && capReq > 0 -> (req.toFloat() / capReq).coerceIn(0f, 1f)
+                capTok != null && capTok > 0 -> (tok.toFloat() / capTok).coerceIn(0f, 1f)
+                else -> null
+            }
+            if (frac != null) {
+                LinearProgressIndicator(
+                    progress = { frac },
+                    modifier = Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)),
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
+                )
+                Spacer(Modifier.height(6.dp))
+            } else {
+                Spacer(Modifier.height(2.dp))
+            }
         }
     }
 }

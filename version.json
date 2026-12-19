@@ -20,8 +20,8 @@
   ],
   "is_critical": false,
   "beta": {
-    "version_code": 177,
-    "version_name": "2.0.5-beta.40",
+    "version_code": 178,
+    "version_name": "2.0.5-beta.41",
     "changelog": [
       "Offline AI: with Quick replies on, the model no longer thinks first — the reply starts at once. Toggling Quick replies or Thinking restarts the model so the change takes effect",
       "Rate-limited online models now rest and retry instead of disappearing from the model list, and an uncensored model never silently switches to a guarded one",
@@ -72,7 +72,8 @@
       "Advanced auto-switch controller (Settings → OpenCode → Auto switch): turn automatic model switching off entirely or cap how many models one message may try (0–6). The failing model still rests and limit cards still explain themselves — only the automatic \"switch and ask again\" follows your rule.",
       "Installed packages (Settings → Installed packages): every package on the phone and inside the Ubuntu container with what it is for, where it lives and why it is there (the install command from apt's history), a select-all removable list with one-tap removal, and the base system kept safely out of the way.",
       "Free / Paid filter on the providers page: separate the free gateways and free-tier keys from the paid ones — across connected accounts, the free offers, custom endpoints and the models list.",
-      "Arena (Free) as its own provider (Settings → OpenCode → Providers): every arena.ai model your local OmniRoute proxies — Claude, GPT, Gemini and dozens more — added with one tap as a separate provider like the other free gateways. Adding runs a real chat first, so a disabled connection or an expired session cookie fails with the gateway's own words instead of saving models that cannot answer; the card's Dashboard button opens the gateway for the one-time cookie setup."
+      "Arena (Free) as its own provider (Settings → OpenCode → Providers): every arena.ai model your local OmniRoute proxies — Claude, GPT, Gemini and dozens more — added with one tap as a separate provider like the other free gateways. Adding runs a real chat first, so a disabled connection or an expired session cookie fails with the gateway's own words instead of saving models that cannot answer; the card's Dashboard button opens the gateway for the one-time cookie setup.",
+      "Four fixes from your screenshots: (1) OmniRoute now launches through node directly — npm's linked bin was losing its exec bit (\"env: 'omniroute': Permission denied\"), no X11 desktop needed; the card's log shows the exact node and bin paths it used. (2) Arena (Free) moved into the free-gateways list as its own row — Add/Update/Remove exactly like Kilo and the other gateways, its own provider in the picker. (3) Installed packages now really lists everything: the phone's dpkg query was filtering itself empty (status column was in the wrong place), and global npm packages — omniroute, Claude Code, anti-gravity and friends — get their own sections on both the phone and the Ubuntu desktop, each with delete. (4) The model picker's daily-limit lines gained progress bars showing today's consumption against each gateway's cap."
     ]
   }
 }

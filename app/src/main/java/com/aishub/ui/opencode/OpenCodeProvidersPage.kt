@@ -998,6 +998,51 @@ private fun NoSignUpFreeCard(backend: OpenCodeChatBackend) {
                 }
             }
         }
+        // Arena (Free): the same row shape as the gateways above — its own provider in the picker;
+        // the session cookie lives in the local OmniRoute gateway, which serves the models
+        HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
+        val arenaAdded = saved.firstOrNull { it.name == com.aishub.data.omniroute.OmniRoute.ARENA_NAME }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Arena (Free)", fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp)
+                    if (arenaAdded != null) {
+                        Spacer(Modifier.width(6.dp))
+                        Icon(Icons.Outlined.CheckCircle, L.opencode.providers.connected, tint = OpenCodeAccent, modifier = Modifier.size(14.dp))
+                    }
+                }
+                Text(
+                    L.opencode.providers.arenaAbout + (arenaAdded?.let { " \u00b7 " + L.opencode.providers.noSignUpModels(it.models.size) } ?: ""),
+                    fontSize = 11.sp, lineHeight = 14.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
+                )
+            }
+            if (busy == "arena") CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = OpenCodeAccent)
+            else TextButton(enabled = busy == null, onClick = {
+                busy = "arena"
+                scope.launch {
+                    com.aishub.data.omniroute.OmniRoute.connectArena()
+                        .onSuccess { toast(it); backend.refreshModels() }
+                        .onFailure { toast(it.message ?: "\u2026", ok = false) }
+                    backend.client.customProviders().onSuccess { saved = it }
+                    busy = null
+                }
+            }) {
+                Text(
+                    if (arenaAdded != null) L.opencode.providers.noSignUpUpdate else L.opencode.providers.noSignUpAdd,
+                    fontSize = 12.sp, fontWeight = FontWeight.SemiBold
+                )
+            }
+            if (arenaAdded != null && busy == null) {
+                TextButton(onClick = {
+                    scope.launch {
+                        backend.client.deleteCustomProvider(arenaAdded.id)
+                            .onSuccess { backend.refreshModels() }
+                            .onFailure { toast(L.opencode.providers.couldNotDisconnectMessage(it.message), ok = false) }
+                        backend.client.customProviders().onSuccess { saved = it }
+                    }
+                }) { Text(L.common.remove, fontSize = 12.sp, color = MaterialTheme.colorScheme.error) }
+            }
+        }
         // models taken out of the picker after they failed (see OpenCodeChatBackend.onTurnFailed): can be tried again
         val broken by backend.prefs.brokenModels.collectAsState()
         if (broken.isNotEmpty()) {

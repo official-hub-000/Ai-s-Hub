@@ -230,8 +230,14 @@ object OmniRoute {
             }
             sh(chmodBins(), 20)
         }
-        val launch = "cd \"\$HOME\" && nohup env OMNIROUTE_SERVER_HOST=127.0.0.1 $PACKAGE " +
+        // run the gateway through node itself: npm's linked bin can lose its exec bit on this
+        // filesystem ("env: 'omniroute': Permission denied") — node reads the script without it
+        val launch = "cd \"\$HOME\" && N=\$(command -v node) && B=\$(readlink -f \$(command -v omniroute)) && " +
+            "nohup env OMNIROUTE_SERVER_HOST=127.0.0.1 \"\$N\" \"\$B\" " +
             "> ${q(logFile!!.absolutePath)} 2>&1 < /dev/null & echo \$! > ${q(pidFile!!.absolutePath)}"
+        appendLog(runCatching {
+            sh("echo \"node=\$(command -v node) bin=\$(readlink -f \$(command -v omniroute) 2>/dev/null)\"", 10).output.trim()
+        }.getOrDefault(""))
         sh(launch, 20)
         var started = System.currentTimeMillis()
         var lastLine = ""
