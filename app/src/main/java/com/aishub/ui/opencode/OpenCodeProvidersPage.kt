@@ -153,7 +153,28 @@ private fun methodHint(m: OpenCodeAuth.Method, remote: Boolean): String = when {
 /** Settings → OpenCode → Providers: connected accounts, quick tiles, every provider, and signing in. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun OpenCodeProvidersPage(backend: OpenCodeChatBackend) {
+fun OpenCodeProvidersPage(backend: OpenCodeChatBackend, filter: Int, onFilter: (Int) -> Unit) {
+    val freeIds = FREE.map { it.first.first }.toSet()
+    // All / Free / Paid — separate the free gateways and free-tier keys from the paid ones
+    Row(
+        Modifier.fillMaxWidth().padding(bottom = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        listOf(L.opencode.providers.filterAll, L.opencode.providers.filterFree, L.opencode.providers.filterPaid).forEachIndexed { i, label ->
+            val on = filter == i
+            Text(
+                label,
+                fontSize = 12.5.sp, fontWeight = FontWeight.Medium,
+                color = if (on) OpenCodeAccent else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
+                modifier = Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(if (on) OpenCodeAccent.copy(alpha = 0.16f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f))
+                    .clickable { onFilter(i) }
+                    .padding(horizontal = 14.dp, vertical = 6.dp)
+            )
+        }
+    }
     val scope = rememberCoroutineScope()
     val models by backend.availableModels.collectAsState()
     var integrations by remember { mutableStateOf<List<OpenCodeAuth.Integration>>(emptyList()) }
@@ -191,7 +212,7 @@ fun OpenCodeProvidersPage(backend: OpenCodeChatBackend) {
             Text(L.opencode.providers.nothingConnectedYetOpencodesFreeModels, fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), modifier = Modifier.padding(top = 8.dp))
         }
-        connected.forEach { integ ->
+        connected.filter { filter == 0 || (filter == 1) == (integ.id in freeIds) }.forEach { integ ->
             HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(integ.name, fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp, modifier = Modifier.weight(1f))
@@ -240,18 +261,18 @@ fun OpenCodeProvidersPage(backend: OpenCodeChatBackend) {
         }
     }
 
-    NoSignUpFreeCard(backend)
+    if (filter != 2) NoSignUpFreeCard(backend)
 
-    FreeKeyGatewaysCard(backend)
+    if (filter != 2) FreeKeyGatewaysCard(backend)
 
-    FreeProvidersCard(byId) { signingIn = it }
+    if (filter != 2) FreeProvidersCard(byId) { signingIn = it }
 
-    ModelsCard(backend)
+    ModelsCard(backend, filter)
 
     ClaudeCard {
         Text(L.common.connect, fontWeight = FontWeight.Bold, fontSize = 14.sp)
         Spacer(Modifier.height(8.dp))
-        val tiles = QUICK.filter { byId.containsKey(it.first) }
+        val tiles = QUICK.filter { byId.containsKey(it.first) && (filter == 0 || (filter == 1) == (it.first in freeIds)) }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             tiles.chunked(2).forEach { row ->
                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -302,12 +323,13 @@ fun OpenCodeProvidersPage(backend: OpenCodeChatBackend) {
  * kept by the app only, OpenCode itself still has them.
  */
 @Composable
-private fun ModelsCard(backend: OpenCodeChatBackend) {
+private fun ModelsCard(backend: OpenCodeChatBackend, filter: Int) {
     val all by backend.allModels.collectAsState()
     val hiddenModels by backend.hiddenModels.collectAsState()
     val hiddenProviders by backend.hiddenProviders.collectAsState()
     if (all.isEmpty()) return
-    val groups = all.groupBy { backend.providerOf(it.id) }.toList().sortedBy { (_, ms) -> ms.first().baseName.lowercase() }
+    val groups = all.groupBy { backend.providerOf(it.id) }.toList().filter { (_, ms) -> filter == 0 || (filter == 1) == ms.any { m -> m.isFree } }
+        .sortedBy { (_, ms) -> ms.first().baseName.lowercase() }
     val expanded = remember { mutableStateMapOf<String, Boolean>() }
     val switchColors = SwitchDefaults.colors(checkedTrackColor = OpenCodeAccent)
     val dim = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)

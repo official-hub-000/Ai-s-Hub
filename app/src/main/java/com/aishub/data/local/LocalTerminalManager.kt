@@ -99,6 +99,10 @@ class LocalPtySession(
 
     val terminalSession: TerminalSession
 
+    // Scrollback ring capacity this session's emulator is created with (fixed for its lifetime);
+    // sizes the memory check before a width-changing resize in updateSize below.
+    private val transcriptRingRows: Int = LocalTerminalManager.currentBufferSize
+
     private val _isExited = MutableStateFlow(false)
     val isExited: StateFlow<Boolean> = _isExited.asStateFlow()
 
@@ -444,9 +448,12 @@ class LocalPtySession(
             }
             if (paneId == assignedPaneId && data.isNotEmpty()) {
                 if (!isInitialHistoryRestored) {
-                    Log.d(TAG, "[$id] Buffering ${data.size} bytes into earlyOutputBuffer")
                     synchronized(earlyOutputBuffer) {
-                        earlyOutputBuffer.write(data)
+                        // Cap the pre-history buffer: if the capture-pane restore never arrives,
+                        // this would otherwise grow without bound while an agent streams output.
+                        if (earlyOutputBuffer.size() < 4 * 1024 * 1024) {
+                            earlyOutputBuffer.write(data)
+                        }
                     }
                     return@TmuxControlParser
                 }
@@ -1108,10 +1115,27 @@ class LocalPtySession(
     fun updateSize(cols: Int, rows: Int, widthPx: Int = cols * 10, heightPx: Int = rows * 20) {
         if (cols <= 0 || rows <= 0) return
         if (cols == ptyCols && rows == ptyRows) return
+        // A width change rebuilds the emulator's whole scrollback ring in one burst. When the
+        // heap cannot absorb it, postpone the resize instead of throwing OutOfMemoryError in
+        // the middle of layout (crash report of 2026-12-15: OOM at TerminalRow.<init>).
+        val em = terminalSession.emulator
+        if (em != null && cols != em.mColumns &&
+            !LocalTerminalManager.tryGainResizeHeadroom(cols, transcriptRingRows + em.mRows)
+        ) {
+            Log.w(TAG, "[$id] updateSize ${cols}x$rows postponed: heap too tight to rebuild scrollback ring")
+            return
+        }
         Log.d(
             TAG,
             "[$id] updateSize: cols=$cols, rows=$rows (prev: ${ptyCols}x${ptyRows}), widthPx=$widthPx, heightPx=$heightPx"
         )
+        try {
+            terminalSession.updateSize(cols, rows)
+        } catch (e: OutOfMemoryError) {
+            Log.e(TAG, "[$id] updateSize ran out of memory; keeping previous size", e)
+            return
+        } catch (_: Exception) {
+        }
         ptyCols = cols
         ptyRows = rows
         ptyWidthPx = widthPx
@@ -1120,10 +1144,6 @@ class LocalPtySession(
         LocalTerminalManager.lastKnownRows = rows
         LocalTerminalManager.lastKnownWidthPx = widthPx
         LocalTerminalManager.lastKnownHeightPx = heightPx
-        try {
-            terminalSession.updateSize(cols, rows)
-        } catch (_: Exception) {
-        }
         if (isSsh) {
             resizeJob?.cancel()
             resizeJob = sessionScope.launch(Dispatchers.IO) {
@@ -1196,13 +1216,34 @@ object LocalTerminalManager {
             "BAR" -> 2
             else -> 0
         }
-        currentBufferSize = if (bufferSize <= 0 || bufferSize >= 100000) 100000 else bufferSize
+        // Capped at 50k: the emulator keeps a TerminalRow per scrollback line (≈11 bytes per
+        // column), and any width change rebuilds the whole ring in one allocation burst — the
+        // old "unlimited" 100k ring alone could need ~300 MB and crashed the app with OOM.
+        currentBufferSize = bufferSize.coerceIn(1000, 50000)
         _sessions.value.forEach { session ->
             try {
                 session.terminalSession.emulator?.setCursorStyle()
                 session.notifyTextChanged()
             } catch (_: Exception) {}
         }
+    }
+
+    /**
+     * True when the heap can absorb a width-changing terminal resize. Such a resize makes the
+     * emulator reallocate its entire scrollback ring (one TerminalRow per line: char[1.5·cols]
+     * + long[cols] ≈ 11·cols bytes) while the old ring is still live, so the spike is about
+     * 2 × ringRows × (11·cols + 40) bytes. Collects garbage once before giving up; callers
+     * postpone the resize when this returns false instead of dying with OutOfMemoryError.
+     */
+    fun tryGainResizeHeadroom(newColumns: Int, ringRows: Int): Boolean {
+        fun freeBytes(): Long {
+            val rt = Runtime.getRuntime()
+            return rt.maxMemory() - (rt.totalMemory() - rt.freeMemory())
+        }
+        fun fits(): Boolean = freeBytes() > ringRows * (newColumns * 11L + 40L) * 2L
+        if (fits()) return true
+        System.gc()
+        return fits()
     }
 
     private val _sessions = MutableStateFlow<List<LocalPtySession>>(emptyList())

@@ -106,14 +106,25 @@ fun OpenCodeModelSheet(backend: OpenCodeChatBackend, onOpenSettings: () -> Unit,
                 )
                 Spacer(Modifier.height(8.dp))
             }
+            LimitsLine(backend)
+            Spacer(Modifier.height(10.dp))
+
             // one chip per provider (in the list's order), shown once there are two; the search looks inside the picked one
             val byProvider = models.groupBy { it.id.substringBefore('/') }
             val freeModels = models.filter { it.isFree }
             // a "Free" chip (models that cost nothing) next to All, whenever there are free models
             val freeChip = if (freeModels.isEmpty() || freeModels.size == models.size) emptyList()
                 else listOf(ProviderChip(FREE_KEY, L.opencode.model.freeChip, freeModels.size, freeModels.any { it.id == selected }))
-            val chips = if (byProvider.size < 2 && freeChip.isEmpty()) emptyList() else {
-                listOf(ProviderChip("", L.models.providerFilter.all, models.size)) + freeChip +
+            // "Free & working": free and its endpoint answered the latest probe — the one tap to what answers now
+            val workingIds = models.filter { m ->
+                m.isFree && liveMap[backend.providerOf(m.id)]?.state.let {
+                    it == OpenCodeChatBackend.LiveState.UP || it == OpenCodeChatBackend.LiveState.KEY
+                }
+            }.map { it.id }.toSet()
+            val workingChip = if (workingIds.isEmpty() || workingIds.size == models.size) emptyList()
+                else listOf(ProviderChip(WORKING_KEY, L.opencode.model.freeWorking, workingIds.size, selected in workingIds))
+            val chips = if (byProvider.size < 2 && freeChip.isEmpty() && workingChip.isEmpty()) emptyList() else {
+                listOf(ProviderChip("", L.models.providerFilter.all, models.size)) + freeChip + workingChip +
                     (if (byProvider.size < 2) emptyList() else
                         byProvider.map { (id, list) -> ProviderChip(id, list.first().baseName.ifBlank { id }, list.size, list.any { it.id == selected }) })
             }
@@ -127,7 +138,8 @@ fun OpenCodeModelSheet(backend: OpenCodeChatBackend, onOpenSettings: () -> Unit,
             }
             error?.let { Text(it, fontSize = 12.5.sp, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(vertical = 6.dp)) }
             val shown = models.filter {
-                (shownProvider.isEmpty() || (shownProvider == FREE_KEY && it.isFree) || it.id.substringBefore('/') == shownProvider) &&
+                (shownProvider.isEmpty() || (shownProvider == FREE_KEY && it.isFree) ||
+                    (shownProvider == WORKING_KEY && it.id in workingIds) || it.id.substringBefore('/') == shownProvider) &&
                     (query.isBlank() || it.displayName.contains(query, true) || it.id.contains(query, true) || it.description.contains(query, true))
             }
             // in "All", the free models are also listed first in their own group, so a model that costs nothing is easy to find
@@ -215,6 +227,9 @@ fun OpenCodeModelSheet(backend: OpenCodeChatBackend, onOpenSettings: () -> Unit,
 /** Filter key of the "Free" chip (never a provider id: those have no underscores at the start). */
 private const val FREE_KEY = "__free"
 
+/** Filter key of the "Free & working" chip. */
+private const val WORKING_KEY = "__working"
+
 /** Small green "FREE" tag on a model that costs nothing. */
 @Composable
 internal fun FreeBadge() {
@@ -223,5 +238,45 @@ internal fun FreeBadge() {
             L.opencode.model.freeBadge, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp,
             color = androidx.compose.ui.graphics.Color(0xFF22C55E), modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
         )
+    }
+}
+
+
+/**
+ * What's left of today's free caps + today's usage per gateway — the remaining-daily-limit line.
+ * Caps are each provider's own published free tier (2026-12-11/17): APIsFree10,000 requests/day,
+ * Kitani200 requests/day, Inferway2,000,000 tokens/day. Everything else shows today's use only.
+ */
+@Composable
+private fun LimitsLine(backend: OpenCodeChatBackend) {
+    val usage = remember(backend) { backend.prefs.usageToday() }
+    val caps = mapOf(
+        "apisfreellm" to (10_000L to null),      // free-ai:10,000 requests/day
+        "kitani" to (200L to null),              // 200 requests/day
+        "inferway" to (null to 2_000_000L)       // 2,000,000 tokens/day
+    )
+    val ids = (usage.keys + caps.keys).sorted()
+    if (ids.isEmpty()) return
+    Column(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+        Text(
+            L.opencode.model.limitsTitle,
+            fontSize = 10.5.sp, fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+        )
+        Spacer(Modifier.height(4.dp))
+        ids.forEach { id ->
+            val (req, tok) = usage[id] ?: (0L to 0L)
+            val cap = caps[id]
+            val line = when {
+                cap?.first != null -> L.opencode.model.limitRemaining((cap.first - req).coerceAtLeast(0L), cap.first)
+                cap?.second != null -> L.opencode.model.limitRemaining((cap.second - tok).coerceAtLeast(0L), cap.second)
+                else -> L.opencode.model.usedTodayOnly(req, tok)
+            }
+            Text(
+                "$id — $line",
+                fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                maxLines = 1, overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }

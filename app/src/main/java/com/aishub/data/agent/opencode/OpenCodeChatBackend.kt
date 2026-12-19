@@ -179,6 +179,7 @@ class OpenCodeChatBackend(
     private val transcript = OpenCodeTranscript().also { t ->
         t.onToolsRefused = { _selectedModelId.value.takeIf { it.contains('/') && it !in prefs.chatOnlyModels.value }?.let { prefs.addChatOnlyModel(it) } }
         t.onTurnFailed = { err -> attachedId?.let { onTurnFailed(it, err) } }
+        t.onUsage = { id, tokens -> prefs.recordUsage(id, tokens) }
     }
     private var attachedId: String? = null
     /** Sessions that exist on the server (a new chat exists only in the app until its first message). */
@@ -193,6 +194,10 @@ class OpenCodeChatBackend(
     // when the open chat's turn last started (System.nanoTime), and when its last event came (System.currentTimeMillis)
     private var turnStartedAt = 0L
     private var lastActivityAt = 0L
+    /** Wall-clock of the first model-output event this turn (0 = the provider produced nothing yet). */
+    private var firstOutputAt = 0L
+    /** Wall-clock of the last streaming compaction delta (0 = none yet): proof the summary is alive. */
+    private var lastCompactionDeltaAt = 0L
     /** When a provider-scheduled retry may run (System.currentTimeMillis): a rate-limited provider asks to wait
      * longer than the stall limit ("try again in 106s"), so the watchdog holds its error until that retry can run. */
     @Volatile private var retryResumeAt = 0L
@@ -242,21 +247,21 @@ class OpenCodeChatBackend(
     private fun isChatOnly(modelId: String): Boolean = modelId in prefs.chatOnlyModels.value
 
     /**
-     * A model of the keyless uncensored gateways ([FreeNoKeyProviders.APISFREELLM], [FreeNoKeyProviders.UNCENSOREDLLM]):
-     * they answer a short chat prompt well but turn OpenCode's full build harness (tools, todo, permissions) into
-     * junk replies like "Done". Always the bridge's short [CHAT_AGENT], never the build agent.
+     * A model that must get the bridge's short [CHAT_AGENT] instead of the build agent: OpenCode says it can not
+     * take tools (AI Horde's whole live list, merged by the gateway — a provider that refuses tools is also
+     * remembered per model in [isChatOnly]), or it sits behind a free gateway whose API can not carry the build
+     * harness however capable the model is: Inferway and Kitani list no tools parameter. APIsFreeLLM's free-ai is
+     * deliberately not here — it finishes build-agent chats with tools in the probe on every run, so it works like
+     * any other model, REA included; and a model that merely SAYS "uncensored" behind the user's own gateway
+     * (OmniRoute) keeps its tools.
      */
     private fun isUncensoredFree(modelId: String): Boolean {
-        // any model OpenCode marks capabilities.tools=false (keyless uncensored gateways, live list merge)
+        // any model OpenCode marks capabilities.tools=false (AI Horde's merge, a provider that refused them)
         val m = _allModels.value.firstOrNull { it.id == modelId }
         if (m?.noTools == true) return true
+        // free gateways whose API has no tool support at all — the short chat prompt only, whatever the model could do
         val pid = providerOf(modelId).lowercase()
-        if (pid.contains("apisfree") || pid.contains("uncensored")) return true
-        val mid = modelId.substringAfterLast('/').lowercase()
-        if (mid == "free-ai" || mid.contains("uncensored") || mid.contains("abliterated")) return true
-        // the picker's display name when the id itself is opaque (a live list rename)
-        val name = m?.displayName?.lowercase() ?: ""
-        return name.contains("uncensored") || name.contains("abliterated") || name.contains("free-ai")
+        return pid.contains("inferway") || pid.contains("kitani")
     }
     private var watchdogJob: Job? = null
     // retries counted for chats that are not open (the open one counts in its transcript)
@@ -324,6 +329,9 @@ class OpenCodeChatBackend(
                 refreshSessions()
                 delay(if (_state.value == OpenCodeState.READY) 60_000 else 15_000)
                 if (_state.value != OpenCodeState.READY) refreshStatus()
+                // The first refreshModels() can run while the server is still booting (right
+                // after a crash): without this retry the picker stays on "No models" forever.
+                if (_state.value == OpenCodeState.READY && _allModels.value.isEmpty()) refreshModels()
             }
         }
         eventsJob = backendScope.launch(worker) {
@@ -423,7 +431,36 @@ class OpenCodeChatBackend(
                     else -> OpenCodeState.ERROR
                 }
                 _status.value = OpenCodeStatus(error = e.message)
+                if (_state.value == OpenCodeState.OFFLINE) recoverLocalServer()
             }
+    }
+
+    /** The server went away (app crash, install, reboot): bring it back instead of waiting for the user. */
+    private var lastServerRecoverAt = 0L
+    private var lastEmptyHealAt = 0L
+    private fun recoverLocalServer() {
+        val now = System.currentTimeMillis()
+        if (now - lastServerRecoverAt < 30_000) return
+        lastServerRecoverAt = now
+        try {
+            if (com.aishub.data.preferences.AuthPreferences.currentRemoteMode) return
+            if (!com.aishub.data.local.LocalEnvironmentManager.isInstalled(application)) return
+            if (!com.aishub.data.local.LocalServerManager.hasServerScript(application)) return
+            if (!com.aishub.data.agent.AgentPreferences.hasChosenSync(application)) return
+            val serverUp = com.aishub.data.local.LocalServerManager.status.value.let {
+                it is com.aishub.data.local.LocalServerStatus.Running || it is com.aishub.data.local.LocalServerStatus.Starting
+            }
+            if (serverUp) {
+                // the server session runs but the bridge is not answering: a restart starts the bridge again
+                Log.w(TAG, "OpenCode offline while the server is up — restarting the server session")
+                com.aishub.data.local.LocalServerManager.restartServer(application)
+            } else {
+                Log.w(TAG, "OpenCode offline and no server session — starting the server")
+                com.aishub.data.local.LocalServerManager.startServer(application, forceRestart = false)
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "server recovery failed: ${e.message}")
+        }
     }
 
     /** Installs ([action] "install") or updates ("update") OpenCode on the server and follows the job's log. */
@@ -533,6 +570,14 @@ class OpenCodeChatBackend(
                         }.filterValues { it.isNotEmpty() }
                         _allModels.value = list
                         defaultModelId = defaultId
+                        // A truly empty list means no provider is left (the free no-key gateways are
+                        // removed when they fail): put them back so the picker is not stuck on
+                        // "No models". VERSION-1 (never 0) keeps the first-version cleanup off.
+                        if (list.isEmpty() && System.currentTimeMillis() - lastEmptyHealAt > 60_000) {
+                            lastEmptyHealAt = System.currentTimeMillis()
+                            Log.w(TAG, "model list is empty — re-adding the free no-key gateways")
+                            prefs.freeNoKeyVersion = FreeNoKeyProviders.VERSION - 1
+                        }
                         publishModels()
                         addFreeNoKeyOnce()
                     }
@@ -1034,12 +1079,27 @@ class OpenCodeChatBackend(
     }
 
     override fun sendMessage(content: String) {
+        // every message counts toward today's per-gateway usage (the picker's daily-limit line)
+        prefs.recordRequest(_selectedModelId.value)
         val atts = store.attachments.value
         if (content.isBlank() && atts.isEmpty()) return
         val conv = store.currentConversation.value ?: return
-        if (conv.agent != AgentKind.OPENCODE) return
+        if (conv.agent != AgentKind.OPENCODE) {
+            _toasts.tryEmit("This chat is not an OpenCode chat — the message was not sent.")
+            return
+        }
         if (_state.value.isBlocking) {
             _toasts.tryEmit("OpenCode is not available: ${_state.value.label}. Check Settings → OpenCode.")
+            return
+        }
+        // An empty picker means the model list never arrived: reload it and say so instead of
+        // posting into a session with no model, where the reply would stall with no feedback.
+        // a model on this phone never needs the cloud picker: an empty or failed model list must
+        // not block sending to Offline AI (it is chosen and served locally)
+        if (!com.aishub.data.offline.OfflineAi.isOfflineModel(_selectedModelId.value) &&
+            (_allModels.value.isEmpty() || _selectedModelId.value.isBlank())) {
+            refreshModels()
+            _toasts.tryEmit("No model is loaded yet — reloading the model list. Try sending again in a few seconds.")
             return
         }
         store.attachments.value = emptyList()
@@ -1067,6 +1127,7 @@ class OpenCodeChatBackend(
             transcript.addLocalPrompt(msgId, text, atts.filter { !it.reference && it !in images }.map { it.name }, images)
             turnStartedAt = System.nanoTime()
             lastActivityAt = System.currentTimeMillis()
+            firstOutputAt = 0L
             startWatchdog()
             emitNow()
             // a model on this phone (Offline AI): started first when it is not running, else OpenCode would wait for
@@ -1093,6 +1154,11 @@ class OpenCodeChatBackend(
                 }
             }
             if (com.aishub.data.offline.OfflineAi.isOfflineModel(offlineModel)) {
+                // the provider with the downloaded models must exist in OpenCode: a save that failed at app
+                // start (bridge not up yet) would fail EVERY offline send with an unknown provider — reconnect
+                // it here, the one place the bridge is definitely running
+                val hadProvider = com.aishub.data.offline.OfflineAi.ensureProvider()
+                diag("offline provider present=$hadProvider")
                 var shown: String? = null
                 val why = com.aishub.data.offline.OfflineAi.ensureRunning(offlineModel) { line ->
                     lastActivityAt = System.currentTimeMillis()
@@ -1114,8 +1180,8 @@ class OpenCodeChatBackend(
             // chosen one, whose prompt and tool list (~6,400 tokens) the phone would read for minutes before answering
             // a model that can not take tools (its provider refused them before): the bridge's
             // short no-tools agent, since OpenCode sends its tool list to every model.
-            // Keyless uncensored gateways (free-ai, uncensored-llm-*) also get the short chat agent: with OpenCode's
-            // full build prompt and tools they answer with junk ("Done", a tool call as text) instead of the question.
+            // Free gateways that can not carry tools at all (AI Horde's queue caps, Inferway/Kitani's API) also get
+            // the short chat agent; free-ai keeps the build agent — the probe finishes its tool chats every run.
             val agentNow = when {
                 com.aishub.data.offline.OfflineAi.quickChat(offlineModel) -> OFFLINE_AGENT
                 isChatOnly(offlineModel) -> CHAT_AGENT
@@ -1284,11 +1350,15 @@ class OpenCodeChatBackend(
     }
 
     /** Stops a chat's turn, open or not. */
-    suspend fun interrupt(id: String): Result<Unit> = client.post("/session/$id/interrupt").map { }
+    suspend fun interrupt(id: String): Result<Unit> {
+        transcript.noteAppInterrupt()
+        return client.post("/session/$id/interrupt").map { }
+    }
 
     override fun stopStreaming() {
         val id = store.currentConversation.value?.takeIf { it.agent == AgentKind.OPENCODE }?.id ?: return
         backendScope.launch {
+            transcript.noteAppInterrupt()
             client.post("/session/$id/interrupt").onFailure { _toasts.tryEmit("Could not stop: ${it.message}") }
         }
     }
@@ -1565,16 +1635,53 @@ class OpenCodeChatBackend(
      * answer and OpenCode waits forever. After [STALL_NOTICE_MS] of silence the notice says so; after [STALL_MS] the
      * turn is stopped with an error card. Running commands and requests waiting for the user do not count.
      */
+    /** No-delta budget for the current compaction:30s — the same first-token patience as a reply (the summary
+     *  prompt is as big as the chat, so a slow provider can legitimately take that long before its first delta)
+     *  — then60/120/240s on retries; the90s wall-clock cap still bounds every attempt. */
+    private fun compactionWindowMs(): Long {
+        val attempt = transcript.compactionAttempts.coerceIn(1, 4)
+        return COMPACTION_TIMEOUT_BASE_MS * (1L shl (attempt - 1))
+    }
+
     private fun startWatchdog() {
         if (watchdogJob?.isActive == true) return
         watchdogJob = backendScope.launch(worker) {
             var noticeShown = false
             diag("watchdog armed (offline limit ${OFFLINE_STALL_MS / 60_000}m, online ${STALL_MS / 1000}s)")
             while (isActive && transcript.isTurnActive) {
-                delay(5_000)
+                delay(2_000)
                 val id = attachedId ?: break
                 if (!transcript.isTurnActive) break
                 val quiet = System.currentTimeMillis() - lastActivityAt
+                // A compaction whose end event never comes would hold the chat on "Compacting…"
+                // forever: isWaitingOnModel is false while compacting, so the limits below never
+                // see it. The window is WALL-CLOCK since compaction start (NOT silence): a slow
+                // summary keeps streaming events, which reset any quiet-based timer — that is
+                // exactly how a4-minute trickle escaped the previous build. First attempt is
+                // released after ~30s with no deltas (then 60/120/240s — a reply gets the same
+                // first-token patience), and the recovery below runs in the same
+                // tick — error card, hung model rested, another model asked again.
+                var compactionReleased = false
+                val compactionAge = if (transcript.compacting) System.currentTimeMillis() - transcript.compactingSince else 0L
+                // progress-aware: a summary that is actively streaming deltas is ALIVE — each delta
+                // restarts the short window (dead, no deltas yet: the window runs from the start);
+                // the wall-clock age is the hard cap so a slow trickle still cannot hold the chat
+                // forever. A model on this phone gets the patient windows: local CPU work always
+                // finishes, so only a DEAD local server releases early (then the offline restart
+                // branch below takes over in the same tick); the hard cap stays OFFLINE_STALL_MS.
+                val sinceCompactionProgress = if (transcript.compacting)
+                    System.currentTimeMillis() - maxOf(transcript.compactingSince, lastCompactionDeltaAt) else 0L
+                val offlineCompact = com.aishub.data.offline.OfflineAi.isOfflineModel(_selectedModelId.value)
+                val compactStuck = if (offlineCompact)
+                    (!com.aishub.data.offline.OfflineAi.serverAlive() && quiet >= STALL_NOTICE_MS) || compactionAge >= OFFLINE_STALL_MS
+                else
+                    sinceCompactionProgress >= compactionWindowMs() || compactionAge >= STALL_MS
+                if (transcript.compacting && compactStuck) {
+                    diag("watchdog: compaction attempt ${transcript.compactionAttempts} age ${compactionAge}ms sinceProgress ${sinceCompactionProgress}ms offline=$offlineCompact — releasing and recovering now")
+                    transcript.releaseStuckCompaction()
+                    compactionReleased = true
+                    emitNow()
+                }
                 if (!transcript.isWaitingOnModel) {
                     if (noticeShown) { transcript.setNotice(null); noticeShown = false; emitNow() }
                     continue
@@ -1590,9 +1697,21 @@ class OpenCodeChatBackend(
                     .takeIf { sinceTurnMs < MAX_RETRY_WAIT_MS } ?: 0L
                 val baseLimit = if (offline) OFFLINE_STALL_MS else STALL_MS
                 val limit = baseLimit + retryHoldMs
+                // no first token at all = the provider accepted the prompt and then went silent (a
+                // dead request never streams anything): a short window instead of the full stall
+                // limit — online only (a model on the phone legitimately reads for minutes first),
+                // and not for AI Horde, whose volunteer queue can hold a request silent for a minute
+                // before the first token (the quiet limit still bounds the wait)
+                val hordeQueued = _selectedModelId.value.contains("koboldcpp/")
+                val noTokenLimit = if (!offline && !hordeQueued) NO_FIRST_TOKEN_MS + retryHoldMs else Long.MAX_VALUE
                 val model = _selectedModelId.value.substringAfter('/').ifBlank { L.agent.openCodeChatBackend.theModel }
                 when {
-                    offline && quiet >= STALL_NOTICE_MS && !com.aishub.data.offline.OfflineAi.serverAlive() -> {
+                    // retry events refresh lastActivityAt, so a fast retry loop against a DEAD local
+                    // server starves the quiet-based restart (the "retrying almost 10 times" log): the
+                    // first retry of this turn against a dead server restarts it instead. Before
+                    // execution.started the counters are from the previous turn — quiet keeps those out.
+                    offline && (quiet >= STALL_NOTICE_MS || (diagExecSeen && transcript.retries > 0)) &&
+                        !com.aishub.data.offline.OfflineAi.serverAlive() -> {
                         diag("watchdog: offline server DEAD at ${quiet}ms quiet — restart+resend (autoSwitch=$autoSwitches)")
                         // Android closed the model to free memory: start it again and ask the same question once
                         // more (counted like an automatic model switch, a few max) instead of leaving the chat dead
@@ -1609,12 +1728,22 @@ class OpenCodeChatBackend(
                         }
                         break
                     }
-                    quiet >= limit -> {
-                        diag("watchdog LIMIT at ${quiet}ms (offline=$offline)")
+                    compactionReleased || (firstOutputAt == 0L && quiet >= noTokenLimit) || quiet >= limit -> {
+                        // a compression release AFTER the model already answered this prompt: the reply is on
+                        // screen — a slow summary must not paint a "no answer" card or rest a model that is
+                        // clearly working. The turn continues; if it is truly wedged the quiet limits above
+                        // (bounded by STALL_MS) still end it with the honest message below.
+                        if (compactionReleased && firstOutputAt != 0L) { emitNow(); continue }
+                        val deadForMs = when {
+                            compactionReleased -> compactionAge
+                            firstOutputAt == 0L && !hordeQueued -> NO_FIRST_TOKEN_MS
+                            else -> STALL_MS
+                        }
+                        diag("watchdog LIMIT at ${quiet}ms (offline=$offline, compactionReleased=$compactionReleased, noFirstToken=${firstOutputAt == 0L})")
                         transcript.addError(
                             L.agent.openCodeChatBackend.noAnswerFromTheModel,
                             (if (offline) L.agent.openCodeChatBackend.offlineModelDidNotAnswerForMinutes(model, baseLimit / 60_000)
-                            else L.agent.openCodeChatBackend.modelDidNotAnswerForSeconds(model, STALL_MS / 1000)) + "\n\n" + diagTail()
+                            else L.agent.openCodeChatBackend.modelDidNotAnswerForSeconds(model, deadForMs / 1000)) + "\n\n" + diagTail()
                         )
                         transcript.setNotice(null)
                         emitNow()
@@ -1755,7 +1884,19 @@ class OpenCodeChatBackend(
      */
     private fun onTurnFailed(sid: String, err: JsonObject) {
         val failed = _selectedModelId.value
-        if (!failed.contains('/') || com.aishub.data.offline.OfflineAi.isOfflineModel(failed)) return
+        // A model on this phone never falls back to another provider — but the usual reason its chat just
+        // failed is the local server dying between ensureRunning and the answer: start it again and ask the
+        // same question once more (counted like any automatic recovery, a few max). With the server still
+        // alive the error is real (prompt too long, a broken model file) and a restart would not help.
+        if (com.aishub.data.offline.OfflineAi.isOfflineModel(failed)) {
+            if (!com.aishub.data.offline.OfflineAi.serverAlive() && autoSwitches < MAX_AUTO_SWITCHES) {
+                autoSwitches++
+                _toasts.tryEmit(L.agent.openCodeChatBackend.restartingTheOfflineModel)
+                resendLast(sid, failed)
+            }
+            return
+        }
+        if (!failed.contains('/')) return
         // the picker shows what the last chat did with this model, classified or not
         lastOutcome[failed] = Outcome(
             System.currentTimeMillis(), false,
@@ -1763,7 +1904,9 @@ class OpenCodeChatBackend(
         )
         _liveVersion.update { it + 1 }
         val kind = classify(err) ?: return
-        if (autoSwitches >= MAX_AUTO_SWITCHES) return
+        // the auto-switch controller (Settings → OpenCode → Auto switch): off or0 = never switch models —
+        // the failure is already recorded and the model rests; only the "ask again on another model" stops
+        if (autoSwitches >= (if (prefs.autoSwitchEnabled()) prefs.autoSwitchMax() else 0)) return
         autoSwitches++
         val failedName = _allModels.value.firstOrNull { it.id == failed }?.displayName ?: failed.substringAfterLast('/')
         val reason = (err.str("message") ?: "").lineSequence().firstOrNull().orEmpty().take(90)
@@ -1917,12 +2060,19 @@ class OpenCodeChatBackend(
             return
         }
         lastActivityAt = System.currentTimeMillis()
+        // first sign of life from the model itself: a dead request never produces any of these,
+        // so a turn with zero output gets a short window instead of the full stall limit
+        if (firstOutputAt == 0L && type in MODEL_OUTPUT_EVENTS) firstOutputAt = System.currentTimeMillis()
+        if (type == "session.compaction.delta") lastCompactionDeltaAt = System.currentTimeMillis()
         if (type == "session.execution.started") {
             turnStartedAt = System.nanoTime()
             diagExecSeen = true
+            firstOutputAt = 0L
             diag("exec started sid=$sid — watchdog armed")
             startWatchdog()
         }
+        // a compaction can start before execution.started: keep the watchdog on the turn either way
+        if (type == "session.compaction.started") startWatchdog()
         val changed = transcript.apply(type, d)
         if (type == "session.retry.scheduled") {
             // a rate-limited provider names its own delay ("Please try again in 106s"): hold the watchdog's
@@ -2041,6 +2191,16 @@ class OpenCodeChatBackend(
         /** Silence while waiting for the model before the notice shows, and before the turn is stopped. */
         private const val STALL_NOTICE_MS = 20_000L
         private const val STALL_MS = 90_000L
+        /** No first token at all after this long: the provider is holding a dead request (online only). */
+        private const val NO_FIRST_TOKEN_MS = 30_000L
+        /** Events that prove the model itself is producing something for this turn. */
+        private val MODEL_OUTPUT_EVENTS = setOf(
+            "session.reasoning.started", "session.reasoning.delta",
+            "session.text.started", "session.text.delta",
+            "session.step.started", "session.step.streamed", "session.step.ended",
+        )
+        /** A stuck compaction's first window: fails fast (~10s), doubling per attempt up to80s. */
+        private const val COMPACTION_TIMEOUT_BASE_MS = 30_000L
         /** A provider-scheduled retry (rate limits name their own delay) may extend a turn, at most this long. */
         private const val MAX_RETRY_WAIT_MS = 360_000L
         /** The bridge's hidden agent for a small model on this phone (agy_ide_bridge/pkg/opencode OfflineAgent). */

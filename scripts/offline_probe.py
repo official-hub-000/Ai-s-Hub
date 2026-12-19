@@ -187,6 +187,12 @@ def offline():
                                   "Answer in the user's language, briefly and clearly. Here you can not open files, run commands or browse the web; "
                                   "when asked to, say so and suggest turning off Quick replies in Settings → Offline AI, or using an online model.",
                         "permissions": [{"action": "*", "resource": "*", "effect": "deny"}]},
+            # as agy_ide_bridge/pkg/opencode/providers.go bridgeAgents writes it: the app's no-tools chat agent
+            "chat": {"description": "Chat without tools, for a model that can not use them", "mode": "primary", "hidden": True,
+                     "system": "You are a helpful assistant in Ai'sHub, an AI app on the user's phone. Answer in the user's language, "
+                               "clearly and accurately. In this chat you have no tools: you can not open files, run commands or browse the web; "
+                               "when asked to, say so and suggest picking a model that supports tools.",
+                     "permissions": [{"action": "*", "resource": "*", "effect": "deny"}]},
             "title": {"disabled": True},
         },
     }
@@ -265,11 +271,16 @@ def agentfree():
     st, body = http("GET", "https://api.kilo.ai/api/gateway/models", timeout=30)
     for m in json.loads(body).get("data", []) if st == 200 else []:
         i = m.get("id", "").lower()
-        if (i.endswith(":free") or i.endswith("-free") or i.endswith("/free") or i.startswith("stealth/")) and "lyria" not in i and not i.startswith("scaledown/"):
+        if (i.endswith(":free") or i.endswith("-free") or i.endswith("/free") or i.startswith("stealth/")) and "lyria" not in i and not i.startswith("scaledown/") and "glm-5.3" not in i and "glm-latest" not in i:
             kilo.append((m["id"], int(m.get("context_length") or 128000)))
 
-    def models(lst):
-        return {mid: {"name": mid, "limit": {"context": ctx}, "capabilities": {"tools": True, "input": ["text"], "output": ["text"]}} for mid, ctx in lst}
+    def models(lst, tools=True, output=None):
+        def one(mid, ctx):
+            limit = {"context": ctx}
+            if output:
+                limit["output"] = output
+            return mid, {"name": mid, "limit": limit, "capabilities": {"tools": tools, "input": ["text"], "output": ["text"]}}
+        return dict(one(mid, ctx) for mid, ctx in lst)
 
     cfg = {
         "$schema": "https://opencode.ai/config.json",
@@ -279,14 +290,22 @@ def agentfree():
             "apisfreellm-free": {"name": "APIsFreeLLM", "package": "@opencode/ai/providers/openai-compatible",
                                  "settings": {"baseURL": "https://api.apisfreellm.com/v1"},
                                  "models": models([("free-ai", 32000)])},
-            "uncensoredllm-free": {"name": "UncensoredLLM", "package": "@opencode/ai/providers/openai-compatible",
-                                   "settings": {"baseURL": "https://uncensored-llm.sbs/v1"},
-                                   "models": models([("uncensored-llm-70b", 32768), ("uncensored-llm-70b-32b", 32768),
-                                                     ("uncensored-llm-70b-8b", 32768)])},
+            "aihorde-free": {"name": "AI Horde", "package": "@opencode/ai/providers/openai-compatible",
+                             "settings": {"baseURL": "https://oai.aihorde.net/v1", "apiKey": "0000000000"},
+                             "models": models([("koboldcpp/Qwen3.5-35B-A3B-heretic-v2", 32768),
+                                               ("koboldcpp/G4-MeroMero-26B-A4B-it-uncensored-heretic", 131072)], tools=False, output=512)},
             "lmstudio": {"settings": {"baseURL": ""}},
         },
         "disabled_providers": ["lmstudio"],
-        "agents": {"title": {"disabled": True}},
+        # as agy_ide_bridge/pkg/opencode/providers.go bridgeAgents writes it: the app's no-tools chat agent
+        "agents": {
+            "chat": {"description": "Chat without tools, for a model that can not use them", "mode": "primary", "hidden": True,
+                     "system": "You are a helpful assistant in Ai'sHub, an AI app on the user's phone. Answer in the user's language, "
+                               "clearly and accurately. In this chat you have no tools: you can not open files, run commands or browse the web; "
+                               "when asked to, say so and suggest picking a model that supports tools.",
+                     "permissions": [{"action": "*", "resource": "*", "effect": "deny"}]},
+            "title": {"disabled": True},
+        },
     }
     os.makedirs("/tmp/ochome", exist_ok=True)
     os.makedirs("/tmp/ws", exist_ok=True)
@@ -318,8 +337,11 @@ def agentfree():
             counter[0] += 1
             n = counter[0]
         sid = ("ses_" + f"pr{n:04d}" + "A" * 30)[:31]
-        st, body = http("POST", base + "/session", {"id": sid, "location": {"directory": "/tmp/ws"},
-                                                    "model": {"id": mid, "providerID": provider}}, auth="opencode:pw")
+        sess = {"id": sid, "location": {"directory": "/tmp/ws"}, "model": {"id": mid, "providerID": provider}}
+        # the app chats with Horde through its short no-tools agent: anonymous worker pools cap prompts (~4096)
+        if provider == "aihorde-free":
+            sess["agent"] = "chat"
+        st, body = http("POST", base + "/session", sess, auth="opencode:pw")
         t0 = time.time()
         st2, body2 = http("POST", base + f"/session/{sid}/prompt", {"id": ("msg_" + f"pr{n:04d}" + "A" * 30)[:31], "text": prompt}, auth="opencode:pw")
         outcome, err, text, tools = None, None, "", []
@@ -361,9 +383,9 @@ def agentfree():
     threads = [threading.Thread(target=seq, args=("kilo-free", kilo, 1)),
                threading.Thread(target=seq, args=("opencode", zen[:2], 1)),
                threading.Thread(target=seq, args=("apisfreellm-free", [("free-ai", 32000)], 1)),
-               threading.Thread(target=seq, args=("uncensoredllm-free",
-                                                  [("uncensored-llm-70b", 32768), ("uncensored-llm-70b-32b", 32768),
-                                                   ("uncensored-llm-70b-8b", 32768)], 1))]
+               threading.Thread(target=seq, args=("aihorde-free",
+                                                  [("koboldcpp/Qwen3.5-35B-A3B-heretic-v2", 32768),
+                                                   ("koboldcpp/G4-MeroMero-26B-A4B-it-uncensored-heretic", 131072)], 1))]
     for t in threads:
         t.start()
     for t in threads:
@@ -388,6 +410,9 @@ FCC = [
     ("Kenari", "https://kenari.id/v1", ["glm-4-7-flash:free"]),
     ("TokenHarbor", "https://tokenharbor.ai/v1", ["deepseek-v4-flash:free"]),
     ("Bothub", "https://openai.bothub.ru/v1", ["gemma-4-31b-it:free"]),
+    ("Inferway", "https://api.inferway.ai/v1", ["qwen/qwen4-35b-a3b-uncensored"]),
+    ("Kitani", "https://api.kitani.ai/v1", ["qwen/qwen4-35b-a3b-uncensored"]),
+    ("Pollinations", "https://gen.pollinations.ai/v1", ["community/tomdacatto/Qwen3.8-27B-Uncensored"]),
     ("InferAll", "https://api.inferall.ai/v1", ["z-ai/glm-5.3-flash"]),
     ("Agnes", "https://apihub.agnes-ai.com/v1", ["agnes-3.0-flash"]),
     ("OpenRouter", "https://openrouter.ai/api/v1", ["openrouter/free"]),

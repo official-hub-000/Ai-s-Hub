@@ -228,6 +228,7 @@ object OfflineAi {
             rescanInstalled()
             refreshTools()
             detectRunning()
+            watchServer()
         }
     }
 
@@ -301,6 +302,24 @@ object OfflineAi {
      * of OpenCode's full prompt and tool list (~6,400 tokens: about a minute for the smallest model, several for others).
      */
     fun quickChat(selectedModelId: String?): Boolean = _quick.value && isOfflineModel(selectedModelId)
+
+    /**
+     * Makes sure OpenCode knows the provider that carries the downloaded models. The save runs on every scan and
+     * on every start, but when it fails (the bridge was not up yet during app start) the failure is silent — and
+     * every offline chat then dies with a provider OpenCode has never heard of. Sending is where the bridge is
+     * definitely running, so a chat re-checks and re-saves here before it asks anything of the model.
+     * Never throws: an unverifiable bridge (null) is left alone rather than breaking the send.
+     */
+    suspend fun ensureProvider(): Boolean = withContext(Dispatchers.IO) {
+        val client = OpenCodeBridgeClient()
+        val existing = runCatching { client.customProviders().getOrNull() }.getOrNull()
+            ?.firstOrNull { it.base_url.trimEnd('/') == BASE_URL || it.name == PROVIDER_NAME }
+        if (existing != null) return@withContext true
+        if (existing == null && _installed.value.isEmpty()) return@withContext false
+        runCatching { connectOpenCode(null, _contextSize.value) }
+        runCatching { client.customProviders().getOrNull() }
+            .getOrNull()?.any { it.base_url.trimEnd('/') == BASE_URL || it.name == PROVIDER_NAME } == true
+    }
 
     /** The llama-server process is still alive (it can be killed by the system when the phone runs out of memory). */
     fun serverAlive(): Boolean = app != null && pidAlive() != null
@@ -591,6 +610,39 @@ object OfflineAi {
         }
     }
 
+    /**
+     * A server that dies after startup (the system kills it when the phone needs RAM) must not stay
+     * "Running" on the screens while the picker already says "server stopped": pid death is immediate,
+     * a process that stops answering /health needs a couple of misses (a busy llama can be slow).
+     * Failed carries the reason from the log, so the screen shows why and the next send restarts it.
+     */
+    private fun watchServer() {
+        scope.launch {
+            var unhealthy = 0
+            while (true) {
+                delay(5_000)
+                if (_server.value !is Server.Running) { unhealthy = 0; continue }
+                if (pidAlive() == null) {
+                    if (_server.value !is Server.Running) continue
+                    val lines = runCatching { logFile().readLines().takeLast(25) }.getOrDefault(emptyList())
+                    lines.forEach { appendLog(it) }
+                    val reason = (lines.lastOrNull { it.contains("error", true) || it.contains("failed", true) }
+                        ?: lines.lastOrNull().orEmpty()).take(200)
+                    unhealthy = 0
+                    _server.value = Server.Failed("The model server stopped" + (if (reason.isNotBlank()) ": $reason" else ""))
+                    continue
+                }
+                if (healthy()) { unhealthy = 0; continue }
+                unhealthy++
+                if (unhealthy >= 2) {
+                    if (_server.value !is Server.Running) continue
+                    unhealthy = 0
+                    _server.value = Server.Failed("The model server stopped answering")
+                }
+            }
+        }
+    }
+
     fun start(m: Model) {
         if (serverJob?.isActive == true) return
         serverJob = scope.launch {
@@ -605,6 +657,7 @@ object OfflineAi {
                     if (!llamaServer().isFile) throw IOException(L.offlineAi.runtimeInstallFailed(r.exitCode))
                 }
                 stopNow()
+                clearPort()
                 val dir = modelDir(m.id)
                 val modelPath = File(dir, m.model.file).absolutePath
                 val mmPath = m.mmproj?.let { File(dir, it.file) }?.takeIf { it.isFile }?.absolutePath
@@ -642,20 +695,42 @@ object OfflineAi {
                 }
                 _server.value = Server.Starting(m.id, m.name, L.offlineAi.loadingModel)
                 appendLog("$ $args")
-                val launch = "cd \"\$HOME\" && nohup $args > ${q(logFile().absolutePath)} 2>&1 < /dev/null & echo \$! > ${q(pidFile().absolutePath)}"
+                // llama-server's progress sits in its stdout buffer when redirected to a file — the screen then
+                // shows the same sentence until the process ends (a dead one flushed, which is why errors were
+                // visible but a live load was not). stdbuf -o0 writes through; absent stdbuf: plain run.
+                val stdbuf = if (sh("command -v stdbuf >/dev/null 2>&1 && echo yes || echo no", 5).output.trim() == "yes") "stdbuf -o0 " else ""
+                val launch = "cd \"\$HOME\" && nohup $stdbuf$args > ${q(logFile().absolutePath)} 2>&1 < /dev/null & echo \$! > ${q(pidFile().absolutePath)}"
                 sh(launch, 20)
                 // loading a few GB from storage can take a minute on a phone
-                val started = System.currentTimeMillis()
+                var started = System.currentTimeMillis()
                 var lastLine = ""
+                var retriedPort = false
                 while (true) {
                     delay(1000)
+                    val elapsed = (System.currentTimeMillis() - started) / 1000
                     val tail = runCatching { logFile().readLines().takeLast(6) }.getOrDefault(emptyList())
-                    tail.lastOrNull { it.isNotBlank() }?.let { if (it != lastLine) { lastLine = it; _server.value = Server.Starting(m.id, m.name, it.take(140)) } }
+                    // a ticking second count: loading takes a while and the first server lines can sit in its
+                    // buffer, so without this the screen looks frozen on the same sentence
+                    val live = (tail.lastOrNull { it.isNotBlank() } ?: L.offlineAi.loadingModel) + "  · ${elapsed}s"
+                    if (live != lastLine) { lastLine = live; _server.value = Server.Starting(m.id, m.name, live.take(140)) }
                     if (healthy()) break
                     if (pidAlive() == null) {
                         val lines = runCatching { logFile().readLines().takeLast(25) }.getOrDefault(emptyList())
                         lines.forEach { appendLog(it) }
-                        val reason = lines.lastOrNull { it.contains("error", true) || it.contains("failed", true) } ?: lines.lastOrNull().orEmpty()
+                        // the useful line for a busy port names the bind/errno, not the generic HTTP exit after it
+                        val reason = (lines.lastOrNull { l -> listOf("bind", "address", "errno", "listen").any { l.contains(it, true) } }
+                            ?: lines.lastOrNull { it.contains("error", true) || it.contains("failed", true) }
+                            ?: lines.lastOrNull().orEmpty())
+                        val portClash = listOf("http server", "bind", "errno", "address").any { reason.contains(it, true) }
+                        if (portClash && !retriedPort) {
+                            retriedPort = true
+                            appendLog("port $PORT was busy — clearing it and starting once more")
+                            clearPort()
+                            sh(launch, 20)
+                            started = System.currentTimeMillis()
+                            lastLine = ""
+                            continue
+                        }
                         throw IOException(L.offlineAi.serverStopped(reason.take(200)))
                     }
                     if (System.currentTimeMillis() - started > 300_000) throw IOException(L.offlineAi.serverTimeout)
@@ -670,6 +745,19 @@ object OfflineAi {
                 _server.value = Server.Failed(e.message ?: e.javaClass.simpleName)
             }
         }
+    }
+
+    /**
+     * Frees the server port before a start. A nohup'd llama-server from an earlier run outlives the app, and a
+     * stale pid file can point at an already-recycled pid (killing the wrong process): the new server then dies
+     * in under a second with "exiting due to HTTP server error" — kill by pattern and by whatever holds the port.
+     */
+    private suspend fun clearPort() {
+        sh(
+            "pkill -9 -f llama-server 2>/dev/null; sleep 1; " +
+                "for p in \$(ss -lptn 'sport = :$PORT' 2>/dev/null | grep -o 'pid=[0-9]*' | cut -d= -f2); do kill -9 \$p 2>/dev/null; done; true",
+            15
+        )
     }
 
     fun stop() {

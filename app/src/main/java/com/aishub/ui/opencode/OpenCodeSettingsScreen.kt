@@ -34,6 +34,7 @@ import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.Hub
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Psychology
+import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
@@ -118,7 +119,8 @@ enum class OpenCodeSettingsPage(private val titleText: () -> String, private val
     DEFAULTS({ L.common.permissions }, { L.opencode.settings.whatOpencodeAsksBeforeActingAnd }),
     PROVIDERS({ L.opencode.settings.customProviders }, { L.opencode.settings.signInOrAddAnApi }),
     MCP({ L.common.mcpServers }, { L.opencode.settings.toolsOpencodeCanCallPresetsAnd }),
-    SKILLS({ L.common.skills }, { L.opencode.settings.addSkillsFromGithubUpdateOr })
+    SKILLS({ L.common.skills }, { L.opencode.settings.addSkillsFromGithubUpdateOr }),
+    AUTOSWITCH({ L.opencode.settings.autoSwitch }, { L.opencode.settings.autoSwitchSubtitle })
 ;
     val title: String get() = titleText()
     val subtitle: String get() = subtitleText()
@@ -153,7 +155,9 @@ fun OpenCodeSettingsGroup(backend: OpenCodeChatBackend, cardBg: Color, onOpen: (
                 row(OpenCodeSettingsPage.PROVIDERS, Icons.Outlined.Cloud,
                     (connected.size + (endpoints ?: 0)).takeIf { it > 0 }?.let { "$it connected" } ?: if (models.isNotEmpty()) L.opencode.settings.freeModels else null),
                 row(OpenCodeSettingsPage.MCP, Icons.Outlined.Hub, mcp?.takeIf { it > 0 }?.let { "$it servers" }),
-                row(OpenCodeSettingsPage.SKILLS, Icons.Outlined.Psychology)
+                row(OpenCodeSettingsPage.SKILLS, Icons.Outlined.Psychology),
+                row(OpenCodeSettingsPage.AUTOSWITCH, Icons.Outlined.SwapHoriz,
+                    if (backend.prefs.autoSwitchEnabled()) "≤${backend.prefs.autoSwitchMax()}" else L.opencode.settings.autoSwitchOff)
             )
         )
     )
@@ -369,7 +373,8 @@ fun OpenCodeSettingsScreen(
         }
 
         // ---- built-in providers: accounts and signing in
-        if (page == OpenCodeSettingsPage.PROVIDERS) OpenCodeProvidersPage(backend)
+        val provFilter = remember { mutableStateOf(backend.prefs.providerFilter()) }
+        if (page == OpenCodeSettingsPage.PROVIDERS) OpenCodeProvidersPage(backend, provFilter.value) { provFilter.value = it; backend.prefs.setProviderFilter(it) }
 
         // ---- OmniRoute: the one-tap free-models gateway (install → start → models in the picker)
         if (page == OpenCodeSettingsPage.PROVIDERS) OmniRouteCard(backend)
@@ -382,7 +387,7 @@ fun OpenCodeSettingsScreen(
                 L.opencode.settings.anyOpenaiCompatibleApiOllamaLm,
                 fontSize = 12.sp, lineHeight = 16.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
             )
-            customs.forEach { p ->
+            customs.filter { p -> provFilter.value == 0 || (provFilter.value == 1) == (p.base_url.contains("127.0.0.1") || p.base_url.contains("localhost")) }.forEach { p ->
                 HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Outlined.Cloud, null, tint = OpenCodeAccent, modifier = Modifier.size(18.dp))
@@ -414,6 +419,7 @@ fun OpenCodeSettingsScreen(
             }
         }
         if (page == OpenCodeSettingsPage.MCP) OpenCodeMcpPage(backend, onOpenRea, onOpenReaGroups)
+        if (page == OpenCodeSettingsPage.AUTOSWITCH) AutoSwitchPage(backend)
         Spacer(Modifier.height(24.dp))
     }
 
@@ -826,4 +832,54 @@ private fun CapabilityChip(label: String, icon: ImageVector, on: Boolean, onTogg
             selectedLeadingIconColor = OpenCodeAccent
         )
     )
+}
+
+
+/** Auto model switch — the advanced fallback controller (Settings → OpenCode → Auto switch). */
+@Composable
+private fun AutoSwitchPage(backend: OpenCodeChatBackend) {
+    val prefs = backend.prefs
+    val enabledState = remember { mutableStateOf(prefs.autoSwitchEnabled()) }
+    val maxState = remember { mutableStateOf(prefs.autoSwitchMax()) }
+    val enabled = enabledState.value
+    val max = maxState.value
+    ClaudeCard {
+        Text(L.opencode.settings.autoSwitchOn, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+        Text(
+            L.opencode.settings.autoSwitchSubtitle,
+            fontSize = 12.sp, lineHeight = 16.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+        )
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(true, false).forEach { v ->
+                FilterChip(
+                    selected = enabled == v,
+                    onClick = { enabledState.value = v; prefs.setAutoSwitchEnabled(v) },
+                    label = { Text(if (v) L.opencode.settings.switchOn else L.opencode.settings.switchOff, fontSize = 12.5.sp) }
+                )
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Text(L.opencode.settings.autoSwitchMax, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+        Text(
+            L.opencode.settings.autoSwitchMaxNote,
+            fontSize = 12.sp, lineHeight = 16.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+        )
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            (0..6).forEach { n ->
+                FilterChip(
+                    selected = enabled && max == n,
+                    enabled = enabled,
+                    onClick = { maxState.value = n; prefs.setAutoSwitchMax(n) },
+                    label = { Text(if (n == 0) L.opencode.settings.switchNone else n.toString(), fontSize = 12.5.sp) }
+                )
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        Text(
+            if (enabled) L.opencode.settings.autoSwitchOnNote else L.opencode.settings.autoSwitchOffNote,
+            fontSize = 11.sp, lineHeight = 15.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
+        )
+    }
 }

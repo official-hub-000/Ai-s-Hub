@@ -102,6 +102,50 @@ class OpenCodePreferences(context: Context) {
         prefs.edit().putString(KEY_PICKER_PROVIDER, id).apply()
     }
 
+    /** Auto model switch (Settings → OpenCode → Auto switch): off = a failed chat keeps its error, never switches. */
+    fun autoSwitchEnabled(): Boolean = prefs.getBoolean("auto_switch", true)
+    fun setAutoSwitchEnabled(on: Boolean) { prefs.edit().putBoolean("auto_switch", on).apply() }
+
+    /** How many models one message may fall back through (0…6) — the controller's cap. */
+    fun autoSwitchMax(): Int = prefs.getInt("auto_switch_max", 4).coerceIn(0, 6)
+    fun setAutoSwitchMax(n: Int) { prefs.edit().putInt("auto_switch_max", n.coerceIn(0, 6)).apply() }
+
+    /** The provider filter last picked on the providers page (0 = All, 1 = Free, 2 = Paid). */
+    fun providerFilter(): Int = prefs.getInt("provider_filter", 0)
+    fun setProviderFilter(v: Int) { prefs.edit().putInt("provider_filter", v).apply() }
+
+    /** Today's requests and tokens per gateway — what the model picker's daily-limit line reads. Rolls over at midnight. */
+    private fun today(): String =
+        java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+
+    fun recordRequest(modelId: String) = bumpUsage(modelId, 0, true)
+    fun recordUsage(modelId: String, tokens: Long) = bumpUsage(modelId, tokens, false)
+
+    private fun bumpUsage(modelId: String, tokens: Long, request: Boolean) {
+        val provider = modelId.substringBefore('/').ifBlank { modelId }
+        if (provider.isBlank()) return
+        val obj = try { org.json.JSONObject(prefs.getString("daily_usage", "{}") ?: "{}") } catch (e: Exception) { org.json.JSONObject() }
+        if (obj.optString("d") != today()) { obj.put("d", today()); obj.put("p", org.json.JSONObject()) }
+        val p = obj.optJSONObject("p") ?: org.json.JSONObject().also { obj.put("p", it) }
+        val e = p.optJSONObject(provider) ?: org.json.JSONObject().also { p.put(provider, it) }
+        e.put("r", e.optLong("r") + if (request) 1L else 0L)
+        e.put("t", e.optLong("t") + tokens)
+        prefs.edit().putString("daily_usage", obj.toString()).apply()
+    }
+
+    /** provider id → (requests, tokens) used today. */
+    fun usageToday(): Map<String, Pair<Long, Long>> {
+        val obj = try { org.json.JSONObject(prefs.getString("daily_usage", "{}") ?: "{}") } catch (e: Exception) { return emptyMap() }
+        if (obj.optString("d") != today()) return emptyMap()
+        val p = obj.optJSONObject("p") ?: return emptyMap()
+        val out = HashMap<String, Pair<Long, Long>>()
+        for (k in p.keys()) {
+            val e = p.optJSONObject(k) ?: continue
+            out[k] = (e.optLong("r") to e.optLong("t"))
+        }
+        return out
+    }
+
     /** The thinking level last picked for [modelId] (one of its OpenCode variants: "high", "none"…); null = its default. */
     fun variantFor(modelId: String): String? = prefs.getString(KEY_VARIANT_PREFIX + modelId, null)
 
