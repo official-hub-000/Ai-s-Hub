@@ -8752,7 +8752,14 @@
     "opencode.settings.switchOn": "On",
     "opencode.settings.switchOff": "Off",
     "opencode.settings.switchNone": "None",
-    "opencode.settings.autoSwitchOnNote": "The failing model still rests — only the switch to another model follows this rule."
+    "opencode.settings.autoSwitchOnNote": "The failing model still rests — only the switch to another model follows this rule.",
+    "opencode.providers.arenaAbout": "Claude, GPT, Gemini and dozens more from arena.ai — free through your local OmniRoute. The session cookie stays on this phone; connect it once in the gateway's dashboard (Providers → Arena (Free)).",
+    "opencode.providers.arenaConnected": "{count} Arena models are in the model list, answering through OmniRoute",
+    "opencode.providers.arenaNoModels": "OmniRoute lists no Arena models yet — open its dashboard, connect Arena (Free) with your arena.ai cookie, then tap Add again.",
+    "opencode.providers.arenaNotAnswering": "Arena did not answer: {message}. In the OmniRoute dashboard turn the Arena (Free) connection on (Test it), then tap Add again.",
+    "opencode.providers.arenaAdding": "Connecting to Arena…",
+    "opencode.providers.arenaIdle": "Gateway running — add the arena.ai models",
+    "opencode.providers.arenaAdd": "Add Arena models"
   },
   "notes": {
     "settings.language.aiOff": "Segmented button: the agent picks its reply language",

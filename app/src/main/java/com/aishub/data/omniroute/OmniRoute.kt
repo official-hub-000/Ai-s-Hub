@@ -21,6 +21,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONArray
+import org.json.JSONObject
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.TimeUnit
@@ -45,6 +49,8 @@ object OmniRoute {
     const val BASE_URL = "http://127.0.0.1:$PORT/v1"
     const val DASHBOARD_URL = "http://127.0.0.1:$PORT"
     const val PROVIDER_NAME = "OmniRoute (free models)"
+    /** Arena (Free): the arena.ai models the gateway proxies under the `lma/` prefix, kept as their own provider. */
+    const val ARENA_NAME = "Arena (Free)"
     const val PACKAGE = "omniroute"
     /** Lifecycle scripts npm blocks unless allow-listed — the exact set its own warning prints for this tree. */
     private const val SCRIPTS = "omniroute,keytar,@parcel/watcher,@swc/core,esbuild"
@@ -302,10 +308,73 @@ object OmniRoute {
             api_key = if (existing?.has_api_key == true) null else "omniroute",
             models = models
         )
-        client.saveCustomProvider(p).fold(
+        val note = client.saveCustomProvider(p).fold(
             onSuccess = { L.opencode.providers.omnirouteConnected(models.size) },
             onFailure = { throw it }
         )
+        // an already-added Arena (Free) rides along: its model list refreshes with the gateway's
+        runCatching { refreshArena() }
+        note
+    }
+
+    /** Refreshes an already-added Arena (Free) provider's model list; a no-op when it was never added. */
+    private suspend fun refreshArena() {
+        val client = OpenCodeBridgeClient()
+        val existing = client.customProviders().getOrNull()?.firstOrNull { it.name == ARENA_NAME } ?: return
+        val arena = client.fetchModels("openai", BASE_URL, "omniroute").getOrDefault(emptyList())
+            .filter { it.id.startsWith("lma/") }.distinctBy { it.id }
+        if (arena.isEmpty()) return
+        client.saveCustomProvider(existing.copy(models = arena.sortedBy { it.id }))
+    }
+
+    /**
+     * Adds (or refreshes) Arena (Free) as its own OpenCode provider: every `lma/*` model the gateway lists,
+     * after one real chat proves the Arena connection is enabled and its session cookie still answers —
+     * a disabled connection or a dead cookie fails here with the gateway's own words instead of saving
+     * models that can not answer.
+     */
+    suspend fun connectArena(): Result<String> = withContext(Dispatchers.IO) {
+        if (!healthy()) return@withContext Result.failure(IOException(L.opencode.providers.omniRouteNotRunning))
+        // OmniRoute's own CLI re-tests the connection; a passing test is what activates a fresh one
+        runCatching { sh("omniroute providers test lmarena >/dev/null 2>&1 || true", 90) }
+        val client = OpenCodeBridgeClient()
+        val fetched = client.fetchModels("openai", BASE_URL, "omniroute").getOrElse {
+            return@withContext Result.failure(IOException(L.opencode.providers.omniRouteNotRunning))
+        }
+        val arena = fetched.filter { it.id.startsWith("lma/") }.distinctBy { it.id }
+        if (arena.isEmpty()) return@withContext Result.failure(IOException(L.opencode.providers.arenaNoModels))
+        chatProbe(arena.first().id).onFailure { return@withContext Result.failure(it) }
+        val existing = client.customProviders().getOrNull()?.firstOrNull { it.name == ARENA_NAME }
+        val p = (existing ?: OpenCodeCustomProvider()).copy(
+            name = ARENA_NAME, kind = "openai", base_url = BASE_URL,
+            api_key = "omniroute", models = arena.sortedBy { it.id }
+        )
+        client.saveCustomProvider(p).map { L.opencode.providers.arenaConnected(arena.size) }
+    }
+
+    /** One tiny chat straight through the gateway: proves the Arena connection is enabled and the cookie answers. */
+    private suspend fun chatProbe(model: String): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            val body = JSONObject()
+                .put("model", model)
+                .put("max_tokens", 8)
+                .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", "Say hi.")))
+                .toString()
+            val req = Request.Builder().url("$BASE_URL/chat/completions")
+                .header("Authorization", "Bearer omniroute")
+                .header("Content-Type", "application/json")
+                .post(body.toRequestBody("application/json".toMediaType()))
+                .build()
+            OkHttpClient.Builder()
+                .connectTimeout(5, java.util.concurrent.TimeUnit.SECONDS)
+                .readTimeout(45, java.util.concurrent.TimeUnit.SECONDS)
+                .build().newCall(req).execute().use { r ->
+                    if (r.isSuccessful) return@use
+                    val err = runCatching { r.body?.string() }.getOrDefault("")
+                        .replace(Regex("\\s+"), " ").take(220)
+                    throw IOException(L.opencode.providers.arenaNotAnswering(err.ifBlank { "HTTP ${r.code}" }))
+                }
+        }
     }
 
     /** The gateway's own dashboard: connect the free providers there (several need no signup). */

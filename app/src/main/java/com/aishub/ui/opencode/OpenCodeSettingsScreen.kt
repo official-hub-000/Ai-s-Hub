@@ -28,12 +28,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Build
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.Hub
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Psychology
+import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.Delete
@@ -378,6 +380,7 @@ fun OpenCodeSettingsScreen(
 
         // ---- OmniRoute: the one-tap free-models gateway (install → start → models in the picker)
         if (page == OpenCodeSettingsPage.PROVIDERS) OmniRouteCard(backend)
+        if (page == OpenCodeSettingsPage.PROVIDERS) ArenaCard(backend)
 
         // ---- custom endpoints
         // ---- manual: any OpenAI- / Anthropic-compatible API by its address (on the same page as the providers)
@@ -881,5 +884,97 @@ private fun AutoSwitchPage(backend: OpenCodeChatBackend) {
             if (enabled) L.opencode.settings.autoSwitchOnNote else L.opencode.settings.autoSwitchOffNote,
             fontSize = 11.sp, lineHeight = 15.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
         )
+    }
+}
+
+
+/** Arena (Free): the arena.ai models the local gateway proxies — its own provider row, like the other free gateways. */
+@Composable
+private fun ArenaCard(backend: OpenCodeChatBackend) {
+    val state by OmniRoute.state.collectAsState()
+    val scope = rememberCoroutineScope()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var saved by remember { mutableStateOf<List<com.aishub.data.agent.opencode.OpenCodeCustomProvider>>(emptyList()) }
+    var busy by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { backend.client.customProviders().onSuccess { saved = it } }
+    val added = saved.firstOrNull { it.name == com.aishub.data.omniroute.OmniRoute.ARENA_NAME }
+    val running = state is OmniRoute.State.Running
+
+    fun connect() {
+        busy = true
+        scope.launch {
+            com.aishub.data.omniroute.OmniRoute.connectArena()
+                .onSuccess {
+                    toast(it)
+                    backend.refreshModels()
+                    backend.client.customProviders().onSuccess { saved = it }
+                }
+                .onFailure { toast(it.message ?: "…", ok = false) }
+            busy = false
+        }
+    }
+
+    ClaudeCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.EmojiEvents, null, tint = OpenCodeAccent, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Arena (Free)", fontWeight = FontWeight.Bold, fontSize = 14.5.sp)
+                    if (added != null) {
+                        Spacer(Modifier.width(6.dp))
+                        Icon(Icons.Outlined.CheckCircle, L.opencode.providers.connected, tint = OpenCodeAccent, modifier = Modifier.size(14.dp))
+                    }
+                }
+                Text(
+                    when {
+                        busy -> L.opencode.providers.arenaAdding
+                        !running -> L.opencode.providers.omniRouteNotRunning
+                        added != null -> L.opencode.providers.noSignUpModels(added.models.size)
+                        else -> L.opencode.providers.arenaIdle
+                    },
+                    fontSize = 11.5.sp,
+                    color = when {
+                        busy || running -> OpenCodeAccent
+                        else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                    },
+                    maxLines = 2, overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (busy) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = OpenCodeAccent)
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            L.opencode.providers.arenaAbout,
+            fontSize = 12.sp, lineHeight = 16.sp,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+        )
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (added != null) {
+                Button(
+                    onClick = { connect() }, enabled = !busy, shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = OpenCodeAccent, contentColor = Color.White)
+                ) { Text(L.opencode.providers.noSignUpUpdate) }
+                OutlinedButton(
+                    onClick = {
+                        scope.launch {
+                            backend.client.deleteCustomProvider(added.id)
+                                .onSuccess { backend.refreshModels() }
+                                .onFailure { toast(it.message ?: "…", ok = false) }
+                            backend.client.customProviders().onSuccess { saved = it }
+                        }
+                    }, enabled = !busy, shape = RoundedCornerShape(12.dp)
+                ) { Text(L.common.remove, color = MaterialTheme.colorScheme.error) }
+            } else {
+                Button(
+                    onClick = { connect() }, enabled = !busy, shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = OpenCodeAccent, contentColor = Color.White)
+                ) { Text(L.opencode.providers.arenaAdd) }
+            }
+            OutlinedButton(onClick = { OmniRoute.openDashboard(context) }, enabled = !busy, shape = RoundedCornerShape(12.dp)) {
+                Text(L.opencode.providers.omnirouteDashboard)
+            }
+        }
     }
 }
