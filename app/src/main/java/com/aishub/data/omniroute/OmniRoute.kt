@@ -371,7 +371,7 @@ object OmniRoute {
                 .readTimeout(45, java.util.concurrent.TimeUnit.SECONDS)
                 .build().newCall(req).execute().use { r ->
                     if (r.isSuccessful) return@use
-                    val err = runCatching { r.body?.string() }.getOrDefault("")
+                    val err = (runCatching { r.body?.string() }.getOrNull() ?: "")
                         .replace(Regex("\\s+"), " ").take(220)
                     throw IOException(L.opencode.providers.arenaNotAnswering(err.ifBlank { "HTTP ${r.code}" }))
                 }
