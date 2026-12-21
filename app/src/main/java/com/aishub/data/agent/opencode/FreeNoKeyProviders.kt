@@ -18,7 +18,8 @@ import okhttp3.RequestBody.Companion.toRequestBody
  * Free AI that works without an account or key: OpenAI-compatible gateways whose free models answer anonymous
  * requests in a real OpenCode chat (checked by `.github/workflows/offline-ai-probe.yml`, `agentfree`: Kilo answers with
  * tools and no Authorization header at all, and refuses a made-up key: its 10 free models each finished a chat with
- * tools in 3-12 s; the uncensored [APISFREELLM] and [UNCENSOREDLLM] each finished one in 3-9 s, run 47688175625).
+ * tools in 3-12 s; the uncensored [APISFREELLM] and [UNCENSOREDLLM] each finished one in 3-9 s, run 47688175625;
+ * [AIHORDE] serves its uncensored community builds with the public anonymous key).
  * Added as custom providers without a key (the bridge then sends no Authorization
  * header): by themselves ([autoAdd], [VERSION]), and with one tap in Settings > OpenCode > Providers.
  */
@@ -36,6 +37,12 @@ object FreeNoKeyProviders {
         val preferred: String,
         /** Added by itself the first time OpenCode runs. */
         val autoAdd: Boolean = true,
+        /** A fixed public key the gateway wants on every request (AI Horde's anonymous key — not a secret). */
+        val fixedKey: String? = null,
+        /** Every live-list model goes out without tools: a queue-based gateway answers chat, not tool loops. */
+        val noToolsAll: Boolean = false,
+        /** Cap on answer tokens the gateway accepts (AI Horde: anonymous worker pools shift — 512 passes every pool seen). */
+        val maxOutput: Long? = null,
         /** The page that makes a free key; null for a keyless gateway. */
         val keyUrl: String? = null,
         /** [baseUrl] holds `{account}`, filled with the user's account id (Cloudflare). */
@@ -73,7 +80,9 @@ object FreeNoKeyProviders {
             val i = id.lowercase()
             (i.endsWith(":free") || i.endsWith("-free") || i.endsWith("/free") || i.startsWith("stealth/")) &&
                 // music / tool-routing helpers, not chat models
-                !i.contains("lyria") && !i.startsWith("scaledown/")
+                !i.contains("lyria") && !i.startsWith("scaledown/") &&
+                // dead on Kilo: glm-5.3 comes back rate-limited and glm-latest demands a paid login on every run
+                !i.contains("glm-5.3") && !i.contains("glm-latest")
         },
         // answers in about a second; kilo-auto/free sometimes takes over a minute to pick a model
         preferred = "nvidia/nemotron-3.5-super-vl:free"
@@ -82,14 +91,15 @@ object FreeNoKeyProviders {
     /**
      * APIsFreeLLM (apisfreellm.com): one keyless model, free-ai — an uncensored fine-tune of about 35B parameters,
      * 32K context, answers up to 16K tokens, 10K requests or 10M tokens a day per IP. No Authorization header at
-     * all; it finished a build-agent chat with tools in 9 s (probe run 47688175625).
+     * all; it finished a build-agent chat with tools in 9 s (probe run 47688175625) and does so on every probe run
+     * since — so its model stays on the build agent with its tools, an uncensored model that does the work.
      */
     val APISFREELLM = Preset(
         id = "apisfreellm",
         name = "APIsFreeLLM (no sign-up)",
         baseUrl = "https://api.apisfreellm.com/v1",
         fallback = listOf(
-            OpenCodeCustomModel("free-ai", "Free AI 35B (uncensored)", context_length = 32_000, no_tools = true)
+            OpenCodeCustomModel("free-ai", "Free AI 35B (uncensored)", context_length = 32_000)
         ),
         isFree = { id -> !NOT_CHAT.containsMatchIn(id.lowercase()) },
         preferred = "free-ai"
@@ -111,6 +121,34 @@ object FreeNoKeyProviders {
         ),
         isFree = { id -> !NOT_CHAT.containsMatchIn(id.lowercase()) },
         preferred = "uncensored-llm-70b"
+    )
+
+    /**
+     * AI Horde (oai.aihorde.net): volunteer GPUs, fully free with the public anonymous key — no account. The live
+     * list is big and shifts as workers come and go; only the uncensored-leaning builds are taken (heretic,
+     * abliterated, uncensored, Cydonia, Stheno, Lumimaid…). Queue-based, so it answers chat without tools (the
+     * short chat agent); a model no worker serves anymore drops out of the list on the next refresh.
+     */
+    val AIHORDE = Preset(
+        id = "aihorde",
+        name = "AI Horde (no sign-up)",
+        baseUrl = "https://oai.aihorde.net/v1",
+        fallback = listOf(
+            OpenCodeCustomModel("koboldcpp/Qwen3.5-35B-A3B-heretic-v2", "Qwen3.5 35B Heretic (uncensored)", context_length = 32_768, no_tools = true),
+            OpenCodeCustomModel("koboldcpp/G4-MeroMero-26B-A4B-it-uncensored-heretic", "MeroMero 26B Uncensored Heretic", context_length = 131_072, no_tools = true),
+            OpenCodeCustomModel("koboldcpp/Gemma-4-E4B-it-Ultra-Uncensored-Heretic", "Gemma 4 E4B Ultra Uncensored", context_length = 25_600, no_tools = true),
+            OpenCodeCustomModel("koboldcpp/debug-Gemma-4-E2B-it-ARA-Abliterated.i1", "Gemma 4 E2B Abliterated", context_length = 16_384, no_tools = true),
+            OpenCodeCustomModel("koboldcpp/L3-8B-Stheno-v3.2", "Llama 3 8B Stheno (uncensored)", context_length = 8_192, no_tools = true),
+            OpenCodeCustomModel("koboldcpp/L3-8B-Lumimaid-8B-v0.1", "Llama 3 8B Lumimaid (uncensored)", context_length = 8_192, no_tools = true)
+        ),
+        isFree = { id ->
+            val i = id.lowercase()
+            !NOT_CHAT.containsMatchIn(i) && UNCENSOR_MARK.containsMatchIn(i)
+        },
+        preferred = "koboldcpp/Qwen3.5-35B-A3B-heretic-v2",
+        fixedKey = "0000000000",
+        noToolsAll = true,
+        maxOutput = 512L
     )
 
     /**
@@ -138,10 +176,10 @@ object FreeNoKeyProviders {
         needsLocalServer = true
     )
 
-    val ALL = listOf(KILO, APISFREELLM, UNCENSOREDLLM, OMNIROUTE)
+    val ALL = listOf(KILO, APISFREELLM, AIHORDE, OMNIROUTE)
 
     /** Bumped when [ALL] changes: the app then sets the keyless gateways up again once (adds, refreshes, retires). */
-    const val VERSION = 9
+    const val VERSION = 12
 
     /**
      * Keyless gateways the app added before that do not work in an OpenCode chat: Pollinations' free API takes at most
@@ -149,12 +187,15 @@ object FreeNoKeyProviders {
      * of the time ("Your free token allowance has been reached"); OVHcloud's anonymous sandbox timed out on every model
      * in a real agent chat (2 requests a minute, so a turn with tools never finished). CommandCode now requires an active
      * plan or a credit balance ("API keys need an active Command Code plan or a credit balance"), and Mistral's free API
-     * mode ended 2026-11-05 (free keys answer 402; Codestral itself retires 2026-12-31).
+     * mode ended 2026-11-05 (free keys answer 402; Codestral itself retires 2026-12-31). UncensoredLLM answered chats
+     * for weeks and then timed out on every model in four straight probe runs — with its openly published key as well
+     * as without — so the saved gateway is dropped and the models leave the picker.
      */
     private val RETIRED = listOf(
         "https://text.pollinations.ai/openai", "https://api.llm7.io/v1",
         "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1",
-        "https://api.commandcode.ai/provider/v1", "https://codestral.mistral.ai/v1"
+        "https://api.commandcode.ai/provider/v1", "https://codestral.mistral.ai/v1",
+        "https://uncensored-llm.sbs/v1"
     )
 
     fun isRetired(p: OpenCodeCustomProvider): Boolean = RETIRED.any { p.base_url.trimEnd('/').equals(it, ignoreCase = true) }
@@ -177,9 +218,6 @@ object FreeNoKeyProviders {
         "liquid/lfm-3-1.7b:free",
         // keyless uncensored (probe run 47688175625: build-agent chat with tools in 3-9 s)
         "free-ai",
-        "uncensored-llm-70b",
-        "uncensored-llm-70b-32b",
-        "uncensored-llm-70b-8b",
         // free with a free key ([WITH_KEY]): tried after the keyless ones, only when the user added that gateway
         "kimi-k3-free",
         "moonshotai/kimi-k3-free",
@@ -210,7 +248,7 @@ object FreeNoKeyProviders {
             if (key.isNullOrBlank() && existing?.has_api_key != true) return Result.failure(IllegalArgumentException("API key missing"))
             if (!key.isNullOrBlank()) checkKey(base, key.trim(), p.preferred).onFailure { return Result.failure(it) }
         }
-        val fetched = client.fetchModels("openai", base, key?.trim().orEmpty(), if (p.keyUrl != null && key.isNullOrBlank()) existing?.id.orEmpty() else "")
+        val fetched = client.fetchModels("openai", base, p.fixedKey ?: key?.trim().orEmpty(), if (p.keyUrl != null && key.isNullOrBlank()) existing?.id.orEmpty() else "")
         if (fetched.isFailure && p.needsLocalServer) return Result.failure(IOException(L.opencode.providers.omniRouteNotRunning))
         val live = fetched.getOrNull().orEmpty()
             .filter { p.isFree(it.id) }
@@ -223,8 +261,11 @@ object FreeNoKeyProviders {
                     images = m.images || known?.images == true,
                     reasoning = m.reasoning || known?.reasoning == true,
                     context_length = m.context_length ?: known?.context_length,
-                    // the known fallback marked it no-tools (keyless uncensored): keep that for the live list too
-                    no_tools = m.no_tools || known?.no_tools == true
+                    // the known fallback marked it no-tools (keyless uncensored) — or the whole gateway is
+                    // chat-only (AI Horde): keep that for the live list too
+                    no_tools = m.no_tools || known?.no_tools == true || p.noToolsAll,
+                    // a gateway-wide answer cap when neither side names one (AI Horde's 16..16384 rule)
+                    max_output_tokens = m.max_output_tokens ?: known?.max_output_tokens ?: p.maxOutput
                 )
             }
         val models = live.ifEmpty { p.fallback }
@@ -233,6 +274,7 @@ object FreeNoKeyProviders {
         val provider = (existing ?: OpenCodeCustomProvider()).copy(
             name = p.name, kind = "openai", base_url = base,
             api_key = when {
+                p.fixedKey != null -> p.fixedKey // the gateway's public anonymous key, sent on every request
                 p.keyUrl != null -> key?.trim()?.takeIf { it.isNotEmpty() } ?: "" // blank keeps the saved key
                 // no key: "-" clears one saved earlier, null saves none
                 existing?.has_api_key == true -> "-"
@@ -294,6 +336,8 @@ object FreeNoKeyProviders {
 
     /** What a gateway lists as free that is not a chat model an agent can use. */
     private val NOT_CHAT = Regex("(?i)(embed|rerank|tts|whisper|transcribe|diffusion|flux|sdxl|ponyxl|stheno|lyria|guard|ocr|calibration|scaledown/|image)")
+    /** Uncensored-leaning community builds — the reason AI Horde is in the list at all. */
+    private val UNCENSOR_MARK = Regex("(?i)(uncensored|abliterated|heretic|cydonia|stheno|lumimaid|derestrict|nocturne|meromero)")
 
     private fun m(id: String, name: String, ctx: Long = CTX, images: Boolean = false, reasoning: Boolean = false) =
         OpenCodeCustomModel(id, name, context_length = ctx, images = images, reasoning = reasoning)
@@ -365,6 +409,28 @@ object FreeNoKeyProviders {
         keyed("bothub", "Bothub Free", "https://openai.bothub.ru/v1", "https://bothub.ru", listOf(
             m("nemotron-3-ultra-550b-a55b:free", "NVIDIA Nemotron 3 Ultra (free)", 1_000_000),
             m("gemma-4-31b-it:free", "Gemma 4 31B (free)")
-        ))
+        )),
+        // uncensored Qwen4/Qwen3.8 on a free account, no card (2M + 600K tokens a day off the provider's page);
+        // CI can not reach it — no key — so the real chat that runs when the key is pasted is the check
+        keyed("inferway", "Inferway Free", "https://api.inferway.ai/v1", "https://inferway.ai/", listOf(
+            m("qwen/qwen4-35b-a3b-uncensored", "Qwen4 35B Uncensored (free tier)"),
+            m("inferway/qwen3.8-27b-uncensored", "Qwen3.8 27B Uncensored (free tier)")
+        ), onlyListed = true),
+        // uncensored/abliterated Qwen4 on a free account, no card: 200 requests a day; requests reach
+        // decentralised miners (the provider's privacy terms, shown at sign-up) — checked on paste, like Inferway
+        keyed("kitani", "Kitani Free", "https://api.kitani.ai/v1", "https://kitani.ai/", listOf(
+            m("qwen/qwen4-35b-a3b-uncensored", "Qwen4 35B Uncensored (free)"),
+            m("qwen/qwen4-35b-a3b-abliterated", "Qwen4 35B Abliterated (free)"),
+            m("qwen/qwen3.8-27b-uncensored", "Qwen3.8 27B Uncensored (free)"),
+            m("qwen/qwen4-35b-a3b", "Qwen4 35B (free)")
+        ), onlyListed = true),
+        // community-hosted uncensored models priced in Pollinations' free Quest pollen (key free, no card;
+        // pollen runs out like any credit — the gateway then rests on a credits error like every other one);
+        // CI can not reach it without a key, so the real chat on paste is the check, like Inferway/Kitani
+        keyed("pollinations", "Pollinations Free", "https://gen.pollinations.ai/v1", "https://enter.pollinations.ai/", listOf(
+            m("community/tomdacatto/Qwen3.8-27B-Uncensored", "Qwen3.8 27B Uncensored (pollen)"),
+            m("community/tomdacatto/gemma-4-31B-it-uncensored", "Gemma 4 31B Uncensored (pollen)"),
+            m("community/tomdacatto/Humanish-Roleplay-Llama-3.1-8B", "Humanish Roleplay Llama 3.1 8B (pollen)")
+        ), onlyListed = true)
     )
 }

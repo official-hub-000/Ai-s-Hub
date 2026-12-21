@@ -130,6 +130,16 @@ class OpenCodeTranscript(var sessionId: String = "") {
         private set
     var compacting = false
         private set
+    /** When the current compaction started (0 while not compacting): the age of a stuck compaction. */
+    var compactingSince = 0L
+        private set
+    /**
+     * Compactions started without reporting an end (reset only by a successful one): the stall
+     * watchdog gives each a longer window — the first one fails fast, a slow model gets more time
+     * on the retries instead of being killed every round.
+     */
+    var compactionAttempts = 0
+        private set
     var lastTitle: String? = null
         private set
 
@@ -142,7 +152,15 @@ class OpenCodeTranscript(var sessionId: String = "") {
         isTurnActive = false
         retryNotice = null
         compacting = false
+        compactingSince = 0L
+        compactionAttempts = 0
         lastTitle = null
+    }
+
+    /** A compaction whose end event never arrives (a dead summary request): clear the flag so the stall watchdog sees the turn again instead of the chat staying on "Compacting…" forever. */
+    fun releaseStuckCompaction() {
+        compacting = false
+        compactingSince = 0L
     }
 
     val isEmpty get() = messages.isEmpty()
@@ -351,6 +369,10 @@ class OpenCodeTranscript(var sessionId: String = "") {
             "session.execution.interrupted" -> endTurn(null)
             "session.execution.failed" -> {
                 val err = d.o("error") ?: lastStepError
+                // our own interrupt surfaces as a failed execution with an "interrupted" error, and OpenCode's
+                // compaction can fail its summary-template check: neither gets a card or an auto-recovery — the
+                // first is already recovering, the second is an internal hiccup whose reply is on screen
+                if (err != null && (isAppInterruption(err) || isCompactionFormatMiss(err))) { endTurn(null); return true }
                 endTurn(d.o("error"))
                 // live only (not a stored chat being loaded): the backend may switch to a model that works and ask again
                 err?.let { onTurnFailed?.invoke(it) }
@@ -385,9 +407,12 @@ class OpenCodeTranscript(var sessionId: String = "") {
                 msg.parts.forEach { it.streaming = false }
             }
             "session.step.failed" -> {
-                d.o("error")?.let { lastStepError = it }
+                val err = d.o("error")
+                // our own interrupt ("interrupted") and OpenCode's compaction format miss: the chat needs neither
+                val swallow = err != null && (isAppInterruption(err) || isCompactionFormatMiss(err))
+                if (err != null && !swallow) lastStepError = err
                 val msg = messages[d.str("assistantMessageID")] ?: return false
-                d.o("error")?.let { setError(msg, it) }
+                if (err != null && !swallow) setError(msg, err)
                 msg.parts.forEach { it.streaming = false }
             }
             "session.text.started", "session.text.delta", "session.text.ended",
@@ -446,8 +471,16 @@ class OpenCodeTranscript(var sessionId: String = "") {
                 retryNotice = L.agent.openCodeTranscript.theProviderIsBusyRetryRetries(retries, MAX_RETRIES) + if (why.isNotBlank()) ": $why" else ""
                 lastRetryError = why
             }
-            "session.compaction.started" -> compacting = true
-            "session.compaction.ended", "session.compaction.failed" -> compacting = false
+            "session.compaction.started" -> {
+                compacting = true
+                compactingSince = System.currentTimeMillis()
+                compactionAttempts++
+            }
+            "session.compaction.ended", "session.compaction.failed" -> {
+                compacting = false
+                compactingSince = 0L
+                compactionAttempts = 0
+            }
             "session.renamed" -> lastTitle = d.str("title")
             "permission.asked" -> {
                 val id = d.str("id") ?: return false
@@ -519,6 +552,7 @@ class OpenCodeTranscript(var sessionId: String = "") {
         isTurnActive = false
         retryNotice = null
         compacting = false
+        compactingSince = 0L
         for (msg in messages.values) {
             msg.pending = false
             for (p in msg.parts) {
@@ -554,13 +588,19 @@ class OpenCodeTranscript(var sessionId: String = "") {
         msg.cacheRead = t.o("cache").long("read") ?: 0
         msg.cacheWrite = t.o("cache").long("write") ?: 0
         if (cost != null) msg.cost = cost
+        onUsage?.invoke(msg.model ?: "", msg.inputTokens + msg.outputTokens)
     }
 
     private fun setError(msg: Msg, err: JsonObject) {
+        // OpenCode's compaction summary template miss: an internal hiccup — no red card on the model's reply
+        if (isCompactionFormatMiss(err)) return
         msg.errorTitle = errorTitle(err)
         msg.error = err.str("message") ?: err.toString()
         // OpenCode Zen's free limit counts all its free models together: say so, and what does work now
         if (err.str("type") == "provider.free-limit") msg.error = msg.error + "\n\n" + L.agent.openCodeTranscript.freeLimitHelp
+        // any other gateway's credit or rate limit: bare "out of credits" cards explain nothing — say what
+        // the app already does about it (rest the gateway, re-send on another free model) and where to get more
+        else if (isLimitError(err)) msg.error = msg.error + "\n\n" + L.agent.openCodeTranscript.thisGatewayHasALimitCredits
         // the model can not take OpenCode's tools: from now on its chats go without them (see onToolsRefused)
         if (isToolsRefused(err)) {
             msg.error = msg.error + "\n\n" + L.agent.openCodeTranscript.toolsRefusedHelp
@@ -571,9 +611,30 @@ class OpenCodeTranscript(var sessionId: String = "") {
 
     /** The error of the last failed step of the turn running now (the turn's own failure may come without one). */
     private var lastStepError: JsonObject? = null
+    /** Set when the app itself interrupts the turn (watchdog recovery, Stop): a step that then fails
+     *  with an "interrupted" error is our own doing — the chat already says why, so it is not shown
+     *  again and does not start a second recovery on top of the one already running. */
+    private var appInterruptedUntil = 0L
+    fun noteAppInterrupt() { appInterruptedUntil = System.currentTimeMillis() + 8_000L }
+    private fun isAppInterruption(err: JsonObject): Boolean =
+        System.currentTimeMillis() < appInterruptedUntil && run {
+            val m = err.str("message").orEmpty() + " " + err.str("type").orEmpty()
+            m.contains("interrupt", true) || m.contains("abort", true)
+        }
+
+    /** OpenCode's internal compaction asked the model for its summary format and did not get it (a small model
+     *  can miss the template): an internal hiccup, never the chat's failure — the reply on screen is fine, so
+     *  nothing is painted, no model switches away, and OpenCode tries the compaction again later. */
+    private fun isCompactionFormatMiss(err: JsonObject): Boolean {
+        val m = (err.str("message").orEmpty() + " " + err.str("type").orEmpty()).lowercase()
+        return m.contains("compaction summary") || m.contains("required template")
+    }
 
     /** Called when a live turn failed, with its error (not when a stored chat with an error is loaded). */
     var onTurnFailed: ((JsonObject) -> Unit)? = null
+
+    /** Called with (model id, tokens) whenever a finished step reports its usage — the daily-limit line counts on it. */
+    var onUsage: ((String, Long) -> Unit)? = null
 
     /** The newest prompt of the chat. */
     fun lastPrompt(): Msg? = messages.values.lastOrNull { it.role == "user" }
@@ -588,6 +649,17 @@ class OpenCodeTranscript(var sessionId: String = "") {
             "tools is not supported", "tool use is not supported", "does not support tool", "support tool use",
             "function calling is not", "does not support function calling", "tool_choice is not supported", "tools not supported",
             "tool calls' is not", "tool calls is not", "tool calls are not", "tool calls not supported", "does not support tool calls"
+        ).any { text.contains(it) }
+    }
+
+    /** A gateway saying "later" — a credit or rate limit the user can wait out or switch away from. */
+    private fun isLimitError(err: JsonObject): Boolean {
+        val type = err.str("type").orEmpty().lowercase()
+        if (type.contains("limit") || type.contains("quota")) return true
+        val text = (err.str("message").orEmpty() + " " + err.o("response").str("body").orEmpty()).lowercase()
+        return listOf(
+            "credits", "quota", "rate limit", "rate_limit", "limit reached", "limit exceeded",
+            "too many requests", "try again later", "insufficient", "allowance"
         ).any { text.contains(it) }
     }
 

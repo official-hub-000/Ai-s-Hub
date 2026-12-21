@@ -112,6 +112,7 @@ enum class SettingsSection(private val titleText: () -> String, private val subt
     FILE_PICKER({ L.settings.dialog.filesInOtherApps }, { L.settings.dialog.aishubsAndUbuntusHomeFoldersIn }),
     STEM_RENDERING({ L.settings.dialog.stemDiagrams }, { L.settings.dialog.chemistryGraphsGeometrySimulations }),
     OFFLINE_AI({ L.offlineAi.title }, { L.offlineAi.subtitle }),
+    PACKAGES({ L.settings.dialog.packagesTitle }, { L.settings.dialog.packagesSubtitle }),
     SERVERS({ L.settings.dialog.whereAgentsRun }, { L.settings.dialog.thisPhoneAishubOrUbuntuChroot }),
     CONNECT_PC({ L.settings.dialog.connectToPc }, { L.settings.dialog.useTheAgentsOnYourPc }),
     WEBVIEW_EXTENSIONS({ L.settings.dialog.customAishubPlugins }, { L.settings.dialog.installAndManagePluginsMcpTools }),
@@ -768,6 +769,7 @@ fun SettingsDialog(
                     SettingsSection.AGENT_HISTORY -> AgentHistoryScreen()
                     SettingsSection.STEM_RENDERING -> StemRenderingScreen()
                     SettingsSection.OFFLINE_AI -> OfflineAiScreen()
+        SettingsSection.PACKAGES -> PackagesScreen()
                     SettingsSection.JARVIS -> com.aishub.ui.jarvis.JarvisSettingsScreen(
                         cardBg = cardBg,
                         cardBorder = cardBorder,
@@ -961,6 +963,7 @@ private val SETTINGS_SEARCH_ALIASES: Map<SettingsSection, String> = mapOf(
     SettingsSection.HOME_SCREEN to "widgets shortcuts icons",
     SettingsSection.PETS to "gemmy pet",
     SettingsSection.OFFLINE_AI to "local model no internet download",
+    SettingsSection.PACKAGES to "packages dpkg apt termux remove software installed ubuntu",
     SettingsSection.AGENTS to "antigravity claude opencode codex chatgpt gemini ai"
 )
 
@@ -1122,6 +1125,8 @@ private fun MainSettingsMenu(
             ?: offlineInstalled.size.takeIf { it > 0 }?.toString(),
         if (offlineServer is com.aishub.data.offline.OfflineAi.Server.Running) QuotaGreen else null)
 
+    val packagesRow = row(SettingsSection.PACKAGES, Icons.Outlined.Inventory2, c.accentTeal, null, null)
+
     // Pets row: the chosen pet's name, or Off
     val petContext = LocalContext.current
     val petPrefs = remember(petContext) { com.aishub.data.preferences.AuthPreferences(petContext) }
@@ -1191,7 +1196,8 @@ private fun MainSettingsMenu(
                     if (codexState == com.aishub.data.agent.codex.CodexState.READY) QuotaGreen else c.warning) else null,
                 row(SettingsSection.JARVIS, Icons.Outlined.RecordVoiceOver, c.accentTeal, if (jarvisOn) L.common.on else L.common.off,
                     if (jarvisOn) QuotaGreen else null),
-                offlineAiRow
+                offlineAiRow,
+                packagesRow
             ),
             listOf(
                 row(SettingsSection.WEBVIEW_EXTENSIONS, Icons.Outlined.Extension, c.accentAlt),
@@ -4389,7 +4395,8 @@ private fun TerminalSubScreen(
 
     var fontSizeState by remember { mutableIntStateOf(terminalFontSize) }
     var cursorStyleState by remember { mutableStateOf(terminalCursorStyle) }
-    var bufferSizeState by remember { mutableIntStateOf(terminalBufferSize) }
+    // Clamped to the same50k maximum the manager enforces (old "unlimited" values crashed with OOM).
+    var bufferSizeState by remember { mutableIntStateOf(minOf(terminalBufferSize, 50000)) }
     var themeState by remember { mutableStateOf(terminalTheme) }
     val terminalPrefs = remember(context) { com.aishub.data.preferences.AuthPreferences(context) }
     val sessionPillEnabled by terminalPrefs.terminalSessionPillEnabled
@@ -4671,11 +4678,10 @@ private fun TerminalSubScreen(
                         5000 to "5k",
                         10000 to "10k",
                         20000 to "20k",
-                        50000 to "50k",
-                        100000 to L.settings.dialog.unlimited
+                        50000 to "50k"
                     )
                     buffers.forEach { (buf, label) ->
-                        val isSel = bufferSizeState == buf || (buf == 100000 && bufferSizeState >= 100000)
+                        val isSel = bufferSizeState == buf
                         Surface(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))

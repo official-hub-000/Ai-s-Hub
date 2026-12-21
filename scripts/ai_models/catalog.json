@@ -2363,6 +2363,76 @@
       ],
       "context": 16384,
       "license": "Apache 2.0"
+    },
+    {
+      "id": "qwen3-1.7b-abliterated",
+      "name": "Qwen3 1.7B Abliterated",
+      "family": "Abliterated",
+      "params": "1.7B",
+      "summary": "Pure uncensored, tiny: refusal behavior cut out of the weights (abliteration), so it does not refuse. Chat, agent and reasoning like Qwen3 1.7B — the lightest uncensored model for any phone.",
+      "repos": [
+        "bartowski/mlabonne_Qwen3-1.7B-abliterated-GGUF",
+        "mradermacher/Qwen3-1.7B-abliterated-GGUF"
+      ],
+      "quants": [
+        "Q4_K_M",
+        "Q5_K_M",
+        "Q8_0"
+      ],
+      "mmproj": false,
+      "caps": [
+        "chat",
+        "tools",
+        "reasoning"
+      ],
+      "context": 16384,
+      "license": "Apache 2.0"
+    },
+    {
+      "id": "qwen3-14b-abliterated",
+      "name": "Qwen3 14B Abliterated",
+      "family": "Abliterated",
+      "params": "14B",
+      "summary": "Pure uncensored and strong: refusal behavior cut out of the weights (abliteration), so it does not refuse. Agent, coder and reasoning like Qwen3 14B — for phones with room to spare.",
+      "repos": [
+        "bartowski/mlabonne_Qwen3-14B-abliterated-GGUF"
+      ],
+      "quants": [
+        "Q4_K_M",
+        "Q5_K_M",
+        "Q8_0"
+      ],
+      "mmproj": false,
+      "caps": [
+        "chat",
+        "tools",
+        "reasoning"
+      ],
+      "context": 16384,
+      "license": "Apache 2.0"
+    },
+    {
+      "id": "gemma-3-12b-abliterated",
+      "name": "Gemma 3 12B Abliterated",
+      "family": "Abliterated",
+      "params": "12B",
+      "summary": "Pure uncensored with photos: refusal behavior cut out of the weights (abliteration), so it does not refuse. Chat, vision and video like Gemma 3 12B.",
+      "repos": [
+        "bartowski/mlabonne_gemma-3-12b-it-abliterated-GGUF"
+      ],
+      "quants": [
+        "Q4_K_M",
+        "Q5_K_M",
+        "Q8_0"
+      ],
+      "mmproj": true,
+      "caps": [
+        "chat",
+        "vision",
+        "video"
+      ],
+      "context": 8192,
+      "license": "Gemma"
     }
   ]
 }

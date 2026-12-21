@@ -21,6 +21,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONArray
+import org.json.JSONObject
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.TimeUnit
@@ -45,7 +49,15 @@ object OmniRoute {
     const val BASE_URL = "http://127.0.0.1:$PORT/v1"
     const val DASHBOARD_URL = "http://127.0.0.1:$PORT"
     const val PROVIDER_NAME = "OmniRoute (free models)"
+    /** Arena (Free): the arena.ai models the gateway proxies under the `lma/` prefix, kept as their own provider. */
+    const val ARENA_NAME = "Arena (Free)"
     const val PACKAGE = "omniroute"
+    /** Lifecycle scripts npm blocks unless allow-listed — the exact set its own warning prints for this tree. */
+    private const val SCRIPTS = "omniroute,keytar,@parcel/watcher,@swc/core,esbuild"
+    /** Exec bits npm can leave off: the linked bin, its target, and node itself (the bin's shebang). */
+    private fun chmodBins() =
+        "chmod +x \$(command -v $PACKAGE 2>/dev/null) \$(readlink -f \$(command -v $PACKAGE 2>/dev/null) 2>/dev/null) " +
+            "\$(command -v node 2>/dev/null) 2>/dev/null; true"
 
     sealed class State {
         object Checking : State()
@@ -149,9 +161,16 @@ object OmniRoute {
                     }
                 }
                 if (!installed()) {
-                    val cmd = "npm install -g $PACKAGE"
+                    // npm blocks a package's install scripts unless they are allow-listed; without them
+                    // omniroute's tree never builds its native/platform pieces and the binary can not run
+                    var cmd = "npm install -g --allow-scripts=$SCRIPTS $PACKAGE"
                     appendLog("$ $cmd")
-                    val r = sh(cmd, 1500) { l -> if (l.isNotBlank()) appendLog(l) }
+                    var r = sh(cmd, 1500) { l -> if (l.isNotBlank()) appendLog(l) }
+                    if (r.exitCode != 0) {
+                        cmd = "npm install -g $PACKAGE" // an older npm that does not know --allow-scripts
+                        appendLog("$ $cmd")
+                        r = sh(cmd, 1500) { l -> if (l.isNotBlank()) appendLog(l) }
+                    }
                     if (!installed()) throw IOException(L.opencode.providers.omnirouteInstallFailed(r.exitCode))
                     appendLog("✓ OmniRoute")
                 }
@@ -195,22 +214,34 @@ object OmniRoute {
         // every Retry then dies with "env: 'omniroute': Permission denied". Repair the mode first; when the binary
         // is still missing or not runnable, force npm to relink it.
         val bin = sh(
-            "B=\$(command -v $PACKAGE 2>/dev/null || true); " +
+            "N=\$(command -v node 2>/dev/null || true); [ -n \"\$N\" ] && chmod +x \"\$N\" 2>/dev/null; " +
+                "B=\$(command -v $PACKAGE 2>/dev/null || true); " +
                 "if [ -n \"\$B\" ]; then chmod +x \"\$B\" \"\$(readlink -f \"\$B\" 2>/dev/null || true)\" 2>/dev/null; fi; " +
                 "T=\$(readlink -f \"\$B\" 2>/dev/null || true); " +
                 "if [ -n \"\$T\" ] && [ -f \"\$T\" ] && [ -x \"\$T\" ]; then echo BIN_OK; else echo BIN_BAD; fi", 30)
         if (!bin.output.contains("BIN_OK")) {
-            val cmd = "npm install -g --force $PACKAGE"
+            var cmd = "npm install -g --force --allow-scripts=$SCRIPTS $PACKAGE"
             appendLog("$ $cmd")
-            sh(cmd, 1500) { l -> if (l.isNotBlank()) appendLog(l) }
-            sh("chmod +x \$(command -v $PACKAGE 2>/dev/null) " +
-                "\$(readlink -f \$(command -v $PACKAGE 2>/dev/null) 2>/dev/null) 2>/dev/null; true", 20)
+            var r = sh(cmd, 1500) { l -> if (l.isNotBlank()) appendLog(l) }
+            if (r.exitCode != 0) {
+                cmd = "npm install -g --force $PACKAGE"
+                appendLog("$ $cmd")
+                sh(cmd, 1500) { l -> if (l.isNotBlank()) appendLog(l) }
+            }
+            sh(chmodBins(), 20)
         }
-        val launch = "cd \"\$HOME\" && nohup env OMNIROUTE_SERVER_HOST=127.0.0.1 $PACKAGE " +
+        // run the gateway through node itself: npm's linked bin can lose its exec bit on this
+        // filesystem ("env: 'omniroute': Permission denied") — node reads the script without it
+        val launch = "cd \"\$HOME\" && N=\$(command -v node) && B=\$(readlink -f \$(command -v omniroute)) && " +
+            "nohup env OMNIROUTE_SERVER_HOST=127.0.0.1 \"\$N\" \"\$B\" " +
             "> ${q(logFile!!.absolutePath)} 2>&1 < /dev/null & echo \$! > ${q(pidFile!!.absolutePath)}"
+        appendLog(runCatching {
+            sh("echo \"node=\$(command -v node) bin=\$(readlink -f \$(command -v omniroute) 2>/dev/null)\"", 10).output.trim()
+        }.getOrDefault(""))
         sh(launch, 20)
-        val started = System.currentTimeMillis()
+        var started = System.currentTimeMillis()
         var lastLine = ""
+        var healed = false
         while (true) {
             delay(1000)
             val tail = runCatching { logFile!!.readLines().takeLast(6) }.getOrDefault(emptyList())
@@ -218,9 +249,24 @@ object OmniRoute {
             if (healthy()) break
             if (pidAlive() == null) {
                 val lines = runCatching { logFile!!.readLines().takeLast(25) }.getOrDefault(emptyList())
-                lines.forEach { appendLog(it) }
                 val reason = lines.lastOrNull { it.contains("error", true) || it.contains("failed", true) }
                     ?: lines.lastOrNull().orEmpty()
+                // an existing install can be linked but unrunnable: npm blocked its install scripts, so the
+                // binary never got what it needs and every Retry dies with "env: 'omniroute': Permission
+                // denied". Reinstall once with exactly the scripts npm's warning asks for, chmod, try again.
+                if (!healed && reason.contains("Permission denied", true)) {
+                    healed = true
+                    appendLog("✗ $reason")
+                    val cmd = "npm install -g --force --allow-scripts=$SCRIPTS $PACKAGE"
+                    appendLog("$ $cmd")
+                    sh(cmd, 1500) { l -> if (l.isNotBlank()) appendLog(l) }
+                    sh(chmodBins(), 20)
+                    appendLog("$ launch")
+                    sh(launch, 20)
+                    started = System.currentTimeMillis()
+                    continue
+                }
+                lines.forEach { appendLog(it) }
                 throw IOException(L.opencode.providers.omnirouteStartFailed(reason.take(200)))
             }
             if (System.currentTimeMillis() - started > 90_000) {
@@ -268,10 +314,74 @@ object OmniRoute {
             api_key = if (existing?.has_api_key == true) null else "omniroute",
             models = models
         )
-        client.saveCustomProvider(p).fold(
+        val note = client.saveCustomProvider(p).fold(
             onSuccess = { L.opencode.providers.omnirouteConnected(models.size) },
             onFailure = { throw it }
         )
+        // an already-added Arena (Free) rides along: its model list refreshes with the gateway's
+        runCatching { refreshArena() }
+        note
+    }
+
+    /** Refreshes an already-added Arena (Free) provider's model list; a no-op when it was never added. */
+    private suspend fun refreshArena() {
+        val client = OpenCodeBridgeClient()
+        val existing = client.customProviders().getOrNull()?.firstOrNull { it.name == ARENA_NAME } ?: return
+        val arena = client.fetchModels("openai", BASE_URL, "omniroute").getOrDefault(emptyList())
+            .filter { it.id.startsWith("lma/") }.distinctBy { it.id }
+        if (arena.isEmpty()) return
+        client.saveCustomProvider(existing.copy(models = arena.sortedBy { it.id }))
+    }
+
+    /**
+     * Adds (or refreshes) Arena (Free) as its own OpenCode provider: every model the gateway lists
+     * under the `lma/` prefix,
+     * after one real chat proves the Arena connection is enabled and its session cookie still answers —
+     * a disabled connection or a dead cookie fails here with the gateway's own words instead of saving
+     * models that can not answer.
+     */
+    suspend fun connectArena(): Result<String> = withContext(Dispatchers.IO) {
+        if (!healthy()) return@withContext Result.failure(IOException(L.opencode.providers.omniRouteNotRunning))
+        // OmniRoute's own CLI re-tests the connection; a passing test is what activates a fresh one
+        runCatching { sh("omniroute providers test lmarena >/dev/null 2>&1 || true", 90) }
+        val client = OpenCodeBridgeClient()
+        val fetched = client.fetchModels("openai", BASE_URL, "omniroute").getOrElse {
+            return@withContext Result.failure(IOException(L.opencode.providers.omniRouteNotRunning))
+        }
+        val arena = fetched.filter { it.id.startsWith("lma/") }.distinctBy { it.id }
+        if (arena.isEmpty()) return@withContext Result.failure(IOException(L.opencode.providers.arenaNoModels))
+        chatProbe(arena.first().id).onFailure { return@withContext Result.failure(it) }
+        val existing = client.customProviders().getOrNull()?.firstOrNull { it.name == ARENA_NAME }
+        val p = (existing ?: OpenCodeCustomProvider()).copy(
+            name = ARENA_NAME, kind = "openai", base_url = BASE_URL,
+            api_key = "omniroute", models = arena.sortedBy { it.id }
+        )
+        client.saveCustomProvider(p).map { L.opencode.providers.arenaConnected(arena.size) }
+    }
+
+    /** One tiny chat straight through the gateway: proves the Arena connection is enabled and the cookie answers. */
+    private suspend fun chatProbe(model: String): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            val body = JSONObject()
+                .put("model", model)
+                .put("max_tokens", 8)
+                .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", "Say hi.")))
+                .toString()
+            val req = Request.Builder().url("$BASE_URL/chat/completions")
+                .header("Authorization", "Bearer omniroute")
+                .header("Content-Type", "application/json")
+                .post(body.toRequestBody("application/json".toMediaType()))
+                .build()
+            OkHttpClient.Builder()
+                .connectTimeout(5, java.util.concurrent.TimeUnit.SECONDS)
+                .readTimeout(45, java.util.concurrent.TimeUnit.SECONDS)
+                .build().newCall(req).execute().use { r ->
+                    if (r.isSuccessful) return@use
+                    val err = (runCatching { r.body?.string() }.getOrNull() ?: "")
+                        .replace(Regex("\\s+"), " ").take(220)
+                    throw IOException(L.opencode.providers.arenaNotAnswering(err.ifBlank { "HTTP ${r.code}" }))
+                }
+        }
     }
 
     /** The gateway's own dashboard: connect the free providers there (several need no signup). */

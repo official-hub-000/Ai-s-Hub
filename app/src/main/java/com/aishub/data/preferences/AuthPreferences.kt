@@ -1157,17 +1157,21 @@ class AuthPreferences(private val context: Context) {
 
     /** Shortcut icons in the chat's top bar, in order ("newchat", "ide", "terminal", "browser", "notes", "files"); may be empty. */
     val chatHeaderItems: Flow<List<String>> = context.dataStore.data
-        .map { parseChatHeaderItems(it[CHAT_HEADER_ITEMS] ?: syncPrefs.getString("chat_header_items", "newchat") ?: "newchat") }
+        .map { withTerminalHeaderItem(parseChatHeaderItems(it[CHAT_HEADER_ITEMS] ?: syncPrefs.getString("chat_header_items", "newchat") ?: "newchat")) }
 
     fun getChatHeaderItemsSync(): List<String> =
-        parseChatHeaderItems(syncPrefs.getString("chat_header_items", "newchat") ?: "newchat")
+        withTerminalHeaderItem(parseChatHeaderItems(syncPrefs.getString("chat_header_items", "newchat") ?: "newchat"))
 
     private fun parseChatHeaderItems(raw: String): List<String> =
         raw.split(",").map { it.trim() }.filter { it.isNotEmpty() }.distinct()
 
+    /** Lists saved before the Terminal shortcut existed get it at the end, until the user customizes the header icons themselves. */
+    private fun withTerminalHeaderItem(items: List<String>): List<String> =
+        if ("terminal" in items || syncPrefs.getBoolean("chat_header_items_has_terminal", false)) items else items + "terminal"
+
     suspend fun saveChatHeaderItems(items: List<String>) {
         val raw = items.joinToString(",")
-        syncPrefs.edit().putString("chat_header_items", raw).apply()
+        syncPrefs.edit().putString("chat_header_items", raw).putBoolean("chat_header_items_has_terminal", true).apply()
         context.dataStore.edit { it[CHAT_HEADER_ITEMS] = raw }
     }
 

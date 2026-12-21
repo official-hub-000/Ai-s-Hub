@@ -2937,6 +2937,8 @@ private val TOOL_MARKER_REGEX = Regex("<!--\\s*tool_call:([a-zA-Z0-9_-]+)\\s*-->
 private val UNIFIED_TOOL_REGEX = Regex("<tool_call\\s+name=[\"']?([a-zA-Z0-9_-]+)[\"']?\\s*>([\\s\\S]*?)</tool_call>", RegexOption.IGNORE_CASE)
 private val CHOICE_REGEX = Regex("<(ask_choices|user_choice)>([\\s\\S]*?)</(ask_choices|user_choice)>")
 private val EXEC_CMD_REGEX = Regex("<execute_command>([\\s\\S]*?)</execute_command>")
+private val EXEC_OPEN_REGEX = Regex("<\\s*(execute|execute_command)\\b[^>]*>", RegexOption.IGNORE_CASE)
+private val EXEC_CLOSE_REGEX = Regex("</\\s*(execute|execute_command)\\s*>", RegexOption.IGNORE_CASE)
 private val WEB_SEARCH_REGEX = Regex("<web_search>([\\s\\S]*?)</web_search>")
 private val READ_URL_REGEX = Regex("<read_url>([\\s\\S]*?)</read_url>")
 private val VIDEO_OPEN_TAG_REGEX = Regex("<video\\b[^>]*>", RegexOption.IGNORE_CASE)
@@ -3133,12 +3135,32 @@ fun parseMarkdownBlocks(
                 continue
             }
 
-            val execCmdMatch = EXEC_CMD_REGEX.find(line)
-            if (execCmdMatch != null) {
-                val cmd = execCmdMatch.groupValues[1].trim()
-                val matchedTool = toolCalls.find { it.command == cmd } ?: com.aishub.domain.model.ToolCall(command = cmd, status = "RUNNING")
+            // <execute_command>…</execute_command> or the bare <execute>…</execute> that free
+            // models emit: the opening tag may sit on its own line with the command on the lines
+            // after it, so collect until the closing tag instead of matching one line only.
+            val execOpenMatch = EXEC_OPEN_REGEX.find(line)
+            if (execOpenMatch != null) {
+                val afterOpen = line.substring(execOpenMatch.range.last + 1)
+                val sameLineClose = EXEC_CLOSE_REGEX.find(afterOpen)
+                val cmd: String
+                if (sameLineClose != null) {
+                    cmd = afterOpen.substring(0, sameLineClose.range.first)
+                    i++
+                } else {
+                    val cmdLines = mutableListOf<String>()
+                    if (afterOpen.isNotBlank()) cmdLines.add(afterOpen)
+                    i++
+                    while (i < lines.size && !EXEC_CLOSE_REGEX.containsMatchIn(lines[i])) {
+                        cmdLines.add(lines[i])
+                        i++
+                    }
+                    if (i < lines.size) i++ // consume the closing tag's line
+                    cmd = cmdLines.joinToString("\n")
+                }
+                val trimmedCmd = cmd.trim()
+                val matchedTool = toolCalls.find { it.command == trimmedCmd }
+                    ?: com.aishub.domain.model.ToolCall(command = trimmedCmd, status = "RUNNING")
                 result.add(MarkdownBlock.AgentTool(matchedTool))
-                i++
                 continue
             }
 
